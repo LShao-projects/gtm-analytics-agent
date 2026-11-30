@@ -1,0 +1,90 @@
+{
+  "case_id": "D-07",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did reveneu change from Jul 2013 to Aug 2013?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-08",
+  "page": {
+    "current": [
+      "2013-08",
+      "2013-08"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-07",
+      "2013-07"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        8903,
+        9180
+      ],
+      "orders": [
+        604,
+        608
+      ],
+      "gross_revenue": [
+        31143.96,
+        31373.92
+      ],
+      "refund_amount": [
+        2269.55,
+        1769.65
+      ],
+      "net_revenue": [
+        28874.41,
+        29604.27
+      ],
+      "revenue": [
+        31143.96,
+        31373.92
+      ],
+      "conversion_rate": [
+        0.067842,
+        0.066231
+      ],
+      "aov": [
+        51.56,
+        51.6
+      ]
+    },
+    "revenue_change": 229.96,
+    "relative_change": 0.007384,
+    "gross_change": 229.96,
+    "decomposition": {
+      "Sessions": 957.84,
+      "Order rate": -751.51,
+      "Gross AOV": 23.63
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 1259.76,
+        "Direct": -729.85
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 28,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

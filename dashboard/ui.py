@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from calendar import monthrange
 from dataclasses import replace
 from datetime import datetime
 from html import escape
@@ -20,7 +19,7 @@ from dashboard.charts import (
     ranked_bar,
     trend_chart,
 )
-from dashboard.data import DatabaseMetadata
+from dashboard.data import DatabaseMetadata, partial_month_note, reporting_months
 from dashboard.display import dataframe_column_config
 from dashboard.filters import comparison_period
 from dashboard.guide import render_data_guide
@@ -721,63 +720,6 @@ def cached_basket(path: str, filters: FilterSpec, period: DatePeriod, products, 
     return basket_mix(path, filters, period, products=products, item_roles=roles, order_sizes=sizes)
 
 
-def _months(metadata: DatabaseMetadata) -> tuple[str, ...]:
-    if not metadata.session_min or not metadata.session_max:
-        return ()
-    first_timestamp = datetime.fromisoformat(metadata.session_min)
-    core_maxima = tuple(
-        datetime.fromisoformat(value)
-        for value in (
-            metadata.session_max,
-            metadata.pageview_max,
-            metadata.order_max,
-            metadata.item_max,
-        )
-        if value is not None
-    )
-    final_timestamp = min(core_maxima)
-    current = datetime(first_timestamp.year, first_timestamp.month, 1)
-    final = datetime(final_timestamp.year, final_timestamp.month, 1)
-    values = []
-    while current <= final:
-        values.append(current.strftime("%Y-%m"))
-        index = current.year * 12 + current.month
-        current = datetime(index // 12, index % 12 + 1, 1)
-    if values and first_timestamp.day > 1:
-        values = values[1:]
-    if values and final_timestamp.day < monthrange(final_timestamp.year, final_timestamp.month)[1]:
-        values = values[:-1]
-    return tuple(values)
-
-
-def _excluded_partial_month(metadata: DatabaseMetadata) -> str | None:
-    if not metadata.session_min or not metadata.session_max:
-        return None
-    first = datetime.fromisoformat(metadata.session_min)
-    core_maxima = tuple(
-        datetime.fromisoformat(value)
-        for value in (
-            metadata.session_max,
-            metadata.pageview_max,
-            metadata.order_max,
-            metadata.item_max,
-        )
-        if value is not None
-    )
-    final = min(core_maxima)
-    final_day = monthrange(final.year, final.month)[1]
-    excluded: list[str] = []
-    if first.day > 1:
-        excluded.append(
-            f"{first.strftime('%b %Y')} (source starts {first.strftime('%b %d')})"
-        )
-    if final.day < final_day:
-        excluded.append(
-            f"{final.strftime('%b %Y')} (core facts end {final.strftime('%b %d')})"
-        )
-    return "; ".join(excluded) or None
-
-
 def _reporting_window_months(
     months: tuple[str, ...],
     window: str,
@@ -1396,7 +1338,7 @@ def _global_filters(
             on_click=_reset_analysis_filters,
             width="stretch",
         )
-    months = _months(metadata)
+    months = reporting_months(metadata)
     if not months:
         if not metadata.session_min or not metadata.session_max:
             st.error("The session table has no dated records.")
@@ -1418,7 +1360,7 @@ def _global_filters(
             ),
             key="global_date_window",
         )
-    partial = _excluded_partial_month(metadata)
+    partial = partial_month_note(metadata)
     if window == "All covered history":
         chosen = _reporting_window_months(months, window)
     elif window == "Custom":
@@ -1962,6 +1904,11 @@ def render_overview(
             )
         if prior_period is None:
             st.info("Choose a comparison period to decompose the observed revenue change.")
+        elif driver_frame.empty:
+            st.info(
+                "The change cannot be decomposed because a period has no sessions or no orders, "
+                "so order rate or AOV is undefined."
+            )
         else:
             if controls["basis"] == "Gross":
                 st.caption(

@@ -2,14 +2,12 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard.agent_panel import (
-    DEMO_MODEL,
-    LEVEL_LABELS,
+    EXAMPLES_MODEL,
     MEASURES,
-    LIVE_MODEL,
+    OPENAI_MODEL,
     MAX_LIVE_RUNS_PER_SESSION,
-    _replay_client,
+    _with_badges,
     build_context,
-    claim_rows,
     context_caption,
     evidence_frames,
     page_revenue_basis,
@@ -19,13 +17,36 @@ from dashboard.models import DatePeriod, FilterSpec
 from investigation import EvidenceRegistry, InvestigationTools, investigate
 from investigation.definitions import CATALOG
 
-JUNE = DatePeriod.from_months("2014-06", "2014-06")
+CURRENT = DatePeriod.from_months("2014-05", "2014-05")
 PAGE = "Executive Overview"
 QUESTION = "Why did revenue change here?"
 
 
+UNKNOWN = "The dataset has no ad spend, promotion or site-change records, so it cannot show why these contributions moved."
+
+
+def _replay_client():
+    """A fixed trajectory that needs no model; code adds the evidence the question still needs, so it finishes twice."""
+    from investigation.models import Claim
+    from investigation.providers import ClassifyDecision, FinishDecision, ScriptedClient, ToolDecision
+
+    return ScriptedClient([
+        ClassifyDecision("supported_investigation"),
+        ToolDecision("revenue_summary"),
+        ToolDecision("revenue_decomposition"),
+        ToolDecision("segment_contributions", {"dimension": "Traffic source"}),
+        *[FinishDecision((Claim(UNKNOWN, "unknown"),), "supported_conclusion")] * 2,
+    ])
+
+
+@pytest.fixture
+def scripted_live(monkeypatch):
+    """The live model replaced by the fixed trajectory, so panel tests ask questions without an API key."""
+    monkeypatch.setattr("dashboard.agent_panel.live_client", lambda model=None: _replay_client())
+
+
 def _replay_result(analytics_db):
-    context = build_context(PAGE, JUNE, "Previous period", FilterSpec(), "Gross")
+    context = build_context(PAGE, CURRENT, "Previous period", FilterSpec(), "Gross")
     tools = InvestigationTools(analytics_db, EvidenceRegistry())
     return investigate(QUESTION, tools, _replay_client(), context=context)
 
@@ -38,9 +59,9 @@ def _panel_app(analytics_db, controls=None):
         render_agent_panel(
             database_path,
             "Acquisition",
-            DatePeriod.from_months("2014-06", "2014-06"),
+            DatePeriod.from_months("2014-05", "2014-05"),
             "Previous period",
-            FilterSpec(devices=("mobile",)),
+            FilterSpec(devices=("desktop",)),
             page_controls,
         )
 
@@ -52,18 +73,18 @@ def _panel_app(analytics_db, controls=None):
 def test_context_reads_the_current_page_and_filters_without_changing_them():
     filters = FilterSpec(devices=("mobile",))
 
-    context = build_context(PAGE, JUNE, "Previous period", filters, "Net")
+    context = build_context(PAGE, CURRENT, "Previous period", filters, "Net")
 
     assert context.page == PAGE
-    assert context.current_period == JUNE
-    assert context.comparison_period == DatePeriod.from_months("2014-05", "2014-05")
+    assert context.current_period == CURRENT
+    assert context.comparison_period == DatePeriod.from_months("2014-04", "2014-04")
     assert context.filters is filters
     assert context.revenue_basis == "Net"
     caption = context_caption(context)
     assert caption.startswith(PAGE) and "devices: mobile" in caption
-    assert build_context(PAGE, JUNE, "None", FilterSpec(), "Gross").comparison_period is None
+    assert build_context(PAGE, CURRENT, "None", FilterSpec(), "Gross").comparison_period is None
     assert "no comparison" in context_caption(
-        build_context(PAGE, JUNE, "None", FilterSpec(), "Gross")
+        build_context(PAGE, CURRENT, "None", FilterSpec(), "Gross")
     )
 
 
@@ -71,28 +92,21 @@ def test_a_short_question_uses_the_dashboard_context_end_to_end(analytics_db):
     result = _replay_result(analytics_db)
 
     assert result.status == "report"
-    assert result.report.scope.current_period == JUNE
+    assert result.report.scope.current_period == CURRENT
     assert result.report.scope.revenue_basis == "Gross"
 
 
 def test_result_helpers_pair_claims_with_rendered_sentences(analytics_db):
     result = _replay_result(analytics_db)
 
-    rows = claim_rows(result)
     frames = evidence_frames(result)
     trace = trace_frame(result)
 
-    assert [row["Type"] for row in rows] == [
-        "Fact",
-        "Observed contribution",
-        "Observed contribution",
-        "Unknown",
-    ]
-    assert rows[0]["Evidence"] == "EV-001" and rows[-1]["Evidence"] == ""
-    assert [title.split(" ")[0] for title, _ in frames] == ["EV-001", "EV-002", "EV-003"]
-    assert "Traffic source" in frames[2][0]
-    assert list(trace["Kind"])[:2] == ["classify", "scope"]
-    assert claim_rows(type(result)("refusal", "x", None, result.trace)) == []
+    assert list(frames[0][1]["Measure"]) == ["Gross Revenue", "Sessions", "Orders", "Order Rate", "Gross AOV"]
+    assert [title.split(" ")[0] for title, _ in frames] == ["EV-001", "EV-002", "EV-003", "EV-004", "EV-005", "EV-006"]
+    assert "Traffic source" in frames[2][0] and "Session type" in frames[5][0]
+    assert list(trace["Kind"])[:3] == ["classify", "reading", "scope"]
+    assert result.answer.startswith("Gross revenue rose ") and "{" not in result.answer
 
 
 def test_panel_is_open_by_default_and_collapses_to_a_rail_and_back(analytics_db):
@@ -114,9 +128,8 @@ def test_panel_is_open_by_default_and_collapses_to_a_rail_and_back(analytics_db)
     assert len(app.chat_input) == 1
 
 
-def test_collapsing_the_panel_keeps_the_thread_and_the_model_choice(analytics_db):
+def test_collapsing_the_panel_keeps_the_thread_and_the_model_choice(analytics_db, scripted_live):
     app = _panel_app(analytics_db).run()
-    next(radio for radio in app.radio if radio.label == "Model").set_value(DEMO_MODEL)
     app.chat_input[0].set_value(QUESTION).run()
     assert len(app.session_state["agent_thread"]) == 1
 
@@ -125,28 +138,27 @@ def test_collapsing_the_panel_keeps_the_thread_and_the_model_choice(analytics_db
 
     assert not app.exception
     assert len(app.session_state["agent_thread"]) == 1
-    assert next(radio for radio in app.radio if radio.label == "Model").value == DEMO_MODEL
-    assert "**Gross revenue was \\$" in " ".join(markdown.value for markdown in app.markdown)
+    assert next(radio for radio in app.radio if radio.label == "Model").value == OPENAI_MODEL
+    answer = app.session_state["agent_thread"][0][1].answer
+    assert answer.split(" [")[0].replace("$", "\\$") in " ".join(markdown.value for markdown in app.markdown)
 
 
-def test_asking_in_the_panel_shows_a_report_for_the_current_page(analytics_db):
+def test_asking_in_the_panel_shows_a_report_for_the_current_page(analytics_db, scripted_live):
     app = _panel_app(analytics_db).run()
     model = next(radio for radio in app.radio if radio.label == "Model")
-    assert model.options == [LIVE_MODEL, DEMO_MODEL]
-    model.set_value(DEMO_MODEL)
+    assert model.options == [OPENAI_MODEL, EXAMPLES_MODEL]
+    assert model.value == OPENAI_MODEL
     app.chat_input[0].set_value(QUESTION).run()
 
     assert not app.exception
     asked, result, caption = app.session_state["agent_thread"][0]
     assert asked == QUESTION
     assert result.status == "report"
-    assert caption.startswith("Acquisition") and "devices: mobile" in caption
+    assert caption.startswith("Acquisition") and "devices: desktop" in caption
     assert "Revenue basis: Gross (default; this page has no basis control)" in caption
     shown = " ".join(markdown.value for markdown in app.markdown)
-    assert "**Gross revenue was \\$" in shown
-    assert "was $" not in shown
-    labels = [caption.value for caption in app.caption]
-    assert "Fact" in labels and "Unknown" in labels
+    assert result.answer.split(" [")[0].replace("$", "\\$") in shown and ":gray-badge[EV-001]" in shown
+    assert [expander.label.split(" (")[0] for expander in app.expander] == ["Evidence", "Investigation trace"]
 
 
 def _answer_app(analytics_db, scenario):
@@ -167,33 +179,30 @@ def _answer_app(analytics_db, scenario):
         )
 
         classify = ClassifyDecision("supported_investigation")
+        shuffled = FinishDecision(
+            (
+                Claim("The dataset has no ad-spend data.", "unknown"),
+                Claim("", "observed_contribution", ("EV-002",), "primary_contributor"),
+                Claim("", "verified_fact", ("EV-001",), "revenue_change"),
+            ),
+            "minimum_sufficient_answer",
+            "Revenue rose {EV-001:size}, as sessions ({EV-002:Sessions}) outweighed the order rate ({EV-002:Order rate}).",
+        )
         scripts = {
             "forced_stop": [
                 classify,
                 ToolDecision("revenue_summary"),
                 ToolDecision("revenue_decomposition"),
             ],
-            "shuffled": [
-                classify,
-                ToolDecision("revenue_summary"),
-                ToolDecision("revenue_decomposition"),
-                FinishDecision(
-                    (
-                        Claim("The dataset has no ad-spend data.", "unknown"),
-                        Claim("A campaign change may have lowered sessions.", "hypothesis"),
-                        Claim("", "observed_contribution", ("EV-002",), "primary_contributor"),
-                        Claim("", "verified_fact", ("EV-001",), "revenue_change"),
-                    ),
-                    "minimum_sufficient_answer",
-                ),
-            ],
-            "refusal": [ClassifyDecision("unsupported_capability")],
+            # Code adds the segment breakdowns and asks to finish again, so the scripted model finishes twice.
+            "shuffled": [classify, ToolDecision("revenue_summary"), ToolDecision("revenue_decomposition"), shuffled, shuffled],
+            "refusal": [ClassifyDecision("unsupported_capability", "method", "significance testing")],
             "clarification": [classify],
             "failure": [classify, ProviderError("The model is unavailable")],
-            "unanswerable": [ClassifyDecision("unanswerable_from_data")],
+            "unanswerable": [ClassifyDecision("unanswerable_from_data", "data", "advertising spend")],
             "no_definition": [ClassifyDecision("metric_definition"), LookupDecision(())],
         }
-        period = DatePeriod.from_months("2014-06", "2014-06")
+        period = DatePeriod.from_months("2014-05", "2014-05")
         context = (
             None
             if scenario == "clarification"
@@ -214,39 +223,32 @@ def _answer_app(analytics_db, scenario):
     )
 
 
-def test_claims_are_grouped_by_level_in_a_fixed_order_whatever_order_the_model_gave(
-    analytics_db,
-):
+def test_citation_badges_follow_each_sentences_closing_punctuation():
+    answer = "The order rate fell from 7.6% to 7.0% [EV-001]. The Cart → Shipping step fell most [EV-002, EV-003]."
+
+    assert _with_badges(answer) == (
+        "The order rate fell from 7.6% to 7.0%. :gray-badge[EV-001] "
+        "The Cart → Shipping step fell most. :gray-badge[EV-002] :gray-badge[EV-003]"
+    )
+
+
+def test_the_answer_comes_first_and_only_evidence_and_trace_sit_below_it(analytics_db):
     app = _answer_app(analytics_db, "shuffled").run()
 
     assert not app.exception
-    answer = [
-        (element.type, element.value)
-        for element in app.main.children.values()
-        if element.type in ("caption", "markdown")
-    ]
-    assert [value for kind, value in answer if kind == "caption"] == list(
-        LEVEL_LABELS.values()
-    )
-    fact, contribution, hypothesis, unknown = (
-        value for kind, value in answer if kind == "markdown"
-    )
-    assert fact.startswith("**Gross revenue was \\$") and fact.endswith(":gray-badge[EV-001]")
-    assert contribution.startswith("- ") and contribution.endswith(":gray-badge[EV-002]")
-    assert hypothesis == "- A campaign change may have lowered sessions."
-    assert unknown == "- The dataset has no ad-spend data."
+    top = [element for element in app.main.children.values() if element.type in ("caption", "markdown")]
+    assert top[0].type == "markdown" and top[0].value.startswith("Revenue rose ") and "{" not in top[0].value
+    assert top[0].value.endswith(". :gray-badge[EV-001] :gray-badge[EV-002]")
+    assert [expander.label.split(" (")[0] for expander in app.expander] == ["Evidence", "Investigation trace"]
 
 
 def test_a_report_keeps_run_metadata_inside_the_collapsed_trace(analytics_db):
     app = _answer_app(analytics_db, "shuffled").run()
 
-    assert [expander.label for expander in app.expander] == [
-        "Evidence (2 records)",
-        "Investigation trace",
-    ]
+    assert [expander.label.split(" (")[0] for expander in app.expander] == ["Evidence", "Investigation trace"]
     trace_notes = " ".join(caption.value for caption in app.expander[1].caption)
     assert "Stop reason: minimum_sufficient_answer" in trace_notes
-    assert "Facts are rendered by code from evidence" in trace_notes
+    assert "Every number is filled in by code from the evidence" in trace_notes
     answer_captions = [
         element.value
         for element in app.main.children.values()
@@ -261,13 +263,8 @@ def test_a_forced_stop_is_stated_as_unknown_in_the_answer_not_as_a_footer(analyt
     app = _answer_app(analytics_db, "forced_stop").run()
 
     assert not app.exception
-    answer = [
-        (element.type, element.value)
-        for element in app.main.children.values()
-        if element.type in ("caption", "markdown")
-    ]
-    assert [value for kind, value in answer if kind == "caption"] == ["Fact", "Unknown"]
-    assert "tool-call limit" in answer[-1][1]
+    top = [element for element in app.main.children.values() if element.type == "markdown"]
+    assert "tool-call limit" in top[0].value
     assert [expander.label for expander in app.expander] == [
         "Evidence (1 record)",
         "Investigation trace",
@@ -281,17 +278,16 @@ def test_a_result_without_a_code_rendered_body_claims_no_provenance(analytics_db
     assert not app.exception
     captions = " ".join(caption.value for caption in app.caption)
     assert "Model: scripted" in captions
-    assert "Facts are rendered" not in captions and "quoted by code" not in captions
+    assert "filled in by code" not in captions and "quoted by code" not in captions
     assert [expander.label for expander in app.expander] == ["Investigation trace"]
 
 
-def test_the_agent_reads_the_revenue_basis_from_the_page_instead_of_asking(analytics_db):
+def test_the_agent_reads_the_revenue_basis_from_the_page_instead_of_asking(analytics_db, scripted_live):
     assert page_revenue_basis({"basis": "Net"}) == ("Net", "")
     assert page_revenue_basis({"basis": "Gross"}) == ("Gross", "")
     assert page_revenue_basis({})[0] == "Gross"
 
     app = _panel_app(analytics_db, {"basis": "Net", "grain": "Month"}).run()
-    next(radio for radio in app.radio if radio.label == "Model").set_value(DEMO_MODEL)
     app.chat_input[0].set_value(QUESTION).run()
 
     assert not app.exception
@@ -327,7 +323,7 @@ def _definition_elements(definition):
     def plain(text):
         return text.replace("$", "\\$")
 
-    yield "markdown", f"**{plain(definition.name)}** :gray-badge[{plain(definition.context)}]"
+    yield "markdown", f"Data Guide entry: **{plain(definition.name)}** :gray-badge[{plain(definition.context)}]"
     for label, value in definition.fields:
         yield "markdown", f":gray[{label}]  \n{plain(value)}"
     yield "caption", f"Source: {definition.source}"
@@ -342,7 +338,7 @@ def test_a_definition_answer_is_quoted_with_its_source(analytics_db):
     assert all(value in shown for _, value in CATALOG["Executive Overview / Revenue"].fields)
     assert "Source: Data Guide, Metrics & Charts, Executive Overview" in captions
     assert "quoted by code from the Data Guide" in captions
-    assert "Facts are rendered" not in captions
+    assert "filled in by code" not in captions
 
 
 @pytest.mark.parametrize(
@@ -378,32 +374,28 @@ def test_live_model_runs_are_capped_per_session(analytics_db):
 
 
 @pytest.mark.parametrize("scenario", ["refusal", "unanswerable", "no_definition"])
-def test_a_refusal_is_a_short_reason_then_a_list_of_what_the_agent_can_do(
-    analytics_db, scenario
-):
+def test_a_refusal_is_one_short_reason_without_a_list_of_abilities(analytics_db, scenario):
     app = _answer_app(analytics_db, scenario).run()
 
     assert not app.exception
     reason = app.warning[0].value
-    assert len(reason.split()) < 40 and "I can investigate" not in reason
-    top = [e for e in app.main.children.values() if e.type in ("caption", "markdown")]
-    assert top[0].value == "I can"
-    items = top[1].value.split("\n")
-    assert len(items) >= 2 and all(item.startswith("- ") for item in items)
-    assert any("month-over-month" in item.lower() for item in items)
+    assert len(reason.split()) < 25 and " I can " not in f" {reason} "
+    if scenario != "no_definition":
+        assert reason.endswith("so I cannot answer this question.")
+    assert not [e for e in app.main.children.values() if e.type in ("caption", "markdown")]
 
 
 def test_every_summary_measure_has_a_display_name(analytics_db):
     from dashboard.metrics import overview_kpis
 
-    kpis = overview_kpis(analytics_db, FilterSpec(), JUNE)
+    kpis = overview_kpis(analytics_db, FilterSpec(), CURRENT)
 
     assert set(kpis) <= set(MEASURES)
 
 
 def test_evidence_tables_show_display_names_and_formatted_values(analytics_db):
     frames = dict(evidence_frames(_replay_result(analytics_db)))
-    summary, decomposition, segments = frames.values()
+    summary, decomposition, segments = list(frames.values())[:3]
     assert list(summary.columns) == ["Measure", "Comparison", "Current"]
 
     for frame in (summary, decomposition, segments):
@@ -424,3 +416,61 @@ def test_dollar_amounts_in_evidence_tables_are_escaped_so_they_are_not_read_as_m
     for table in tables:
         for cell in table.to_numpy().ravel():
             assert "$" not in str(cell).replace("\\$", "")
+
+
+def test_a_boundary_result_shows_the_coverage_sentence():
+    def page():
+        from dashboard.agent_panel import _render_result
+        from investigation.orchestrator import InvestigationResult
+
+        sentence = "The requested period is outside the data, so there is nothing to compare."
+        _render_result(InvestigationResult("boundary", "out_of_range", "supported_investigation", (),
+                                           sentences=(sentence,)), 0)
+
+    app = AppTest.from_function(page, default_timeout=30).run()
+    assert not app.exception
+    assert "outside the data" in app.warning[0].value
+
+
+def test_the_follow_up_button_continues_the_answer_it_sits_under(analytics_db, scripted_live):
+    app = _panel_app(analytics_db).run()
+    app.chat_input[0].set_value(QUESTION).run()
+
+    next(button for button in app.button if button.label == "Follow up").click().run()
+    assert any(caption.value.startswith("Following up on: ") for caption in app.caption)
+
+    app.chat_input[0].set_value("What about net revenue?").run()
+    assert not app.exception
+    asked, result, caption = app.session_state["agent_thread"][0]
+    assert asked == "What about net revenue?"
+    # The fixed trajectory reads nothing from the question, so the follow-up keeps the earlier basis and periods.
+    assert (result.report.scope.revenue_basis, result.report.scope.revenue_basis_source) == ("Gross", "previous")
+    assert result.report.scope.comparison_period == DatePeriod.from_months("2014-04", "2014-04")
+    assert caption.startswith(f"Follow-up to: {QUESTION}")
+    assert not any(caption.value.startswith("Following up on: ") for caption in app.caption)
+
+
+def test_funnel_and_refund_evidence_get_their_own_tables(analytics_db):
+    from investigation import Budgets, EvidenceRegistry, InvestigationTools, investigate
+    from investigation.providers import ClassifyDecision, ScriptedClient, ToolDecision
+
+    client = ScriptedClient([ClassifyDecision("supported_investigation"), ToolDecision("funnel_steps"),
+                             ToolDecision("product_refunds")])
+    tools = InvestigationTools(analytics_db, EvidenceRegistry())
+    context = build_context(PAGE, CURRENT, "Previous period", FilterSpec(), "Gross")
+    result = investigate(QUESTION, tools, client, context=context, budgets=Budgets(max_tool_calls=2))
+
+    titles = [title for title, _ in evidence_frames(result)]
+    columns = [list(frame.columns) for _, frame in evidence_frames(result)]
+    assert titles == ["EV-001 Funnel steps", "EV-002 Product refunds"]
+    assert columns == [["Step", "Comparison to Current", "Change"], ["Product", "Comparison to Current", "Change"]]
+
+
+def test_openai_without_a_key_shows_a_setup_message_instead_of_failing(analytics_db, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    app = _panel_app(analytics_db).run()
+    app.chat_input[0].set_value(QUESTION).run()
+
+    assert not app.exception
+    assert "Set OPENAI_API_KEY" in " ".join(error.value for error in app.error)
+    assert "agent_thread" not in app.session_state or not app.session_state["agent_thread"]

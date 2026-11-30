@@ -1,19 +1,23 @@
 """Read-only investigation agent panel: a chat column docked to the right of the dashboard.
 
 The panel is open by default and collapses to a narrow rail. It reads the page's global filters
-and revenue basis and never changes any dashboard control.
+and revenue basis; only showing an example replay sets them, to the settings the example was asked with.
 """
 
 from __future__ import annotations
 
+import html
 import os
+import re
 from collections.abc import Mapping
-from itertools import groupby
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
+from dashboard.data import validate_database
+from dashboard.examples import control_state, examples_for, replay
 from dashboard.filters import comparison_period
 from dashboard.labels import display_label
 from dashboard.models import DatePeriod, FilterSpec
@@ -21,21 +25,20 @@ from investigation import (
     Budgets,
     DashboardContext,
     EvidenceRegistry,
-    GeminiClient,
     InvestigationResult,
     InvestigationTools,
-    ScriptedClient,
+    OpenAIClient,
     investigate,
     trace_to_json,
 )
+from investigation.context import data_coverage
+from investigation.orchestrator import PreviousTurn
 from investigation.facts import format_value, signed_money
-from investigation.models import Claim
-from investigation.providers import ClassifyDecision, FinishDecision, ToolDecision
 
 MAX_LIVE_RUNS_PER_SESSION = 30
 MAX_THREAD_ENTRIES = 6
-LIVE_MODEL = "Gemini (live)"
-DEMO_MODEL = "Scripted replay (no model call)"
+OPENAI_MODEL = "OpenAI (live)"
+EXAMPLES_MODEL = "Example replays (no model call)"
 LEVEL_LABELS = {
     "verified_fact": "Fact",
     "observed_contribution": "Observed contribution",
@@ -44,7 +47,7 @@ LEVEL_LABELS = {
 }
 # Where a status has a code-rendered body, say who wrote its words; other statuses have none.
 _PROVENANCE = {
-    "report": "Facts are rendered by code from evidence; only hypotheses and unknowns are model text.",
+    "report": "Every number is filled in by code from the evidence; the model chose the facts and wrote the wording.",
     "definition": "Definitions are quoted by code from the Data Guide; the model only chose which ones.",
 }
 
@@ -79,6 +82,24 @@ PANEL_CSS = """
 }
 .st-key-agent_panel_collapsed > * { flex:0 0 auto; }
 .st-key-agent_panel_collapsed [data-testid="stMarkdownContainer"] { margin-bottom:0; }
+[class*="st-key-agent_turn_user_"], [class*="st-key-agent_turn_agent_"] {
+  border-radius:12px; padding:.6rem .8rem .7rem; gap:.35rem;
+}
+[class*="st-key-agent_turn_user_"] { background:#EEF2FB; margin-top:.9rem; }
+[class*="st-key-agent_turn_agent_"] { background:var(--white); border:1px solid var(--line); margin-top:.45rem; }
+[class*="st-key-agent_turn_"] [data-testid="stMarkdown"],
+[class*="st-key-agent_turn_"] [data-testid="stMarkdownContainer"] { margin-bottom:0 !important; }
+[class*="st-key-agent_turn_"] [data-testid="stMarkdownContainer"] p { margin-bottom:.25rem; }
+[class*="st-key-agent_turn_agent_"] [data-testid="stExpander"] { margin-top:.15rem; }
+.agent-context { color:var(--muted); font-size:.72rem; line-height:1.45; padding-top:.1rem; }
+.agent-turn { display:flex; align-items:center; gap:.5rem; min-height:30px; padding-bottom:.35rem; }
+.agent-avatar {
+  flex:0 0 26px; width:26px; height:26px; border-radius:50%; color:#FFFFFF;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.agent-avatar.user { background:#5F78C7; }
+.agent-avatar.agent { background:#12805C; }
+.agent-name { color:var(--ink); font-size:.82rem; font-weight:650; }
 .agent-rail-label {
   writing-mode:vertical-rl; color:var(--muted); font-size:.78rem; font-weight:650;
   letter-spacing:.04em; line-height:1.3; white-space:nowrap;
@@ -107,6 +128,7 @@ def build_context(
     mode: str,
     filters: FilterSpec,
     revenue_basis: str,
+    unapplied: tuple[str, ...] = (),
 ) -> DashboardContext:
     return DashboardContext(
         page=page,
@@ -115,7 +137,46 @@ def build_context(
         comparison_mode=mode,
         filters=filters,
         revenue_basis=revenue_basis,
+        unapplied_controls=unapplied,
     )
+
+
+def _chosen(label: str, values: object) -> str | None:
+    """ "Label: a, b" for a control narrowed to some values; None when it keeps every value."""
+    if values is None:
+        return None
+    return f"{label}: {', '.join(map(str, values)) or 'none'}"
+
+
+def agent_filters(page: str, filters: FilterSpec, controls: Mapping[str, object]) -> tuple[FilterSpec, tuple[str, ...]]:
+    """The filters the agent applies on this page, and the page controls its tools cannot apply.
+
+    Ad content and referrer type are session filters the tools share with the dashboard. Landing page, product-detail
+    page, billing path and the product choices change what the page shows but no tool can apply them, so they are
+    listed for the reader instead of being dropped silently.
+    """
+    if page == "Acquisition":
+        filters = replace(filters, ad_contents=controls.get("ad_contents"), referrer_types=controls.get("referrers"))
+        unapplied = (_chosen("Landing page", controls.get("landings")),)
+    elif page == "Website Funnel":
+        version = controls.get("version", "All")
+        unapplied = (
+            _chosen("Landing page", controls.get("landings")),
+            _chosen("Product-detail page", controls.get("products")),
+            None if version == "All" else f"Billing path: {version}",
+        )
+    elif page == "Products & Refunds":
+        unapplied = tuple(
+            f"{label}: {controls[key]}" for key, label, every in (
+                ("product_scope", "Product", "All products"), ("role_scope", "Item role", "All item roles"),
+                ("size_scope", "Order size", "All order sizes"),
+            ) if key in controls and controls[key] not in (every, "Multi-item orders")
+        )
+        if controls.get("basis") == "Purchase date":
+            unapplied += ("Refund basis: Purchase date (the agent dates refunds by refund date)",)
+    else:
+        unapplied = ()
+    return filters, tuple(item for item in unapplied if item)
 
 
 def context_caption(context: DashboardContext, basis_note: str = "") -> str:
@@ -131,6 +192,7 @@ def context_caption(context: DashboardContext, basis_note: str = "") -> str:
         f"{context.page}. {context.current_period.label} versus {comparison}. "
         f"Filters: {'; '.join(active) or 'none'}. "
         f"Revenue basis: {context.revenue_basis}{basis_note}."
+        + (f" Not applied by the agent: {'; '.join(context.unapplied_controls)}." if context.unapplied_controls else "")
     )
 
 
@@ -140,20 +202,6 @@ def page_revenue_basis(controls: Mapping[str, object]) -> tuple[str, str]:
     if basis in ("Gross", "Net"):
         return str(basis), ""
     return "Gross", " (default; this page has no basis control)"
-
-
-def claim_rows(result: InvestigationResult) -> list[dict[str, str]]:
-    """Pair every report claim with its rendered sentence and evidence reference."""
-    if result.report is None:
-        return []
-    return [
-        {
-            "Type": LEVEL_LABELS.get(claim.level, claim.level),
-            "Statement": sentence,
-            "Evidence": ", ".join(claim.evidence_ids),
-        }
-        for claim, sentence in zip(result.report.claims, result.sentences)
-    ]
 
 
 # Evidence measure -> (display name, value format); anything not listed is a dollar amount.
@@ -172,6 +220,13 @@ MEASURES = {
 }
 
 
+# The revenue summary rows shown for each basis: the revenue asked about and the factors it splits into.
+SUMMARY_MEASURES = {
+    "Gross": ("gross_revenue", "sessions", "orders", "conversion_rate", "aov"),
+    "Net": ("net_revenue", "gross_revenue", "refund_amount", "sessions", "orders", "conversion_rate", "aov"),
+}
+
+
 def _measure(key: str) -> tuple[str, str]:
     name = MEASURES.get(key, key.replace("_", " ").title())
     return name if isinstance(name, tuple) else (name, "currency")
@@ -183,16 +238,40 @@ def _move(comparison, current, value_format: str) -> str:
     return f"{format_value(comparison, value_format)} to {format_value(current, value_format)}"
 
 
+def evidence_title(evidence_id: str, tool_name: str, payload: Mapping[str, object]) -> str:
+    """How an evidence record is titled wherever it is cited, e.g. "EV-003 Segment contributions (Device)"."""
+    title = f"{evidence_id} {tool_name.replace('_', ' ').capitalize()}"
+    return f"{title} ({payload['dimension']})" if "dimension" in payload else title
+
+
+# How each evidence table is calculated, shown under its title.
+EVIDENCE_METHODS = {
+    "revenue_summary": "Order rate = orders ÷ sessions. AOV (average order value) = revenue ÷ orders.",
+    "revenue_decomposition": (
+        "Revenue = sessions × order rate × AOV. The revenue change is split among the three with the Shapley value "
+        "(the average effect of changing each one first, second or last), so the parts add up to the change. "
+        "This is an accounting split, not a causal effect."
+    ),
+    "segment_contributions": "Change = the segment's revenue in the current period minus the comparison period. "
+    "The segments' changes add up to the total change.",
+    "funnel_steps": "Step conversion = sessions that reach the next step ÷ sessions at this step. "
+    "Change is in percentage points (pp).",
+    "product_refunds": "Change = the product's recorded refund amount in the current period minus the comparison "
+    "period.",
+}
+
+
 def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame]]:
     """One narrow, formatted table per evidence record, readable in the drawer."""
     frames = []
     for record in result.evidence:
         payload = record.as_dict()
-        title = f"{record.evidence_id} {record.tool_name.replace('_', ' ').capitalize()}"
+        title = evidence_title(record.evidence_id, record.tool_name, payload)
         if record.tool_name == "revenue_summary":
             current, comparison = payload["current"], payload["comparison"] or {}
             rows = []
-            for key, value in current.items():
+            for key in SUMMARY_MEASURES.get(payload.get("revenue_basis"), SUMMARY_MEASURES["Net"]):
+                value = current.get(key)
                 name, value_format = _measure(key)
                 rows.append(
                     (
@@ -214,8 +293,33 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                 ],
                 columns=["Driver", "Comparison to Current", "Contribution"],
             )
+        elif record.tool_name == "funnel_steps":
+            frame = pd.DataFrame(
+                [
+                    (
+                        row["transition"],
+                        _move(row["comparison"], row["current"], "percent"),
+                        _points(row["comparison"], row["current"]),
+                    )
+                    for row in payload["steps"]
+                ],
+                columns=["Step", "Comparison to Current", "Change"],
+            )
+        elif record.tool_name == "product_refunds":
+            frame = pd.DataFrame(
+                [
+                    (
+                        row["product"],
+                        _move(row["comparison"], row["current"], "currency"),
+                        signed_money(row["current"] - row["comparison"])
+                        if row["current"] is not None and row["comparison"] is not None
+                        else "",
+                    )
+                    for row in payload["products"]
+                ],
+                columns=["Product", "Comparison to Current", "Change"],
+            )
         else:
-            title += f" ({payload['dimension']})"
             frame = pd.DataFrame(
                 [
                     (
@@ -231,6 +335,10 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
     return frames
 
 
+def _points(comparison: float | None, current: float | None) -> str:
+    return f"{(current - comparison) * 100:+.2f} pp" if current is not None and comparison is not None else ""
+
+
 def trace_frame(result: InvestigationResult) -> pd.DataFrame:
     return pd.DataFrame(
         {
@@ -243,45 +351,11 @@ def trace_frame(result: InvestigationResult) -> pd.DataFrame:
     )
 
 
-def _gemini_client() -> GeminiClient:
-    import google.auth
-
-    credentials, project = google.auth.default()
-    project = (
-        os.environ.get("GOOGLE_CLOUD_PROJECT")
-        or getattr(credentials, "quota_project_id", None)
-        or project
-    )
-    if not project:
-        raise RuntimeError("No Google Cloud project is configured for the credentials.")
-    return GeminiClient(
-        project, model=os.environ.get("GTM_AGENT_MODEL", "gemini-3-flash-preview")
-    )
-
-
-def _replay_client() -> ScriptedClient:
-    """A fixed trajectory that needs no model; it ignores the wording of the question."""
-    return ScriptedClient(
-        [
-            ClassifyDecision("supported_investigation"),
-            ToolDecision("revenue_summary"),
-            ToolDecision("revenue_decomposition"),
-            ToolDecision("segment_contributions", {"dimension": "Traffic source"}),
-            FinishDecision(
-                (
-                    Claim("", "verified_fact", ("EV-001",), "revenue_change"),
-                    Claim("", "observed_contribution", ("EV-002",), "primary_contributor"),
-                    Claim("", "observed_contribution", ("EV-003",), "primary_contributor"),
-                    Claim(
-                        "The dataset has no ad spend, promotion or site-change records, "
-                        "so it cannot show why these contributions moved.",
-                        "unknown",
-                    ),
-                ),
-                "supported_conclusion",
-            ),
-        ]
-    )
+def live_client(model: str | None = None) -> OpenAIClient:
+    """The live OpenAI client; `model` overrides the agent's default model (or GTM_OPENAI_MODEL)."""
+    if not os.environ.get("OPENAI_API_KEY"):
+        raise RuntimeError("OPENAI_API_KEY is not set.")
+    return OpenAIClient(model or os.environ.get("GTM_OPENAI_MODEL", "gpt-5.4-mini-2026-03-17"))
 
 
 def _plain(text: str) -> str:
@@ -289,27 +363,40 @@ def _plain(text: str) -> str:
     return text.replace("$", "\\$")
 
 
-def _cited(row: dict[str, str]) -> str:
-    return f" :gray-badge[{row['Evidence']}]" if row["Evidence"] else ""
+_CITATION = re.compile(r" \[((?:EV-\d+)(?:, EV-\d+)*)\]([.!?]?)")
 
 
-def _render_claims(result: InvestigationResult) -> None:
-    """Show report claims grouped by level in a fixed order, whatever order the model listed them."""
-    order = {label: index for index, label in enumerate(LEVEL_LABELS.values())}
-    rows = sorted(
-        claim_rows(result),
-        key=lambda row: (order.get(row["Type"], len(order)), row["Type"]),
+def _with_badges(text: str) -> str:
+    """The answer with each sentence's cited evidence IDs shown as badges after its closing punctuation."""
+    return _CITATION.sub(
+        lambda match: match.group(2) + "".join(f" :gray-badge[{eid}]" for eid in match.group(1).split(", ")),
+        text,
     )
-    for label, group in groupby(rows, key=lambda row: row["Type"]):
-        st.caption(label)
-        if label == LEVEL_LABELS["verified_fact"]:
-            st.markdown(
-                "\n\n".join(f"**{_plain(row['Statement'])}**{_cited(row)}" for row in group)
-            )
-        else:
-            st.markdown(
-                "\n".join(f"- {_plain(row['Statement'])}{_cited(row)}" for row in group)
-            )
+
+
+_USER_ICON = (
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">'
+    '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5z"/></svg>'
+)
+_AGENT_ICON = (
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">'
+    '<rect x="5" y="8" width="14" height="11" rx="3"/><rect x="11" y="4" width="2" height="4" rx="1"/>'
+    '<circle cx="9.5" cy="13.5" r="1.5" fill="#12805C"/><circle cx="14.5" cy="13.5" r="1.5" fill="#12805C"/></svg>'
+)
+
+
+def _escaped(text: str) -> str:
+    return html.escape(text).replace("$", "&#36;")
+
+
+def _turn_header(kind: str) -> None:
+    """The speaker's avatar and name; the message follows below at full width."""
+    icon, name = (_USER_ICON, "You") if kind == "user" else (_AGENT_ICON, "Investigation agent")
+    st.markdown(
+        f'<div class="agent-turn"><span class="agent-avatar {kind}">{icon}</span>'
+        f'<span class="agent-name">{name}</span></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_definitions(result: InvestigationResult) -> None:
@@ -317,7 +404,7 @@ def _render_definitions(result: InvestigationResult) -> None:
     for index, definition in enumerate(result.definitions):
         if index:
             st.divider()
-        st.markdown(f"**{_plain(definition.name)}** :gray-badge[{_plain(definition.context)}]")
+        st.markdown(f"Data Guide entry: **{_plain(definition.name)}** :gray-badge[{_plain(definition.context)}]")
         for label, value in definition.fields:
             st.markdown(f":gray[{label}]  \n{_plain(value)}")
         st.caption(f"Source: {definition.source}")
@@ -328,10 +415,8 @@ def _render_answer(result: InvestigationResult) -> None:
         st.info(_plain(result.clarification.question))
     elif result.status == "refusal":
         st.warning(_plain(result.refusal_reason))
-        st.caption("I can")
-        st.markdown(
-            "\n".join(f"- {_plain(item[:1].upper() + item[1:])}" for item in result.refusal_scope)
-        )
+    elif result.status == "boundary":
+        st.warning(_plain(result.sentences[0]))
     elif result.status == "definition":
         _render_definitions(result)
     elif result.status == "failure":
@@ -342,7 +427,7 @@ def _render_answer(result: InvestigationResult) -> None:
         for issue in result.issues:
             st.caption(_plain(f"{issue.code}: {issue.message}"))
     else:
-        _render_claims(result)
+        st.markdown(_with_badges(_plain(result.answer)))
 
 
 def _render_details(result: InvestigationResult, position: int) -> None:
@@ -350,8 +435,10 @@ def _render_details(result: InvestigationResult, position: int) -> None:
     count = len(result.evidence)
     if count:
         with st.expander(f"Evidence ({count} record{'' if count == 1 else 's'})"):
-            for title, frame in evidence_frames(result):
+            for record, (title, frame) in zip(result.evidence, evidence_frames(result)):
                 st.markdown(f"**{title}**")
+                if record.tool_name in EVIDENCE_METHODS:
+                    st.caption(_plain(EVIDENCE_METHODS[record.tool_name]))
                 st.table(frame.map(_plain).set_index(frame.columns[0]))
     with st.expander("Investigation trace"):
         st.caption(f"Model: {result.model or 'none'}. Stop reason: {result.stop_reason}.")
@@ -376,35 +463,88 @@ def _toggle_collapsed() -> None:
     st.session_state["agent_collapsed"] = not st.session_state.get("agent_collapsed", False)
 
 
+def _start_follow_up(position: int) -> None:
+    st.session_state["agent_follow_up"] = position
+
+
+def _cancel_follow_up() -> None:
+    st.session_state.pop("agent_follow_up", None)
+
+
+def _follow_up_target(entries: list) -> int | None:
+    position = st.session_state.get("agent_follow_up")
+    return position if position is not None and position < len(entries) else None
+
+
 def _ask(
     question: str,
     path: str | Path,
     context: DashboardContext,
     caption: str,
     model_choice: str,
+    previous: PreviousTurn | None = None,
 ) -> None:
     if (
-        model_choice == LIVE_MODEL
+        model_choice == OPENAI_MODEL
         and st.session_state.get("agent_live_runs", 0) >= MAX_LIVE_RUNS_PER_SESSION
     ):
         st.error("This session reached its limit of live model runs. Reload to reset it.")
         return
     try:
-        client = _gemini_client() if model_choice == LIVE_MODEL else _replay_client()
+        client = live_client()
     except Exception as error:
         st.error(
-            "The model could not be set up. Run `gcloud auth application-default login`, "
-            f"or choose the scripted replay in Settings. ({type(error).__name__})"
+            "The model could not be set up. Set OPENAI_API_KEY and restart Streamlit, "
+            f"or choose Example replays in Settings. ({type(error).__name__})"
         )
         return
     tools = InvestigationTools(path, EvidenceRegistry())
+    context = replace(context, coverage=data_coverage(validate_database(path)))
     with st.spinner("Investigating with read-only tools…"):
-        result = investigate(question, tools, client, context=context, budgets=Budgets())
-    if model_choice == LIVE_MODEL:
+        result = investigate(question, tools, client, context=context, previous=previous, budgets=Budgets())
+    if model_choice == OPENAI_MODEL:
         st.session_state["agent_live_runs"] = st.session_state.get("agent_live_runs", 0) + 1
+    if previous is not None:
+        caption = f"Follow-up to: {previous.question}  \n{caption}"
     thread = st.session_state.setdefault("agent_thread", [])
     thread.insert(0, (question, result, caption))
     del thread[MAX_THREAD_ENTRIES:]
+    st.session_state.pop("agent_follow_up", None)
+
+
+def _show_example(example: dict, page: str, path: str | Path) -> None:
+    """Replace the thread with a recorded example, first turn first, replayed without a model call."""
+    with st.spinner("Replaying a recorded run…"):
+        turns = replay(example, page, path, validate_database(path))
+    thread = []
+    for index, (question, result, context) in enumerate(turns):
+        caption = f"Example replay of recorded run {example['case_id']}  \n{context_caption(context)}"
+        if index:
+            caption = f"Follow-up to: {turns[0][0]}  \n{caption}"
+        thread.insert(0, (question, result, caption))
+    st.session_state["agent_thread"] = thread
+
+
+def _example_picker(page: str) -> None:
+    """Pick one of this page's examples; showing it also sets the page to the settings it was asked with."""
+    examples = examples_for(page)
+    if not examples:
+        st.caption("This page has no example replays.")
+        return
+    st.caption(
+        "Example replays are recorded runs of the agent (OpenAI gpt-5.4-mini) from the evaluation, replayed without "
+        "a model call. Showing one also sets this page's period, comparison, basis and filters to the ones it was "
+        "asked with. Switch to OpenAI (live) in Settings to ask your own question."
+    )
+    labels = [example["label"] for example in examples]
+    chosen = st.selectbox("Example question", labels, key=f"agent_example_{page}")
+    if st.button("Show this example", key="agent_example_show", type="primary"):
+        example = examples[labels.index(chosen)]
+        for key, value in control_state(example).items():
+            st.session_state[key] = value
+        st.session_state["filter_reset_generation"] = int(st.session_state.get("filter_reset_generation", 0)) + 1
+        st.session_state["agent_pending_example"] = (page, example["case_id"])
+        st.rerun(scope="app")
 
 
 @st.fragment
@@ -434,14 +574,14 @@ def _panel(
     with st.container(key="agent_panel"):
         title, settings = st.columns([0.87, 0.13], vertical_alignment="center")
         title.markdown("#### Investigation agent")
-        models = (LIVE_MODEL, DEMO_MODEL)
-        saved = st.session_state.get("agent_model_saved", LIVE_MODEL)
+        models = (OPENAI_MODEL, EXAMPLES_MODEL)
+        saved = st.session_state.get("agent_model_saved", OPENAI_MODEL)
         with settings.popover(":material/tune:", help="Settings", type="tertiary"):
             model_choice = st.radio(
                 "Model",
                 models,
                 index=models.index(saved),
-                help="The replay runs a fixed set of tool calls and ignores the question wording.",
+                help="Example replays show recorded runs of the agent for this page without a model call.",
             )
         st.session_state["agent_model_saved"] = model_choice
         st.button(
@@ -453,25 +593,68 @@ def _panel(
         )
 
         revenue_basis, basis_note = page_revenue_basis(controls)
-        context = build_context(page, period, mode, filters, revenue_basis)
+        agent_scope, unapplied = agent_filters(page, filters, controls)
+        context = build_context(page, period, mode, agent_scope, revenue_basis, unapplied)
         caption = context_caption(context, basis_note)
 
         thread_area = st.container(key="agent_thread")
-        question = st.chat_input("Ask about what you see on this page", key="agent_question")
+        note_area = st.container()
+        if model_choice == EXAMPLES_MODEL:
+            question = None
+            with note_area:
+                _example_picker(page)
+        else:
+            question = st.chat_input("Ask about what you see on this page", key="agent_question")
+        pending = st.session_state.pop("agent_pending_example", None)
+        if pending is not None and pending[0] == page:
+            example = next((item for item in examples_for(page) if item["case_id"] == pending[1]), None)
+            if example is not None:
+                with thread_area:
+                    _show_example(example, page, path)
         with thread_area:
             if question and question.strip():
-                _ask(question.strip(), path, context, caption, model_choice)
+                target = _follow_up_target(st.session_state.get("agent_thread", []))
+                earlier = None
+                if target is not None:
+                    asked, result, _ = st.session_state["agent_thread"][target]
+                    earlier = PreviousTurn(asked, result)
+                _ask(question.strip(), path, context, caption, model_choice, earlier)
             entries = st.session_state.get("agent_thread", [])
             if not entries:
                 st.caption("Ask a question about the numbers you see on this page.")
+        with thread_area:
             for position in reversed(range(len(entries))):
                 asked, result, asked_caption = entries[position]
-                with st.container():
-                    with st.chat_message("user"):
-                        st.markdown(_plain(asked))
-                        st.caption(asked_caption)
-                    with st.chat_message("assistant"):
-                        _render_result(result, position)
+                with st.container(key=f"agent_turn_user_{position}"):
+                    _turn_header("user")
+                    st.markdown(_plain(asked))
+                    *notes, where = [line.strip() for line in asked_caption.split("\n")]
+                    lines = [_escaped(note) for note in notes] + [f"Asked on {_escaped(where)}"]
+                    st.markdown(f'<div class="agent-context">{"<br>".join(lines)}</div>', unsafe_allow_html=True)
+                with st.container(key=f"agent_turn_agent_{position}"):
+                    _turn_header("agent")
+                    _render_result(result, position)
+                    if model_choice == OPENAI_MODEL:
+                        st.button(
+                        "Follow up",
+                        key=f"agent_follow_up_{position}",
+                        help="Ask a follow-up that keeps this answer's period, basis and filters",
+                        type="primary",
+                        on_click=_start_follow_up,
+                        args=(position,),
+                        )
+        target = _follow_up_target(st.session_state.get("agent_thread", []))
+        if target is not None:
+            with note_area:
+                note, cancel = st.columns([0.88, 0.12], vertical_alignment="center")
+                note.caption(f"Following up on: {_plain(st.session_state['agent_thread'][target][0])}")
+                cancel.button(
+                    ":material/close:",
+                    key="agent_follow_up_cancel",
+                    help="Ask a new question instead",
+                    type="tertiary",
+                    on_click=_cancel_follow_up,
+                )
 
 
 def render_agent_panel(

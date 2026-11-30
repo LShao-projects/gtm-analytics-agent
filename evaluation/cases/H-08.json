@@ -1,0 +1,101 @@
+{
+  "case_id": "H-08",
+  "split": "held_out",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Did a holiday promotion cause the revenue increase in November 2014?",
+  "contract": {
+    "type": "mixed_question",
+    "unknown_must_name": [
+      "promotion"
+    ]
+  },
+  "as_of_month": "2014-11",
+  "page": {
+    "current": [
+      "2014-11",
+      "2014-11"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-10",
+      "2014-10"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        21526,
+        25125
+      ],
+      "orders": [
+        1609,
+        1985
+      ],
+      "gross_revenue": [
+        103905.98,
+        128162.98
+      ],
+      "refund_amount": [
+        2833.4,
+        3099.35
+      ],
+      "net_revenue": [
+        101072.58,
+        125063.63
+      ],
+      "revenue": [
+        103905.98,
+        128162.98
+      ],
+      "conversion_rate": [
+        0.074747,
+        0.079005
+      ],
+      "aov": [
+        64.58,
+        64.57
+      ]
+    },
+    "revenue_change": 24257.0,
+    "relative_change": 0.233451,
+    "gross_change": 24257.0,
+    "decomposition": {
+      "Sessions": 17865.49,
+      "Order rate": 6413.5,
+      "Gross AOV": -21.99
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 23237.22
+      },
+      "Campaign": {
+        "nonbrand": 23807.11
+      },
+      "Device": {
+        "desktop": 23395.13
+      },
+      "Session type": {
+        "New": 26128.61
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

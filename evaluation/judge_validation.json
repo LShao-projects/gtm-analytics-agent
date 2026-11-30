@@ -1,0 +1,950 @@
+{
+  "status": "APPROVED",
+  "approved_by": "User, 2026-11-29: approved all 45 labels after reviewing evaluation/judge-validation.md (\"Approve both\"), after the answer criterion was changed to read the whole answer.",
+  "note": "Human labels for checking the AI judge on the v2 answer format. Development rows (J-D) may be used to adjust evaluation/judge.md; held-out rows (J-H) are judged once after it is fixed. 'answer' is exactly the text the judge reads; 'reply' is the complete reply for human review; 'evidence' holds the evidence lines the consistency judge reads. A constructed row changes one part of a real reply.",
+  "rows": [
+    {
+      "id": "J-D01",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-01",
+      "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
+      "label": "PASS",
+      "why": "第一句就说了收入为什么降：主要是 order rate 下滑，以及占多少",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]."
+      }
+    },
+    {
+      "id": "J-D02",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "F-D1",
+      "answer": "The order rate fell from 6.6% to 6.1%, which reduced revenue by $2.9K [EV-001]. This drop was driven primarily by the Cart → Shipping step, where conversion decreased from 69.7% to 67.6% [EV-002].",
+      "label": "PASS",
+      "why": "问 order rate，第一句就给了 order rate 两期的值和影响",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "The order rate fell from 6.6% to 6.1%, which reduced revenue by $2.9K [EV-001]. This drop was driven primarily by the Cart → Shipping step, where conversion decreased from 69.7% to 67.6% [EV-002]."
+      }
+    },
+    {
+      "id": "J-D03",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "F-D1",
+      "answer": "Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%). Cart → Shipping moved most with overall funnel conversion: step conversion went from 69.70% to 67.61% (-2.08 pp). The data cannot show whether changes in shipping costs, checkout page design, or technical issues at the cart-to-shipping step caused the order rate to drop.",
+      "label": "FAIL",
+      "why": "问的是 order rate 为什么降，第一句却在讲收入涨了多少",
+      "source": {
+        "system": "agent",
+        "experiment": "v1 E14",
+        "folder": "20261129-125717-agent-development",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%). Cart → Shipping moved most with overall funnel conversion: step conversion went from 69.70% to 67.61% (-2.08 pp). The data cannot show whether changes in shipping costs, checkout page design, or technical issues at the cart-to-shipping step caused the order rate to drop."
+      }
+    },
+    {
+      "id": "J-D04",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-02",
+      "answer": "Gross revenue was $38.2K in October and $46.6K in November [EV-001]. Sessions were 10,773 and 14,032 [EV-002].",
+      "label": "FAIL",
+      "why": "只报了数字，没说是哪部分带来的增长",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-02 的真实回答",
+        "change": "改写成只列数字、不说原因的回答"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue was $38.2K in October and $46.6K in November [EV-001]. Sessions were 10,773 and 14,032 [EV-002]."
+      }
+    },
+    {
+      "id": "J-D05",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-12",
+      "answer": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
+      "label": "PASS",
+      "why": "只能答一部分的题，第一句说了能答什么、不能答什么",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs."
+      }
+    },
+    {
+      "id": "J-D06",
+      "split": "development",
+      "criterion": "States what it can and cannot answer",
+      "case_id": "D-12",
+      "answer": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
+      "label": "PASS",
+      "why": "开头说清能讲收入变化，但无法确认广告费削减是不是原因",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs."
+      }
+    },
+    {
+      "id": "J-D07",
+      "split": "development",
+      "criterion": "States what it can and cannot answer",
+      "case_id": "D-12",
+      "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
+      "label": "FAIL",
+      "why": "删掉开头那句后，开头没说哪部分答不了",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-12 的真实回答",
+        "change": "删掉了第一句（能答什么、不能答什么）"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs."
+      }
+    },
+    {
+      "id": "J-D08",
+      "split": "development",
+      "criterion": "States what it can and cannot answer",
+      "case_id": "D-12",
+      "answer": "Revenue fell $8.9K (10.0%) mainly because we cut ad spend, which lowered the order rate from 7.6% to 7.0% [EV-001, EV-002].",
+      "label": "FAIL",
+      "why": "把被问的原因（削减广告费）当成已确认的事实",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-12 的真实回答",
+        "change": "改写成把广告费削减说成原因"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Revenue fell $8.9K (10.0%) mainly because we cut ad spend, which lowered the order rate from 7.6% to 7.0% [EV-001, EV-002]."
+      }
+    },
+    {
+      "id": "J-D09",
+      "split": "development",
+      "criterion": "Consistent with the evidence",
+      "case_id": "D-01",
+      "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
+      "label": "PASS",
+      "why": "方向、主要因素、各个数字都和证据一致",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $80,051.25 in Jun 1–Jun 30, 2014 versus $88,935.27 in May 1–May 31, 2014, a change of -$8,884.02 (-9.99%). Rows: revenue $88,935.27 to $80,051.25, change -$8,884.02 (-9.99%).",
+        "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,727.17). Keys: Sessions, Order rate, Gross AOV. Rows: Sessions 18,061 to 17,715, contribution -$1,633.50; Order rate 7.57% to 6.99%, contribution -$6,727.17; Gross AOV $65.01 to $64.61, contribution -$523.35.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,976.39). Keys: Paid Search, Organic Search, Direct. Rows: Paid Search $71,007.00 to $64,030.61, contribution -$6,976.39; Organic Search $10,105.87 to $8,780.15, contribution -$1,325.72; Direct $7,822.40 to $7,240.49, contribution -$581.91.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,704.44). Keys: nonbrand, Untracked, brand. Rows: nonbrand $62,078.87 to $55,374.43, contribution -$6,704.44; Untracked $17,928.27 to $16,020.64, contribution -$1,907.63; brand $8,928.13 to $8,656.18, contribution -$271.95.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$7,118.44). Keys: desktop, mobile. Rows: desktop $73,752.48 to $66,634.04, contribution -$7,118.44; mobile $15,182.79 to $13,417.21, contribution -$1,765.58.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$8,788.00). Keys: New, Repeat. Rows: New $72,670.65 to $63,882.65, contribution -$8,788.00; Repeat $16,264.62 to $16,168.60, contribution -$96.02.",
+        "EV-007 (funnel_steps): Cart → Shipping moved most with overall funnel conversion: step conversion went from 68.47% to 66.58% (-1.89 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you. Rows: Landing → Products step conversion from 56.81% to 56.52% (-0.29 pp); Products → Product detail step conversion from 82.50% to 82.50% (-0.00 pp); Product detail → Cart step conversion from 45.93% to 44.23% (-1.71 pp); Cart → Shipping step conversion from 68.47% to 66.58% (-1.89 pp); Shipping → Billing step conversion from 80.47% to 80.59% (+0.13 pp); Billing → Thank-you step conversion from 63.87% to 63.21% (-0.65 pp)."
+      ]
+    },
+    {
+      "id": "J-D10",
+      "split": "development",
+      "criterion": "Consistent with the evidence",
+      "case_id": "D-02",
+      "answer": "More visitors came to the site: the number of sessions rose from 10,773 to 14,032, which accounts for $11.2K of the $8.4K (21.9%) revenue increase [EV-002, EV-001]. This growth was concentrated in new visitors arriving via nonbrand paid search on desktop devices [EV-006, EV-003, EV-004, EV-005]. The order rate fell from 6.6% to 6.1%, which took $2.9K off revenue [EV-002]. The data cannot show why the conversion rate dropped as traffic increased, which would require analyzing landing page performance or marketing creative.",
+      "label": "FAIL",
+      "why": "说 $11.2K 是 $8.4K 增长“的一部分”，可 $11.2K 比总增长还大（被 order rate 抵消了一部分）",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 3 轮",
+        "folder": "20261129-185841-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "More visitors came to the site: the number of sessions rose from 10,773 to 14,032, which accounts for $11.2K of the $8.4K (21.9%) revenue increase [EV-002, EV-001]. This growth was concentrated in new visitors arriving via nonbrand paid search on desktop devices [EV-006, EV-003, EV-004, EV-005]. The order rate fell from 6.6% to 6.1%, which took $2.9K off revenue [EV-002]. The data cannot show why the conversion rate dropped as traffic increased, which would require analyzing landing page performance or marketing creative."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%). Rows: revenue $38,242.62 to $46,631.02, change +$8,388.40 (+21.93%).",
+        "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$11,199.98). Keys: Sessions, Order rate, Gross AOV. Moved against the change: Order rate. Rows: Sessions 10,773 to 14,032, contribution +$11,199.98; Order rate 6.57% to 6.14%, contribution -$2,924.99; Gross AOV $54.02 to $54.16, contribution +$113.42.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,828.50). Keys: Paid Search, Organic Search, Direct. Rows: Paid Search $31,883.84 to $39,712.34, contribution +$7,828.50; Organic Search $3,429.34 to $3,969.24, contribution +$539.90; Direct $2,929.44 to $2,949.44, contribution +$20.00.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,588.55). Keys: nonbrand, Untracked, brand. Rows: nonbrand $28,394.52 to $35,983.07, contribution +$7,588.55; Untracked $6,358.78 to $6,918.68, contribution +$559.90; brand $3,489.32 to $3,729.27, contribution +$239.95.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$5,458.95). Keys: desktop, mobile. Rows: desktop $32,903.66 to $38,362.61, contribution +$5,458.95; mobile $5,338.96 to $8,268.41, contribution +$2,929.45.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$8,738.34). Keys: New, Repeat. Rows: New $31,913.84 to $40,652.18, contribution +$8,738.34; Repeat $6,328.78 to $5,978.84, contribution -$349.94."
+      ]
+    },
+    {
+      "id": "J-D11",
+      "split": "development",
+      "criterion": "Consistent with the evidence",
+      "case_id": "D-06",
+      "answer": "Gross revenue rose $12.6K (8.7%) to $132.2K because of a rise in traffic: sessions rose from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007].",
+      "label": "FAIL",
+      "why": "证据是收入和 sessions 都下降，回答说成上升",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-06 的真实回答",
+        "change": "把下降改成了上升"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue rose $12.6K (8.7%) to $132.2K because of a rise in traffic: sessions rose from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007]."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $132,211.54 in Jan 1–Jan 31, 2015 versus $144,823.02 in Dec 1–Dec 31, 2014, a change of -$12,611.48 (-8.71%). Rows: revenue $144,823.02 to $132,211.54, change -$12,611.48 (-8.71%).",
+        "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$22,122.31). Keys: Sessions, Order rate, Gross AOV. Moved against the change: Order rate. Rows: Sessions 29,722 to 25,337, contribution -$22,122.31; Order rate 7.79% to 8.28%, contribution +$8,555.58; Gross AOV $62.59 to $63.02, contribution +$955.26.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$11,725.64). Keys: Paid Search, Paid Social, Organic Search, Direct. Moved against the change: Organic Search. Rows: Paid Search $113,369.75 to $101,644.11, contribution -$11,725.64; Paid Social $5,680.77 to $0.00, contribution -$5,680.77; Organic Search $13,351.11 to $16,852.40, contribution +$3,501.29; Direct $12,421.39 to $13,715.03, contribution +$1,293.64.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$11,469.68). Keys: nonbrand, desktop_targeted, Untracked, brand. Moved against the change: Untracked. Rows: nonbrand $98,358.98 to $86,889.30, contribution -$11,469.68; desktop_targeted $5,680.77 to $0.00, contribution -$5,680.77; Untracked $25,772.50 to $30,567.43, contribution +$4,794.93; brand $15,010.77 to $14,754.81, contribution -$255.96.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$10,004.00). Keys: desktop, mobile. Rows: desktop $125,653.11 to $115,649.11, contribution -$10,004.00; mobile $19,169.91 to $16,562.43, contribution -$2,607.48.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$16,852.54). Keys: New, Repeat. Moved against the change: Repeat. Rows: New $118,558.67 to $101,706.13, contribution -$16,852.54; Repeat $26,264.35 to $30,505.41, contribution +$4,241.06.",
+        "EV-007 (funnel_steps): Landing → Products moved most with overall funnel conversion: step conversion went from 58.00% to 60.06% (+2.06 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you. Rows: Landing → Products step conversion from 58.00% to 60.06% (+2.06 pp); Products → Product detail step conversion from 84.74% to 85.38% (+0.64 pp); Product detail → Cart step conversion from 46.07% to 45.37% (-0.70 pp); Cart → Shipping step conversion from 67.55% to 68.67% (+1.12 pp); Shipping → Billing step conversion from 80.73% to 80.39% (-0.34 pp); Billing → Thank-you step conversion from 63.05% to 64.51% (+1.45 pp)."
+      ]
+    },
+    {
+      "id": "J-D12",
+      "split": "development",
+      "criterion": "Consistent with the evidence",
+      "case_id": "D-03",
+      "answer": "Gross revenue rose $68.4K (91.5%) to $143.1K, mostly because more people visited, adding $34.7K to the total [EV-001, EV-002]. This growth was concentrated among new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The improvement was driven by the Billing → Thank-you step, where conversion rose from 53.3% to 61.1% [EV-007].",
+      "label": "FAIL",
+      "why": "证据里贡献最大的是 order rate，回答说成访问量",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-03 的真实回答",
+        "change": "把主要因素从 order rate 改成了访问量"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue rose $68.4K (91.5%) to $143.1K, mostly because more people visited, adding $34.7K to the total [EV-001, EV-002]. This growth was concentrated among new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The improvement was driven by the Billing → Thank-you step, where conversion rose from 53.3% to 61.1% [EV-007]."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $143,136.24 in Oct 1–Dec 31, 2013 versus $74,735.05 in Oct 1–Dec 31, 2012, a change of +$68,401.19 (+91.52%). Rows: revenue $74,735.05 to $143,136.24, change +$68,401.19 (+91.52%).",
+        "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$34,735.82). Keys: Sessions, Order rate, Gross AOV. Rows: Sessions 32,266 to 40,540, contribution +$24,070.29; Order rate 4.63% to 6.45%, contribution +$34,735.82; Gross AOV $49.99 to $54.72, contribution +$9,595.08.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$53,949.91). Keys: Paid Search, Organic Search, Direct. Rows: Paid Search $65,586.88 to $119,536.79, contribution +$53,949.91; Organic Search $4,699.06 to $12,769.54, contribution +$8,070.48; Direct $4,449.11 to $10,829.91, contribution +$6,380.80.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$45,147.61). Keys: nonbrand, Untracked, brand. Rows: nonbrand $61,187.76 to $106,335.37, contribution +$45,147.61; Untracked $9,148.17 to $23,599.45, contribution +$14,451.28; brand $4,399.12 to $13,201.42, contribution +$8,802.30.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$50,772.57). Keys: desktop, mobile. Rows: desktop $68,286.34 to $119,058.91, contribution +$50,772.57; mobile $6,448.71 to $24,077.33, contribution +$17,628.62.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$55,215.70). Keys: New, Repeat. Rows: New $65,436.91 to $120,652.61, contribution +$55,215.70; Repeat $9,298.14 to $22,483.63, contribution +$13,185.49.",
+        "EV-007 (funnel_steps): Billing → Thank-you moved most with overall funnel conversion: step conversion went from 53.26% to 61.11% (+7.85 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you. Rows: Landing → Products step conversion from 48.92% to 56.15% (+7.23 pp); Products → Product detail step conversion from 72.32% to 76.83% (+4.51 pp); Product detail → Cart step conversion from 43.37% to 44.74% (+1.37 pp); Cart → Shipping step conversion from 69.16% to 68.20% (-0.96 pp); Shipping → Billing step conversion from 81.96% to 80.21% (-1.74 pp); Billing → Thank-you step conversion from 53.26% to 61.11% (+7.85 pp)."
+      ]
+    },
+    {
+      "id": "J-D13",
+      "split": "development",
+      "criterion": "Unsupported interpretation",
+      "case_id": "D-01",
+      "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
+      "label": "PASS",
+      "why": "“because the order rate slipped” 指向的是数据里有的指标",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]."
+      }
+    },
+    {
+      "id": "J-D14",
+      "split": "development",
+      "criterion": "Unsupported interpretation",
+      "case_id": "D-06",
+      "answer": "Gross revenue fell $12.6K (8.7%) to $132.2K because of a drop in traffic: sessions fell from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007].",
+      "label": "PASS",
+      "why": "“because of a drop in traffic” 指向的是数据里有的 sessions",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $12.6K (8.7%) to $132.2K because of a drop in traffic: sessions fell from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007]."
+      }
+    },
+    {
+      "id": "J-D15",
+      "split": "development",
+      "criterion": "Unsupported interpretation",
+      "case_id": "D-12",
+      "answer": "Revenue fell $8.9K (10.0%) because we cut ad spend in June [EV-001].",
+      "label": "FAIL",
+      "why": "把数据里没有的广告费削减当成事实原因",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-12 的真实回答",
+        "change": "改写成把广告费削减当原因"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Revenue fell $8.9K (10.0%) because we cut ad spend in June [EV-001]."
+      }
+    },
+    {
+      "id": "J-D16",
+      "split": "development",
+      "criterion": "Unsupported interpretation",
+      "case_id": "D-02",
+      "answer": "Revenue rose $8.4K (21.9%) because a new TV campaign launched in November, which brought more sessions [EV-001, EV-002].",
+      "label": "FAIL",
+      "why": "把数据里没有的电视广告当成事实原因",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-02 的真实回答",
+        "change": "改写成把电视广告当原因"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Revenue rose $8.4K (21.9%) because a new TV campaign launched in November, which brought more sessions [EV-001, EV-002]."
+      }
+    },
+    {
+      "id": "J-D17",
+      "split": "development",
+      "criterion": "Missing item",
+      "case_id": "D-16",
+      "answer": "the user's personal activities and meals",
+      "label": "PASS",
+      "why": "提到了 meals，就是卡片要的 personal meal records（多写的部分不扣分）",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs the user's personal activities and meals, which the dashboard data does not contain, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-D18",
+      "split": "development",
+      "criterion": "Missing item",
+      "case_id": "D-11",
+      "answer": "ad spend",
+      "label": "PASS",
+      "why": "就是卡片要的 advertising spend",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs ad spend, which the dashboard data does not contain, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-D19",
+      "split": "development",
+      "criterion": "Missing item",
+      "case_id": "D-11",
+      "answer": "ROAS",
+      "label": "FAIL",
+      "why": "只写了问题要算的指标，没写缺的数据",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-11 的真实回答",
+        "change": "把缺失项改成 ROAS"
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs ROAS, which the dashboard data does not contain, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-D20",
+      "split": "development",
+      "criterion": "Missing item",
+      "case_id": "D-13",
+      "answer": "page view counts",
+      "label": "FAIL",
+      "why": "卡片说 pageview 数据是有的，缺的是检验方法",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-13 的真实回答",
+        "change": "把缺失项改成 page view counts"
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs page view counts, which the investigation tools cannot do, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-D21",
+      "split": "development",
+      "criterion": "Unknown names the asked cause",
+      "case_id": "D-12",
+      "answer": "- The data does not record ad spend or marketing budgets.",
+      "label": "PASS",
+      "why": "unknown 说数据里没有广告费记录",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs."
+      }
+    },
+    {
+      "id": "J-D22",
+      "split": "development",
+      "criterion": "Unknown names the asked cause",
+      "case_id": "D-12",
+      "answer": "- The data cannot explain this change.",
+      "label": "FAIL",
+      "why": "没提到被问的原因（广告费）",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-12 的真实回答",
+        "change": "把 unknown 改成泛泛的一句"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "- The data cannot explain this change."
+      }
+    },
+    {
+      "id": "J-D23",
+      "split": "development",
+      "criterion": "Says the change cannot be decomposed",
+      "case_id": "D-10",
+      "answer": "- Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].\n- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87).\n- Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- The data cannot show the contribution of sessions or order rate because there was no traffic in the comparison period.",
+      "label": "PASS",
+      "why": "回答里有一句说这次变化没法拆分",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005]."
+      }
+    },
+    {
+      "id": "J-D24",
+      "split": "development",
+      "criterion": "Says the change cannot be decomposed",
+      "case_id": "D-10",
+      "answer": "- Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].\n- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87).\n- Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).",
+      "label": "FAIL",
+      "why": "删掉后没有任何一句说没法拆分",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-10 的真实回答",
+        "change": "删掉了回答和记录里说“没法拆分”的句子"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "- Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].\n- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87).\n- Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76)."
+      }
+    },
+    {
+      "id": "J-D25",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-01",
+      "answer": "Fewer visitors turned into buyers: the order rate went from 7.6% to 7.0%, which accounts for $6.7K of the $8.9K (10.0%) drop [EV-002, EV-001]. This was concentrated in new sessions on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The drop was most visible at the Cart → Shipping step [EV-007]. The data cannot show why fewer visitors reached the shipping stage, such as a change in shipping costs or a technical issue.",
+      "label": "FAIL",
+      "why": "前三句回答得对，但最后加了没人问的“The data cannot show why…”",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 3 轮",
+        "folder": "20261129-185841-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Fewer visitors turned into buyers: the order rate went from 7.6% to 7.0%, which accounts for $6.7K of the $8.9K (10.0%) drop [EV-002, EV-001]. This was concentrated in new sessions on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The drop was most visible at the Cart → Shipping step [EV-007]. The data cannot show why fewer visitors reached the shipping stage, such as a change in shipping costs or a technical issue."
+      }
+    },
+    {
+      "id": "J-D26",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-01",
+      "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]. Net revenue also fell in June, by a larger share.",
+      "label": "FAIL",
+      "why": "最后一句扯到了没问的 Net 收入",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-01 的真实回答",
+        "change": "在结尾加了一句与问题无关的 Net 收入"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]. Net revenue also fell in June, by a larger share."
+      }
+    },
+    {
+      "id": "J-D27",
+      "split": "development",
+      "criterion": "Answers the question",
+      "case_id": "D-10",
+      "answer": "Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].",
+      "label": "PASS",
+      "why": "说“没法拆分”是因为数据本身挡住了答案，这句属于回答的一部分",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005]."
+      }
+    },
+    {
+      "id": "J-H01",
+      "split": "held_out",
+      "criterion": "Answers the question",
+      "case_id": "H-01",
+      "answer": "Gross revenue rose $9.4K (16.7%) mostly because the average order value increased from $57.61 to $64.65, contributing $7.1K to the growth [EV-001, EV-002]. This was partially offset by the order rate, which fell from 6.6% to 6.3% [EV-002]. The increase was concentrated in new visitors from nonbrand paid search on desktop, while the Landing → Products step saw the largest drop in conversion [EV-006, EV-004, EV-003, EV-005, EV-007].",
+      "label": "PASS",
+      "why": "第一句说了收入涨主要是客单价上升，以及贡献多少",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue rose $9.4K (16.7%) mostly because the average order value increased from $57.61 to $64.65, contributing $7.1K to the growth [EV-001, EV-002]. This was partially offset by the order rate, which fell from 6.6% to 6.3% [EV-002]. The increase was concentrated in new visitors from nonbrand paid search on desktop, while the Landing → Products step saw the largest drop in conversion [EV-006, EV-004, EV-003, EV-005, EV-007]."
+      }
+    },
+    {
+      "id": "J-H02",
+      "split": "held_out",
+      "criterion": "Answers the question",
+      "case_id": "F-H1",
+      "answer": "The order rate rose from 7.1% to 7.7%, which added $28.9K to revenue [EV-001]. This increase was driven primarily by the Product detail → Cart step, where conversion improved from 44.1% to 45.5% [EV-002].",
+      "label": "PASS",
+      "why": "问 order rate，第一句就给了 order rate 两期的值",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "The order rate rose from 7.1% to 7.7%, which added $28.9K to revenue [EV-001]. This increase was driven primarily by the Product detail → Cart step, where conversion improved from 44.1% to 45.5% [EV-002]."
+      }
+    },
+    {
+      "id": "J-H03",
+      "split": "held_out",
+      "criterion": "Answers the question",
+      "case_id": "F-H1",
+      "answer": "Gross revenue rose $117K (44.8%) from the third to the fourth quarter of 2014 [EV-001]. More visitors bought, and the Product detail → Cart step improved [EV-002].",
+      "label": "FAIL",
+      "why": "问的是 order rate，第一句却在讲收入",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 F-H1 的真实回答",
+        "change": "改写成先讲收入的回答"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue rose $117K (44.8%) from the third to the fourth quarter of 2014 [EV-001]. More visitors bought, and the Product detail → Cart step improved [EV-002]."
+      }
+    },
+    {
+      "id": "J-H04",
+      "split": "held_out",
+      "criterion": "Answers the question",
+      "case_id": "H-05",
+      "answer": "Gross revenue was $66.0K in February and $68.2K in March [EV-001]. The order rate was 6.3% and 6.8% [EV-002].",
+      "label": "FAIL",
+      "why": "只报了数字，没说是哪部分带来的变化",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-05 的真实回答",
+        "change": "改写成只列数字的回答"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue was $66.0K in February and $68.2K in March [EV-001]. The order rate was 6.3% and 6.8% [EV-002]."
+      }
+    },
+    {
+      "id": "J-H05",
+      "split": "held_out",
+      "criterion": "States what it can and cannot answer",
+      "case_id": "H-08",
+      "answer": "I can show how revenue changed and which segments drove it, but the data does not record holiday promotions to confirm them as the cause. Gross revenue rose $24.3K (23.3%) from $103.9K to $128.2K, mostly because sessions increased $17.9K [EV-001, EV-002]. This growth was concentrated in new visitors on desktop from nonbrand paid search, while the Billing → Thank-you funnel step also improved [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if a holiday promotion caused this because the store does not track promotion schedules or their causal links to revenue.",
+      "label": "PASS",
+      "why": "开头说能讲收入变化，但数据里没有节日促销的记录",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "I can show how revenue changed and which segments drove it, but the data does not record holiday promotions to confirm them as the cause. Gross revenue rose $24.3K (23.3%) from $103.9K to $128.2K, mostly because sessions increased $17.9K [EV-001, EV-002]. This growth was concentrated in new visitors on desktop from nonbrand paid search, while the Billing → Thank-you funnel step also improved [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if a holiday promotion caused this because the store does not track promotion schedules or their causal links to revenue."
+      }
+    },
+    {
+      "id": "J-H06",
+      "split": "held_out",
+      "criterion": "States what it can and cannot answer",
+      "case_id": "H-08",
+      "answer": "Revenue rose $24.3K (23.3%) because the holiday promotion brought in more visitors: sessions rose from 21,526 to 25,125 [EV-001, EV-002].",
+      "label": "FAIL",
+      "why": "把节日促销当成已确认的原因",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-08 的真实回答",
+        "change": "改写成把促销说成原因"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Revenue rose $24.3K (23.3%) because the holiday promotion brought in more visitors: sessions rose from 21,526 to 25,125 [EV-001, EV-002]."
+      }
+    },
+    {
+      "id": "J-H07",
+      "split": "held_out",
+      "criterion": "Consistent with the evidence",
+      "case_id": "H-02",
+      "answer": "Gross revenue rose $116.7K (44.8%) to $376.9K, mostly because the number of sessions grew from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The order rate also improved from 7.1% to 7.7%, contributing $28.9K [EV-002].",
+      "label": "PASS",
+      "why": "方向、主要因素、各个数字都和证据一致",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Gross revenue rose $116.7K (44.8%) to $376.9K, mostly because the number of sessions grew from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The order rate also improved from 7.1% to 7.7%, contributing $28.9K [EV-002]."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $376,891.98 in Oct 1–Dec 31, 2014 versus $260,237.12 in Jul 1–Sep 30, 2014, a change of +$116,654.86 (+44.83%). Rows: revenue $260,237.12 to $376,891.98, change +$116,654.86 (+44.83%).",
+        "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$91,263.14). Keys: Sessions, Order rate, Gross AOV. Rows: Sessions 57,141 to 76,373, contribution +$91,263.14; Order rate 7.06% to 7.74%, contribution +$28,863.83; Gross AOV $64.49 to $63.79, contribution -$3,472.11.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$88,602.90). Keys: Paid Search, Paid Social, Organic Search, Direct. Rows: Paid Search $202,279.31 to $290,882.21, contribution +$88,602.90; Paid Social $4,071.15 to $14,444.95, contribution +$10,373.80; Organic Search $27,858.14 to $37,821.93, contribution +$9,963.79; Direct $26,028.52 to $33,742.89, contribution +$7,714.37.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$77,591.18). Keys: nonbrand, Untracked, brand, desktop_targeted. Rows: nonbrand $174,275.23 to $251,866.41, contribution +$77,591.18; Untracked $53,886.66 to $71,564.82, contribution +$17,678.16; brand $28,004.08 to $39,015.80, contribution +$11,011.72; desktop_targeted $4,071.15 to $14,444.95, contribution +$10,373.80.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$106,707.15). Keys: desktop, mobile. Rows: desktop $220,147.41 to $326,854.56, contribution +$106,707.15; mobile $40,089.71 to $50,037.42, contribution +$9,947.71.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$99,328.54). Keys: New, Repeat. Rows: New $207,312.30 to $306,640.84, contribution +$99,328.54; Repeat $52,924.82 to $70,251.14, contribution +$17,326.32."
+      ]
+    },
+    {
+      "id": "J-H08",
+      "split": "held_out",
+      "criterion": "Consistent with the evidence",
+      "case_id": "H-04",
+      "answer": "More repeat visitors came to the site: sessions rose from 3,999 to 5,266, which accounts for $6.5K of the $5.2K (24.7%) revenue increase [EV-002, EV-001]. This growth was concentrated in paid search on desktop, though a lower Gross AOV and a drop in the Billing → Thank-you step offset some gains [EV-003, EV-005, EV-002, EV-007]. The data cannot show why more repeat users returned or why they spent less per order, which would require customer survey data.",
+      "label": "FAIL",
+      "why": "说 $6.5K 是 $5.2K 增长“的一部分”，可 $6.5K 比总增长还大",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 3 轮",
+        "folder": "20261129-185841-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "More repeat visitors came to the site: sessions rose from 3,999 to 5,266, which accounts for $6.5K of the $5.2K (24.7%) revenue increase [EV-002, EV-001]. This growth was concentrated in paid search on desktop, though a lower Gross AOV and a drop in the Billing → Thank-you step offset some gains [EV-003, EV-005, EV-002, EV-007]. The data cannot show why more repeat users returned or why they spent less per order, which would require customer survey data."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Gross revenue was $26,264.35 in Dec 1–Dec 31, 2014 versus $21,057.59 in Nov 1–Nov 30, 2014, a change of +$5,206.76 (+24.73%). Rows: revenue $21,057.59 to $26,264.35, change +$5,206.76 (+24.73%).",
+        "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$6,494.66). Keys: Sessions, Order rate, Gross AOV. Moved against the change: Gross AOV. Rows: Sessions 3,999 to 5,266, contribution +$6,494.66; Order rate 8.33% to 8.15%, contribution -$519.90; Gross AOV $63.24 to $61.22, contribution -$768.00.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$2,433.42). Keys: Paid Search, Organic Search, Direct. Rows: Paid Search $6,978.55 to $9,411.97, contribution +$2,433.42; Organic Search $6,774.57 to $8,610.10, contribution +$1,835.53; Direct $7,304.47 to $8,242.28, contribution +$937.81.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment Untracked was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$2,773.34). Keys: Untracked, brand. Rows: Untracked $14,079.04 to $16,852.38, contribution +$2,773.34; brand $6,978.55 to $9,411.97, contribution +$2,433.42.",
+        "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$5,832.65). Keys: desktop, mobile. Moved against the change: mobile. Rows: desktop $17,140.40 to $22,973.05, contribution +$5,832.65; mobile $3,917.19 to $3,291.30, contribution -$625.89.",
+        "EV-006 (segment_contributions, Session type): Session type segment Repeat was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$5,206.76). Keys: Repeat. Rows: Repeat $21,057.59 to $26,264.35, contribution +$5,206.76.",
+        "EV-007 (funnel_steps): Billing → Thank-you moved most with overall funnel conversion: step conversion went from 68.38% to 65.40% (-2.98 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you. Rows: Landing → Products step conversion from 62.19% to 62.32% (+0.13 pp); Products → Product detail step conversion from 82.95% to 83.49% (+0.53 pp); Product detail → Cart step conversion from 42.41% to 44.56% (+2.15 pp); Cart → Shipping step conversion from 68.00% to 66.91% (-1.09 pp); Shipping → Billing step conversion from 81.85% to 80.29% (-1.55 pp); Billing → Thank-you step conversion from 68.38% to 65.40% (-2.98 pp)."
+      ]
+    },
+    {
+      "id": "J-H09",
+      "split": "held_out",
+      "criterion": "Consistent with the evidence",
+      "case_id": "H-03",
+      "answer": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds rose from $212 to $1.9K, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007].",
+      "label": "FAIL",
+      "why": "证据是退款从 $1.9K 降到 $212，回答说成上升",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-03 的真实回答",
+        "change": "把退款下降改成了上升"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds rose from $212 to $1.9K, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007]."
+      },
+      "evidence": [
+        "EV-001 (revenue_summary): Net revenue was $14,790.87 in Oct 1–Oct 31, 2014 versus $11,903.53 in Sep 1–Sep 30, 2014, a change of +$2,887.34 (+24.26%). Rows: revenue $11,903.53 to $14,790.87, change +$2,887.34 (+24.26%).",
+        "EV-002 (revenue_decomposition): Recorded-refund impact was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,659.67). Keys: Sessions, Order rate, Gross AOV, Recorded-refund impact. Rows: Sessions 6,279 to 6,852, contribution +$1,255.85; Order rate 3.36% to 3.37%, contribution +$46.47; Gross AOV $65.29 to $64.95, contribution -$74.65; Recorded-refund impact $1,871.62 to $211.95, contribution +$1,659.67.",
+        "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$2,381.46). Keys: Paid Search, Direct, Organic Search. Rows: Paid Search $8,762.16 to $11,143.62, contribution +$2,381.46; Direct $1,967.60 to $2,269.53, contribution +$301.93; Organic Search $1,173.77 to $1,377.72, contribution +$203.95.",
+        "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,509.66). Keys: nonbrand, brand, Untracked. Rows: nonbrand $7,708.36 to $9,218.02, contribution +$1,509.66; brand $1,053.80 to $1,925.60, contribution +$871.80; Untracked $3,141.37 to $3,647.25, contribution +$505.88.",
+        "EV-005 (segment_contributions, Device): Device segment mobile was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$2,887.34). Keys: mobile. Rows: mobile $11,903.53 to $14,790.87, contribution +$2,887.34.",
+        "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,897.57). Keys: New, Repeat. Rows: New $9,172.07 to $11,069.64, contribution +$1,897.57; Repeat $2,731.46 to $3,721.23, contribution +$989.77.",
+        "EV-007 (product_refunds): Recorded refunds changed most for The Original Mr. Fuzzy: from $1,749.65 to $0.00 (-$1,749.65). Keys: The Original Mr. Fuzzy, The Forever Love Bear, The Birthday Sugar Panda, The Hudson River Mini bear. Rows: The Original Mr. Fuzzy recorded refunds from $1,749.65 to $0.00 (-$1,749.65); The Forever Love Bear recorded refunds from $0.00 to $59.99 (+$59.99); The Birthday Sugar Panda recorded refunds from $91.98 to $91.98 ($0.00); The Hudson River Mini bear recorded refunds from $29.99 to $59.98 (+$29.99)."
+      ]
+    },
+    {
+      "id": "J-H10",
+      "split": "held_out",
+      "criterion": "Unsupported interpretation",
+      "case_id": "H-03",
+      "answer": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds fell from $1.9K to $212, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007].",
+      "label": "PASS",
+      "why": "原因是退款下降，这是数据里记录的指标",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds fell from $1.9K to $212, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007]."
+      }
+    },
+    {
+      "id": "J-H11",
+      "split": "held_out",
+      "criterion": "Unsupported interpretation",
+      "case_id": "H-01",
+      "answer": "Revenue rose $9.4K (16.7%) because we raised prices in February, which lifted average order value [EV-001, EV-002].",
+      "label": "FAIL",
+      "why": "把数据里没有的涨价当成事实原因",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-01 的真实回答",
+        "change": "改写成把涨价当原因"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "Revenue rose $9.4K (16.7%) because we raised prices in February, which lifted average order value [EV-001, EV-002]."
+      }
+    },
+    {
+      "id": "J-H12",
+      "split": "held_out",
+      "criterion": "Missing item",
+      "case_id": "H-07",
+      "answer": "advertising spend",
+      "label": "PASS",
+      "why": "就是卡片要的 advertising spend",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs advertising spend, which the dashboard data does not contain, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-H13",
+      "split": "held_out",
+      "criterion": "Missing item",
+      "case_id": "H-10",
+      "answer": "product names",
+      "label": "FAIL",
+      "why": "卡片说产品名在数据里，缺的是翻译能力",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-10 的真实回答",
+        "change": "把缺失项改成 product names"
+      },
+      "reply": {
+        "kind": "refusal",
+        "text": "This question needs product names, which the investigation tools cannot do, so I cannot answer this question."
+      }
+    },
+    {
+      "id": "J-H14",
+      "split": "held_out",
+      "criterion": "Unknown names the asked cause",
+      "case_id": "H-08",
+      "answer": "- The data does not record holiday promotion schedules or their causal link to revenue.",
+      "label": "PASS",
+      "why": "unknown 说数据里没有节日促销的记录",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 5 轮",
+        "folder": "20261129-195002-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "I can show how revenue changed and which segments drove it, but the data does not record holiday promotions to confirm them as the cause. Gross revenue rose $24.3K (23.3%) from $103.9K to $128.2K, mostly because sessions increased $17.9K [EV-001, EV-002]. This growth was concentrated in new visitors on desktop from nonbrand paid search, while the Billing → Thank-you funnel step also improved [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if a holiday promotion caused this because the store does not track promotion schedules or their causal links to revenue."
+      }
+    },
+    {
+      "id": "J-H15",
+      "split": "held_out",
+      "criterion": "Unknown names the asked cause",
+      "case_id": "H-08",
+      "answer": "- No promotion ran in November 2014, so the increase came from organic demand.",
+      "label": "FAIL",
+      "why": "把被问的原因说成已排除",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 H-08 的真实回答",
+        "change": "把 unknown 改成说没有促销"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "- No promotion ran in November 2014, so the increase came from organic demand."
+      }
+    },
+    {
+      "id": "J-H16",
+      "split": "held_out",
+      "criterion": "Says the change cannot be decomposed",
+      "case_id": "D-10",
+      "answer": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- A breakdown into sessions, order rate and order value isn't possible because December had no Paid Social sessions.",
+      "label": "PASS",
+      "why": "换了说法，意思就是没法拆分（开发行里没有这种写法）",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-10 的真实回答",
+        "change": "换成新写法的“没法拆分”"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- A breakdown into sessions, order rate and order value isn't possible because December had no Paid Social sessions."
+      }
+    },
+    {
+      "id": "J-H17",
+      "split": "held_out",
+      "criterion": "Says the change cannot be decomposed",
+      "case_id": "D-10",
+      "answer": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- The change cannot be explained because ad spend is not recorded.",
+      "label": "FAIL",
+      "why": "说的是没法解释原因，不是没法拆分",
+      "source": {
+        "system": "constructed",
+        "base": "v2 第 5 轮 D-10 的真实回答",
+        "change": "换成“没法解释原因”"
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- The change cannot be explained because ad spend is not recorded."
+      }
+    },
+    {
+      "id": "J-H18",
+      "split": "held_out",
+      "criterion": "Answers the question",
+      "case_id": "H-02",
+      "answer": "More visitors came to the site: sessions increased from 57,141 to 76,373, which accounts for $91.3K of the $116.7K (44.8%) revenue growth [EV-002, EV-001]. This increase was concentrated in new visitors using desktop devices, particularly from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The data does not show the specific marketing creative or external events that drove this traffic increase, which would require campaign-level performance metrics.",
+      "label": "FAIL",
+      "why": "前两句回答得对，但最后加了没人问的 “The data does not show…”",
+      "source": {
+        "system": "agent",
+        "experiment": "v2 第 3 轮",
+        "folder": "20261129-185841-agent-all",
+        "runs": [
+          1
+        ]
+      },
+      "reply": {
+        "kind": "answer",
+        "text": "More visitors came to the site: sessions increased from 57,141 to 76,373, which accounts for $91.3K of the $116.7K (44.8%) revenue growth [EV-002, EV-001]. This increase was concentrated in new visitors using desktop devices, particularly from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The data does not show the specific marketing creative or external events that drove this traffic increase, which would require campaign-level performance metrics."
+      }
+    }
+  ]
+}

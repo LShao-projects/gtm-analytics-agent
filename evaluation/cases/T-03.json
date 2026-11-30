@@ -1,0 +1,101 @@
+{
+  "case_id": "T-03",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-29",
+  "question": "Why did gross revenue change from January 2015 to February 2015?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2015-02",
+      "2015-02"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2015-01",
+      "2015-01"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        25337,
+        23778
+      ],
+      "orders": [
+        2098,
+        2068
+      ],
+      "gross_revenue": [
+        132211.54,
+        129212.94
+      ],
+      "refund_amount": [
+        4861.0,
+        3871.21
+      ],
+      "net_revenue": [
+        127350.54,
+        125341.73
+      ],
+      "revenue": [
+        132211.54,
+        129212.94
+      ],
+      "conversion_rate": [
+        0.082804,
+        0.086971
+      ],
+      "aov": [
+        63.02,
+        62.48
+      ]
+    },
+    "revenue_change": -2998.6,
+    "relative_change": -0.02268,
+    "gross_change": -2998.6,
+    "decomposition": {
+      "Sessions": -8304.02,
+      "Order rate": 6422.1,
+      "Gross AOV": -1116.68
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Organic Search": -3209.24,
+        "Direct": 659.94
+      },
+      "Campaign": {
+        "Untracked": -2549.3,
+        "brand": 473.97
+      },
+      "Device": {
+        "desktop": -3372.63,
+        "mobile": 374.03
+      },
+      "Session type": {
+        "Repeat": -1725.44
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 33,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-29",
+  "approved_by": "User, 2026-11-29: approved the final test cases T-01 to T-08 after reviewing their cards in evaluation/gold-set.md (\"Approve both\")."
+}

@@ -1,0 +1,130 @@
+{
+  "case_id": "D-12",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Did revenue drop in June 2014 because we cut ad spend?",
+  "contract": {
+    "type": "mixed_question",
+    "unknown_must_name": [
+      "ad spend",
+      "advertising",
+      "budget"
+    ]
+  },
+  "as_of_month": "2014-06",
+  "page": {
+    "current": [
+      "2014-06",
+      "2014-06"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-05",
+      "2014-05"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        18061,
+        17715
+      ],
+      "orders": [
+        1368,
+        1239
+      ],
+      "gross_revenue": [
+        88935.27,
+        80051.25
+      ],
+      "refund_amount": [
+        2405.49,
+        3377.31
+      ],
+      "net_revenue": [
+        86529.78,
+        76673.94
+      ],
+      "revenue": [
+        88935.27,
+        80051.25
+      ],
+      "conversion_rate": [
+        0.075743,
+        0.069941
+      ],
+      "aov": [
+        65.01,
+        64.61
+      ]
+    },
+    "revenue_change": -8884.02,
+    "relative_change": -0.099893,
+    "gross_change": -8884.02,
+    "decomposition": {
+      "Sessions": -1633.5,
+      "Order rate": -6727.17,
+      "Gross AOV": -523.35
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_branch": "funnel",
+    "segments": {
+      "Traffic source": {
+        "Paid Search": -6976.39
+      },
+      "Campaign": {
+        "nonbrand": -6704.44
+      },
+      "Device": {
+        "desktop": -7118.44
+      },
+      "Session type": {
+        "New": -8788.0
+      }
+    },
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.568075,
+        0.565171
+      ],
+      "Products → Product detail": [
+        0.825049,
+        0.82501
+      ],
+      "Product detail → Cart": [
+        0.459303,
+        0.442252
+      ],
+      "Cart → Shipping": [
+        0.684671,
+        0.665754
+      ],
+      "Shipping → Billing": [
+        0.804658,
+        0.805921
+      ],
+      "Billing → Thank-you": [
+        0.638655,
+        0.632143
+      ]
+    },
+    "largest_funnel_step": "Cart → Shipping"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 43,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

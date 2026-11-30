@@ -247,7 +247,8 @@ def revenue_driver_contributions(
     sessions, order rate, and gross AOV. If event-period orders exist without
     event-period sessions, an explicit timing residual preserves reconciliation.
     Net revenue adds the signed impact of recorded refunds. These are accounting
-    contributions, not causal effects.
+    contributions, not causal effects. When a factor is undefined in either period
+    (no sessions or no orders), the decomposition is unavailable and the frame is empty.
     """
 
     columns = [
@@ -260,7 +261,8 @@ def revenue_driver_contributions(
     ]
     if revenue_basis not in {"Gross", "Net"}:
         raise ValueError(f"Unsupported revenue basis: {revenue_basis}")
-    if prior is None:
+    factor_keys = ("sessions", "conversion_rate", "aov")
+    if prior is None or any(pd.isna(values.get(key)) for values in (current, prior) for key in factor_keys):
         return pd.DataFrame(
             {
                 "driver": pd.Series(dtype="object"),
@@ -272,7 +274,6 @@ def revenue_driver_contributions(
             }
         )
 
-    factor_keys = ("sessions", "conversion_rate", "aov")
     labels = {
         "sessions": "Sessions",
         "conversion_rate": "Order rate",

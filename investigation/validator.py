@@ -6,26 +6,23 @@ import math
 import re
 
 from investigation.evidence import EvidenceRecord, EvidenceRegistry
-from investigation.facts import FACT_TEMPLATES, FactError, render_fact
+from investigation.facts import (
+    FACT_TEMPLATES,
+    REFERENCE,
+    ROW_FIELD_ALIASES,
+    FactError,
+    answer_sentences,
+    render_answer,
+    render_fact,
+    row_labels,
+    row_shares,
+)
 from investigation.models import FACT_LEVELS, Claim, InvestigationReport, ResolvedScope
 
 
-# Lexical backstops for free-text interpretation claims. The structural guarantee is
-# that fact claims carry no text; these lists only narrow what prose can still say.
-_CAUSAL_LANGUAGE = re.compile(
-    r"\b(?:caus(?:e|es|ed|ing)|because|due to|owing to|thanks to|on account of|"
-    r"as a result|result(?:s|ed|ing)? (?:in|from)|(?:led|leads?|leading) to|"
-    r"drives?|drove|driving|driven by|attribut(?:able|ed|es|ing) to|"
-    r"explain(?:s|ed|ing)?|reasons?|responsible for|trigger(?:s|ed|ing)?|"
-    r"stem(?:s|med|ming)? from)\b|"
-    r"导致|造成|因为|由于|因此|原因|归因|归咎|引起|致使|使得|驱动|源于|所致",
-    re.IGNORECASE,
-)
-_RANKING_LANGUAGE = re.compile(
-    r"\b(?:largest|biggest|greatest|dominant|principal)\b|最大|首要|最主要",
-    re.IGNORECASE,
-)
 _NUMBER = re.compile(r"\d")
+MAX_ANSWER_SENTENCES = 4
+MAX_ANSWER_WORDS = 90
 _CONCLUSIVE_STOPS = frozenset({"supported_conclusion", "minimum_sufficient_answer"})
 _BOUNDARY_STOPS = frozenset(
     {"data_boundary", "diminishing_information", "tool_budget_reached", "timeout"}
@@ -101,25 +98,32 @@ def validate_evidence(record: EvidenceRecord) -> ValidationResult:
                         )
                     )
         elif record.tool_name in {"revenue_decomposition", "segment_contributions"}:
-            if not _close(payload["contribution_sum"], payload["observed_change"]):
-                issues.append(
-                    ValidationIssue(
-                        "contribution_reconciliation_failed",
-                        "Contributions do not reconcile to the observed revenue change.",
-                        record.evidence_id,
+            if payload.get("available", True):
+                if not _close(payload["contribution_sum"], payload["observed_change"]):
+                    issues.append(
+                        ValidationIssue(
+                            "contribution_reconciliation_failed",
+                            "Contributions do not reconcile to the observed revenue change.",
+                            record.evidence_id,
+                        )
                     )
+                expected_error = float(payload["contribution_sum"]) - float(
+                    payload["observed_change"]
                 )
-            expected_error = float(payload["contribution_sum"]) - float(
-                payload["observed_change"]
-            )
-            if not _close(payload["reconciliation_error"], expected_error):
-                issues.append(
-                    ValidationIssue(
-                        "reconciliation_error_mismatch",
-                        "Reported reconciliation error is inconsistent with the evidence.",
-                        record.evidence_id,
+                if not _close(payload["reconciliation_error"], expected_error):
+                    issues.append(
+                        ValidationIssue(
+                            "reconciliation_error_mismatch",
+                            "Reported reconciliation error is inconsistent with the evidence.",
+                            record.evidence_id,
+                        )
                     )
-                )
+        elif record.tool_name in {"funnel_steps", "product_refunds"}:
+            rows = payload["steps" if record.tool_name == "funnel_steps" else "products"]
+            for row in rows:
+                for value in (row["comparison"], row["current"]):
+                    if value is not None:
+                        float(value)
         else:
             issues.append(
                 ValidationIssue(
@@ -218,22 +222,15 @@ def _free_text_issues(claim: Claim, scope: ResolvedScope) -> list[ValidationIssu
                 "Numbers appear only in fact claims, which code renders from evidence.",
             )
         )
-    if claim.level == "interpretation":
-        if _CAUSAL_LANGUAGE.search(claim.text):
-            issues.append(
-                ValidationIssue(
-                    "unsupported_causal_language",
-                    "Causal language belongs in a hypothesis, or in an unknown claim "
-                    "that denies knowledge.",
-                )
+    text = claim.text.strip()
+    if claim.level == "unknown" and text and (text[0].islower() or text[-1] not in ".!?。！？"):
+        issues.append(
+            ValidationIssue(
+                "unknown_not_a_sentence",
+                "Write the unknown claim as one complete sentence that starts with a capital letter and ends with a "
+                "period; code may show it as the answer's last sentence.",
             )
-        if _RANKING_LANGUAGE.search(claim.text):
-            issues.append(
-                ValidationIssue(
-                    "unsupported_ranking_language",
-                    "Rankings are stated with a primary_contributor fact claim.",
-                )
-            )
+        )
     return issues
 
 
@@ -295,6 +292,229 @@ def _completeness_issues(report: InvestigationReport) -> list[ValidationIssue]:
             )
         ]
     return []
+
+
+def _number_key(evidence_id: str, path: str) -> tuple[str, str, str]:
+    """The number a reference shows: a change and its unsigned size are the same number."""
+    parts = [part.strip().casefold() for part in path.split(":")]
+    field = parts[-1] if parts[-1] in ("change", "size", "from", "to", "share", "current", "comparison") else "change"
+    label = "" if parts[0] in ("change", "size", "current", "comparison") else parts[0]
+    if label:
+        field = ROW_FIELD_ALIASES.get(field, field)
+    return evidence_id, label, "change" if field in ("change", "size") else field
+
+
+def _missing_offsets(answer: str, registry: EvidenceRegistry) -> list[str]:
+    """Decomposition terms whose amount or share the answer cites that moved more than the whole change, when the answer
+    neither cites nor names in words, in a sentence citing that record, a term that moved against it; each item names
+    the term to add. A term's values in the two periods (:from, :to) are not its contribution, so they do not count.
+    Segments are left out: each breakdown is computed on its own, so one segment often moves more than the whole change
+    without any one other segment explaining the difference."""
+    cited: dict[str, set[str]] = {}
+    prose: dict[str, list[str]] = {}
+    for sentence in answer_sentences(answer):
+        words = _words(REFERENCE.sub(" ", sentence))
+        for match in REFERENCE.finditer(sentence):
+            prose.setdefault(match.group(1), []).append(words)
+            parts = [part.strip() for part in (match.group(2) or "").split(":")]
+            if parts[0] and (len(parts) == 1 or parts[1] in ("change", "size", "share")):
+                cited.setdefault(match.group(1), set()).add(parts[0].casefold())
+    missing = []
+    for evidence_id, labels in cited.items():
+        record = registry.get(evidence_id)
+        if record is None or record.tool_name != "revenue_decomposition":
+            continue
+        shares = row_shares(record)
+        by_label = {label.casefold(): share for label, share in shares.items()}
+        if not any(by_label.get(label, 0.0) > 1.005 for label in labels):
+            continue
+        against = [label for label, share in shares.items() if share < 0]
+        if any(by_label.get(label, 0.0) < 0 for label in labels) or any(
+            _names(words, label) for label in against for words in prose.get(evidence_id, [])
+        ):
+            continue
+        missing.append(f"{evidence_id} ({min(shares, key=shares.get)})")
+    return missing
+
+
+# A sentence ends at a full stop, question mark or exclamation mark followed by a capital letter.
+_SENTENCE_END = re.compile(r"[.!?]\s+(?=[A-Z])")
+
+
+def _words(text: str) -> str:
+    """Text in lower case, with hyphens and underscores read as spaces, for finding a row's label in prose."""
+    return " ".join(re.sub(r"[-_]", " ", text.casefold()).split())
+
+
+def _names(words: str, label: str) -> bool:
+    """Whether prose already reduced by `_words` names a row's label as whole words."""
+    return re.search(rf"(?<!\w){re.escape(_words(label))}(?!\w)", words) is not None
+
+
+def _unnamed_rows(sentence: str, registry: EvidenceRegistry) -> list[str]:
+    """Labels of the rows a sentence cites by reference without naming them in its own words."""
+    prose = _words(REFERENCE.sub(" ", sentence))
+    missing: list[str] = []
+    for match in REFERENCE.finditer(sentence):
+        record = registry.get(match.group(1))
+        if record is None or record.tool_name == "revenue_summary" or not match.group(2):
+            continue
+        label = match.group(2).split(":")[0].strip()
+        if label and label not in missing and not _names(prose, label):
+            missing.append(label)
+    return missing
+
+
+def _several_sentences(item: str, registry: EvidenceRegistry) -> bool:
+    """Whether one item of the answer holds more than one sentence. Row labels such as a product name may contain a
+    full stop, so each is first replaced by a word that keeps the case of its first letter."""
+    prose = REFERENCE.sub(" ", item)
+    for record in registry.records:
+        for label in row_labels(record):
+            prose = re.sub(
+                re.escape(label), lambda found: "Row" if found.group(0)[:1].isupper() else "row", prose, flags=re.IGNORECASE
+            )
+    return _SENTENCE_END.search(prose.strip()) is not None
+
+
+# The decomposition term a question about each measure asks for; a revenue question asks for the term that moved most.
+_FOCUS_TERMS = {"order_rate": "Order rate", "sessions": "Sessions", "aov": "Gross AOV", "refunds": "Recorded-refund impact"}
+
+
+def _asked_term(decomposition: EvidenceRecord, focus: str) -> str | None:
+    """The decomposition term the first sentence must give a value for, or None when there is none to give."""
+    if focus in _FOCUS_TERMS:
+        return _FOCUS_TERMS[focus]
+    shares = row_shares(decomposition)
+    return max(shares, key=shares.get) if shares else None
+
+
+def _gives_value(sentence: str, evidence_id: str, term: str) -> bool:
+    """Whether a sentence cites a value of `term` from `evidence_id` (an amount, share or a period value)."""
+    for match in REFERENCE.finditer(sentence):
+        parts = [part.strip() for part in (match.group(2) or "").split(":")]
+        if match.group(1) == evidence_id and parts[0] and parts[0].casefold() == term.casefold():
+            return True
+    return False
+
+
+_EARLIER, _LATER = {"comparison", "from"}, {"current", "to"}
+
+
+def _reversed_periods(sentence: str) -> bool:
+    """Whether a sentence cites a value's later period before its earlier one, as in "fell from {EV-001:current} to
+    {EV-001:comparison}"; the order of the references is checked, not the words around them."""
+    seen_later: set[tuple[str, str]] = set()
+    for match in REFERENCE.finditer(sentence):
+        parts = [part.strip().casefold() for part in (match.group(2) or "").split(":")]
+        field, label = parts[-1], (parts[0] if len(parts) > 1 else "")
+        key = (match.group(1), label)
+        if field in _LATER:
+            seen_later.add(key)
+        elif field in _EARLIER and key in seen_later:
+            return True
+    return False
+
+
+def answer_issues(
+    answer: str,
+    scope: ResolvedScope,
+    registry: EvidenceRegistry,
+    max_words: int | None = None,
+    max_sentences: int | None = None,
+    focus: str = "revenue",
+) -> list[ValidationIssue]:
+    """Structural checks only: references resolve, every number is a reference, every item is one sentence that cites
+    evidence and names in words each row it cites, the first sentence cites the decomposition when the question compares
+    two periods, a decomposition term beyond the whole change comes with what offset it, no number repeats, and the
+    answer is short. Whether the wording matches the evidence is judged by meaning elsewhere."""
+    issues: list[ValidationIssue] = []
+    try:
+        render_answer(answer, registry)
+    except FactError as error:
+        issues.append(ValidationIssue(error.code, str(error)))
+    if _has_uncited_number(REFERENCE.sub(" ", answer), scope):
+        issues.append(
+            ValidationIssue("uncited_number", "Write every number as an evidence reference such as {EV-001:change}.")
+        )
+    sentences = answer_sentences(answer)
+    if any(not REFERENCE.sub(" ", sentence).strip(" .,;:!?") for sentence in sentences):
+        issues.append(
+            ValidationIssue(
+                "empty_sentence", "Each item of the answer is a sentence with words; a reference alone is not."
+            )
+        )
+    if any(not REFERENCE.search(sentence) for sentence in sentences):
+        issues.append(
+            ValidationIssue(
+                "uncited_sentence",
+                "Cite evidence in every sentence, with a value reference such as {EV-002:Order rate} or a bare "
+                "reference such as {EV-003}. What the data cannot show goes in the unknown claim, not the answer.",
+            )
+        )
+    unnamed = list(dict.fromkeys(label for sentence in sentences for label in _unnamed_rows(sentence, registry)))
+    if unnamed:
+        issues.append(
+            ValidationIssue(
+                "label_not_named",
+                "Name in words, in the same sentence, each row you cite, as its evidence line lists it: "
+                f"{', '.join(unnamed)}. A reference gives the values of the row it names, so the words around it must "
+                "name that same row; a funnel step's conversion is not the order rate.",
+            )
+        )
+    if any(_reversed_periods(sentence) for sentence in sentences):
+        issues.append(
+            ValidationIssue(
+                "periods_reversed",
+                "Give the earlier period first: from {EV-001:comparison} to {EV-001:current}, or from "
+                "{EV-002:Order rate:from} to {EV-002:Order rate:to}.",
+            )
+        )
+    if any(_several_sentences(sentence, registry) for sentence in sentences):
+        issues.append(ValidationIssue("several_sentences_in_one_item", "Write exactly one sentence per item of the answer."))
+    decomposition = next(
+        (record for record in registry.records
+         if record.tool_name == "revenue_decomposition" and record.as_dict().get("available") is not False),
+        None,
+    )
+    term = _asked_term(decomposition, focus) if decomposition is not None else None
+    if sentences and scope.comparison_period is not None and term is not None and not _gives_value(
+        sentences[0], decomposition.evidence_id, term
+    ):
+        issues.append(
+            ValidationIssue(
+                "reason_not_first",
+                "The first sentence answers the question: give the change and what moved most with its value, for "
+                f"example {{{decomposition.evidence_id}:{term}:size}} or {{{decomposition.evidence_id}:{term}:from}} to "
+                f"{{{decomposition.evidence_id}:{term}:to}}; the evidence line already lists it.",
+            )
+        )
+    missing = _missing_offsets(answer, registry)
+    if missing:
+        issues.append(
+            ValidationIssue(
+                "offset_missing",
+                "A decomposition term you cite moved more than the whole change; also name the term that moved against "
+                f"it, in a sentence citing that record: {', '.join(missing)}.",
+            )
+        )
+    numbers = [_number_key(match.group(1), match.group(2)) for match in REFERENCE.finditer(answer) if match.group(2)]
+    if len(numbers) != len(set(numbers)):
+        issues.append(
+            ValidationIssue(
+                "repeated_number",
+                "Write each number once; refer back to it in words, for example 'most of the drop'.",
+            )
+        )
+    limit = max_words or MAX_ANSWER_WORDS
+    most = max_sentences or MAX_ANSWER_SENTENCES
+    prose = [REFERENCE.sub(" ", sentence) for sentence in sentences]
+    words = sum(len(text.split()) for text in prose) + len(REFERENCE.findall(answer))
+    if len(sentences) > most or words > limit:
+        issues.append(
+            ValidationIssue("answer_too_long", f"Answer in at most {most} sentences and about {limit} words.")
+        )
+    return issues
 
 
 def validate_report(

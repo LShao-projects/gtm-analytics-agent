@@ -1,0 +1,33 @@
+{
+  "case_id": "D-08",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did gross revenue change from May 2016 to June 2016?",
+  "contract": {
+    "type": "data_boundary",
+    "reason": "out_of_range"
+  },
+  "as_of_month": "2016-06",
+  "page": null,
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "coverage": {
+      "first_complete_month": "2012-04",
+      "last_complete_month": "2015-02",
+      "source_start": "2012-03-19",
+      "core_end": "2015-03-19"
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 4,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

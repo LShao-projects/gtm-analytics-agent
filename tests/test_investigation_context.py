@@ -1,10 +1,12 @@
 from dataclasses import FrozenInstanceError
+from pathlib import Path
 
 import pytest
 
+from dashboard.data import DatabaseMetadata, partial_month_note, reporting_months
 from dashboard.models import DatePeriod, FilterSpec
-from investigation.context import resolve_scope
-from investigation.models import ClarificationRequest, DashboardContext, ResolvedScope
+from investigation.context import boundary_reason, data_coverage, resolve_scope
+from investigation.models import ClarificationRequest, DashboardContext, DataCoverage, ResolvedScope
 
 
 MAY = DatePeriod.from_months("2014-05", "2014-05")
@@ -42,9 +44,9 @@ def test_short_change_question_resolves_from_dashboard_context():
     assert result.comparison_period_source == "dashboard"
 
 
-def test_explicit_basis_overrides_dashboard_basis():
+def test_a_basis_the_reading_names_overrides_the_dashboard_basis():
     result = resolve_scope(
-        "Why did net revenue change here?", _overview_context(revenue_basis="Gross")
+        "Why did net revenue change here?", _overview_context(revenue_basis="Gross"), revenue_basis="Net"
     )
 
     assert isinstance(result, ResolvedScope)
@@ -88,18 +90,19 @@ def test_one_explicit_month_can_use_matching_dashboard_comparison():
     assert result.comparison_period_source == "dashboard"
 
 
-def test_one_explicit_month_does_not_reuse_a_stale_dashboard_comparison():
+def test_one_explicit_month_is_compared_with_the_month_before_when_the_page_comparison_does_not_apply():
     result = resolve_scope(
         "Why did gross revenue change in July 2014?", _overview_context()
     )
 
-    assert isinstance(result, ClarificationRequest)
-    assert result.field == "comparison_period"
-    assert result.question == "Which comparison period should I use?"
+    assert isinstance(result, ResolvedScope)
+    assert result.current_period == DatePeriod.from_months("2014-07", "2014-07")
+    assert result.comparison_period == JUNE
+    assert result.comparison_period_source == "default"
 
 
-def test_factual_question_with_one_month_does_not_expand_to_comparison():
-    result = resolve_scope("What was gross revenue in June 2014?")
+def test_a_reading_that_asks_no_change_does_not_expand_to_a_comparison():
+    result = resolve_scope("What was gross revenue in June 2014?", asks_change=False, revenue_basis="Gross")
 
     assert isinstance(result, ResolvedScope)
     assert result.current_period == JUNE
@@ -107,8 +110,8 @@ def test_factual_question_with_one_month_does_not_expand_to_comparison():
     assert result.requires_comparison is False
 
 
-def test_two_months_are_a_comparison_even_without_a_comparison_keyword():
-    result = resolve_scope("Gross revenue in May 2014 and June 2014")
+def test_two_months_are_a_comparison_even_when_the_reading_asks_no_change():
+    result = resolve_scope("Gross revenue in May 2014 and June 2014", asks_change=False, revenue_basis="Gross")
 
     assert isinstance(result, ResolvedScope)
     assert result.comparison_period == MAY
@@ -117,10 +120,10 @@ def test_two_months_are_a_comparison_even_without_a_comparison_keyword():
 
 
 @pytest.mark.parametrize(
-    ("question", "context", "field"),
+    ("question", "context", "basis", "field"),
     (
-        ("", None, "question"),
-        ("Why did gross revenue change?", None, "current_period"),
+        ("", None, None, "question"),
+        ("Why did gross revenue change?", None, "Gross", "current_period"),
         (
             "Why did gross revenue change?",
             DashboardContext(
@@ -129,25 +132,28 @@ def test_two_months_are_a_comparison_even_without_a_comparison_keyword():
                 primary_metric="Revenue",
                 revenue_basis="Gross",
             ),
+            "Gross",
             "comparison_period",
         ),
-        ("Why did revenue change in May 2014 and June 2014?", None, "revenue_basis"),
+        ("Why did revenue change in May 2014 and June 2014?", None, None, "revenue_basis"),
         (
             "Compare gross revenue and net revenue from May 2014 to June 2014",
             None,
+            "both",
             "revenue_basis",
         ),
         (
             "Compare gross revenue in April 2014, May 2014, and June 2014",
             None,
+            "Gross",
             "current_period",
         ),
     ),
 )
 def test_missing_or_conflicting_scope_returns_one_clarification(
-    question, context, field
+    question, context, basis, field
 ):
-    result = resolve_scope(question, context)
+    result = resolve_scope(question, context, revenue_basis=basis)
 
     assert isinstance(result, ClarificationRequest)
     assert result.field == field
@@ -182,3 +188,36 @@ def test_context_and_resolved_scope_are_immutable():
     with pytest.raises(FrozenInstanceError):
         result.revenue_basis = "Net"
 
+
+
+MAVEN_COVERAGE = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+
+
+def test_reporting_months_drop_partial_edge_months_and_feed_the_coverage():
+    metadata = DatabaseMetadata(
+        Path("maven.db"), 6, "2012-03-19 08:04:16", "2015-03-19 23:59:52",
+        "2015-03-19 23:59:52", "2015-03-19 23:00:00", "2015-03-19 23:00:00", None,
+    )
+    months = reporting_months(metadata)
+    assert (months[0], months[-1], len(months)) == ("2012-04", "2015-02", 35)
+    assert partial_month_note(metadata) == "Mar 2012 (source starts Mar 19); Mar 2015 (core facts end Mar 19)"
+    assert data_coverage(metadata) == MAVEN_COVERAGE
+
+
+@pytest.mark.parametrize(
+    ("question", "reason"),
+    [
+        ("Why did gross revenue change from May 2016 to June 2016?", "out_of_range"),
+        ("Why did gross revenue change from February 2015 to March 2015?", "incomplete_month"),
+        ("Why did gross revenue change from March 2012 to April 2012?", "comparison_before_coverage"),
+        ("Why did gross revenue change from January 2012 to February 2012?", "out_of_range"),
+        ("Why did gross revenue change from May 2014 to June 2014?", None),
+    ],
+)
+def test_boundary_reason_follows_the_reporting_months(question, reason):
+    assert boundary_reason(resolve_scope(question, revenue_basis="Gross"), MAVEN_COVERAGE) == reason
+
+
+def test_without_coverage_there_is_no_boundary_check():
+    scope = resolve_scope("Why did gross revenue change from May 2016 to June 2016?", revenue_basis="Gross")
+    assert boundary_reason(scope, None) is None

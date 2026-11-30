@@ -622,3 +622,13 @@ def test_overview_drivers_empty_result_keeps_complete_revenue_schema(
     assert {"gross_revenue", "refund_amount", "net_revenue", "revenue"} <= set(
         result.columns
     )
+
+
+def test_revenue_driver_contributions_are_unavailable_when_a_period_has_no_sessions_or_orders():
+    defined = {"sessions": 100, "conversion_rate": 0.05, "aov": 50.0, "gross_revenue": 250.0, "refund_amount": 0.0}
+    no_sessions = {"sessions": 0, "conversion_rate": pd.NA, "aov": pd.NA, "gross_revenue": 0.0, "refund_amount": 0.0}
+    no_orders = {"sessions": 40, "conversion_rate": 0.0, "aov": pd.NA, "gross_revenue": 0.0, "refund_amount": 0.0}
+    for prior in (no_sessions, no_orders):
+        for basis in ("Gross", "Net"):
+            assert revenue_driver_contributions(defined, prior, revenue_basis=basis).empty
+            assert revenue_driver_contributions(prior, defined, revenue_basis=basis).empty

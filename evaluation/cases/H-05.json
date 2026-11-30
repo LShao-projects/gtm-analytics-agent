@@ -1,0 +1,117 @@
+{
+  "case_id": "H-05",
+  "split": "held_out",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did gross revenue change from February 2014 to March 2014?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-03",
+  "page": {
+    "current": [
+      "2014-03",
+      "2014-03"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-02",
+      "2014-02"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        16285,
+        15669
+      ],
+      "orders": [
+        1021,
+        1066
+      ],
+      "gross_revenue": [
+        66012.52,
+        68189.73
+      ],
+      "refund_amount": [
+        2423.51,
+        2183.55
+      ],
+      "net_revenue": [
+        63589.01,
+        66006.18
+      ],
+      "revenue": [
+        66012.52,
+        68189.73
+      ],
+      "conversion_rate": [
+        0.062696,
+        0.068032
+      ],
+      "aov": [
+        64.65,
+        63.97
+      ]
+    },
+    "revenue_change": 2177.21,
+    "relative_change": 0.032982,
+    "gross_change": 2177.21,
+    "decomposition": {
+      "Sessions": -2589.26,
+      "Order rate": 5483.65,
+      "Gross AOV": -717.18
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_branch": "funnel",
+    "segments": {
+      "Device": {
+        "desktop": 3468.99,
+        "mobile": -1291.78
+      }
+    },
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.488855,
+        0.517519
+      ],
+      "Products → Product detail": [
+        0.814596,
+        0.82242
+      ],
+      "Product detail → Cart": [
+        0.463223,
+        0.448793
+      ],
+      "Cart → Shipping": [
+        0.673435,
+        0.670231
+      ],
+      "Shipping → Billing": [
+        0.795848,
+        0.81007
+      ],
+      "Billing → Thank-you": [
+        0.634161,
+        0.655385
+      ]
+    },
+    "largest_funnel_step": "Landing → Products"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 41,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

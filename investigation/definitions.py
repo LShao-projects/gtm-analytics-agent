@@ -97,6 +97,13 @@ def topic_labels() -> tuple[str, ...]:
     return tuple(CATALOG)
 
 
+def data_catalog_text() -> str:
+    """The tables and columns the store records, as one line for reading a question."""
+    from dashboard.data import REQUIRED_COLUMNS
+
+    return "; ".join(f"{table} ({', '.join(sorted(columns))})" for table, columns in REQUIRED_COLUMNS.items())
+
+
 def lookup(
     topics: Iterable[str],
 ) -> tuple[tuple[Definition, ...], tuple[str, ...]]:

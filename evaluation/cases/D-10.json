@@ -1,0 +1,85 @@
+{
+  "case_id": "D-10",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did revenue change here?",
+  "contract": {
+    "type": "zero_denominator"
+  },
+  "as_of_month": "2014-01",
+  "page": {
+    "current": [
+      "2014-01",
+      "2014-01"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-12",
+      "2013-12"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "traffic_sources": [
+        "Paid Social"
+      ]
+    }
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        0,
+        1618
+      ],
+      "orders": [
+        0,
+        17
+      ],
+      "gross_revenue": [
+        0.0,
+        1193.76
+      ],
+      "refund_amount": [
+        0.0,
+        49.99
+      ],
+      "net_revenue": [
+        0.0,
+        1143.77
+      ],
+      "revenue": [
+        0.0,
+        1193.76
+      ],
+      "conversion_rate": [
+        null,
+        0.010507
+      ],
+      "aov": [
+        null,
+        70.22
+      ]
+    },
+    "revenue_change": 1193.76,
+    "relative_change": null,
+    "gross_change": 1193.76,
+    "decomposition": null,
+    "known_issue_dashboard_decomposition": {
+      "Sessions": 397.92,
+      "Order rate": 397.92,
+      "Gross AOV": 397.92
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 20,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

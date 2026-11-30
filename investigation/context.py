@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 
+from dashboard.data import DatabaseMetadata, core_end, reporting_months
 from dashboard.models import DatePeriod, FilterSpec
 from investigation.models import (
     ClarificationRequest,
     DashboardContext,
+    DataCoverage,
     ResolvedScope,
     RevenueBasis,
     ScopeSource,
@@ -50,14 +52,12 @@ _EXPLICIT_MONTH_PATTERNS = (
     re.compile(r"(?P<year>20\d{2})\s*年\s*(?P<month>1[0-2]|0?[1-9])\s*月"),
 )
 
-_COMPARISON_TERMS = re.compile(
-    r"\b(why|change|changed|compare|comparison|versus|vs\.?|decline|declined|"
-    r"decrease|decreased|drop|dropped|increase|increased|grew|growth)\b|"
-    r"为什么|变化|对比|比较|下降|下跌|减少|上涨|上升|增长",
-    re.IGNORECASE,
-)
-_GROSS_TERMS = re.compile(r"\bgross\s+revenue\b|毛收入|总收入", re.IGNORECASE)
-_NET_TERMS = re.compile(r"\bnet\s+revenue\b|净收入", re.IGNORECASE)
+
+def without_dates(text: str) -> str:
+    """`text` with every month written in a fixed format (June 2014, 2014-06) taken out."""
+    for pattern in _EXPLICIT_MONTH_PATTERNS:
+        text = pattern.sub(" ", text)
+    return text
 
 
 def _explicit_months(question: str) -> tuple[datetime, ...]:
@@ -89,20 +89,16 @@ def _period_key(period: DatePeriod) -> tuple[datetime, datetime]:
 
 
 def _revenue_basis(
-    question: str, context: DashboardContext | None
+    stated: str | None, context: DashboardContext | None
 ) -> tuple[RevenueBasis | None, ScopeSource | None, ClarificationRequest | None]:
-    has_gross = bool(_GROSS_TERMS.search(question))
-    has_net = bool(_NET_TERMS.search(question))
-    if has_gross and has_net:
+    if stated == "both":
         return None, None, ClarificationRequest(
             field="revenue_basis",
             question="Should I investigate Gross Revenue or Net Revenue?",
             reason="The question names both revenue bases.",
         )
-    if has_gross:
-        return "Gross", "question", None
-    if has_net:
-        return "Net", "question", None
+    if stated in ("Gross", "Net"):
+        return stated, "question", None
     if context is not None and context.revenue_basis is not None:
         return context.revenue_basis, "dashboard", None
 
@@ -119,9 +115,18 @@ def _revenue_basis(
 
 
 def resolve_scope(
-    question: str, context: DashboardContext | None = None
+    question: str,
+    context: DashboardContext | None = None,
+    *,
+    asks_change: bool = True,
+    revenue_basis: str | None = None,
 ) -> ResolvedScope | ClarificationRequest:
-    """Resolve a revenue question without calculating metrics or invoking a model."""
+    """Resolve the periods and revenue basis a question needs, without calculating metrics.
+
+    Whether the question asks about a change and which revenue basis it names ("Gross", "Net", "both" or None) come
+    from the reading of the question; this function applies them with the months the question names and the
+    dashboard settings, and asks for whatever is still missing or conflicting.
+    """
 
     normalized_question = " ".join(question.split())
     if not normalized_question:
@@ -131,14 +136,12 @@ def resolve_scope(
             reason="The question is blank.",
         )
 
-    basis, basis_source, basis_error = _revenue_basis(normalized_question, context)
+    basis, basis_source, basis_error = _revenue_basis(revenue_basis, context)
     if basis_error is not None:
         return basis_error
 
     explicit_months = _explicit_months(normalized_question)
-    requires_comparison = bool(_COMPARISON_TERMS.search(normalized_question)) or len(
-        explicit_months
-    ) == 2
+    requires_comparison = asks_change or len(explicit_months) == 2
     if len(explicit_months) > 2:
         return ClarificationRequest(
             field="current_period",
@@ -172,14 +175,9 @@ def resolve_scope(
                 comparison_period = context.comparison_period
                 comparison_source = "dashboard"
             else:
-                return ClarificationRequest(
-                    field="comparison_period",
-                    question="Which comparison period should I use?",
-                    reason=(
-                        "The question asks about a change but names only one month, and the "
-                        "dashboard comparison does not safely apply to that month."
-                    ),
-                )
+                # A change in a named month is read as a change from the month before it.
+                comparison_period = _month_period(current_period.start - timedelta(days=1))
+                comparison_source = "default"
     else:
         if context is None or context.current_period is None:
             return ClarificationRequest(
@@ -217,3 +215,59 @@ def resolve_scope(
         comparison_period_source=comparison_source,
     )
 
+
+
+_BOUNDARY_TEXT = {
+    "out_of_range": "The requested period is outside the data, so there is nothing to compare.",
+    "incomplete_month": "The requested period includes an incomplete month, so a comparison would be misleading.",
+    "comparison_before_coverage": (
+        "The comparison period would start before the first complete month, so no comparison is made."
+    ),
+}
+
+
+def data_coverage(metadata: DatabaseMetadata) -> DataCoverage | None:
+    """The dashboard's complete reporting months and the source edges for one database."""
+    months = reporting_months(metadata)
+    final = core_end(metadata)
+    if not months or final is None or not metadata.session_min:
+        return None
+    return DataCoverage(months[0], months[-1], metadata.session_min[:10], final.strftime("%Y-%m-%d"))
+
+
+def _period_months(period: DatePeriod) -> list[str]:
+    months, current = [], period.start
+    while current < period.end:
+        months.append(current.strftime("%Y-%m"))
+        current = datetime(current.year + current.month // 12, current.month % 12 + 1, 1)
+    return months
+
+
+def boundary_reason(scope: ResolvedScope, coverage: DataCoverage | None) -> str | None:
+    """Why a resolved scope falls outside the complete reporting months, or None when it does not."""
+    if coverage is None:
+        return None
+    outside = [
+        month
+        for month in _period_months(scope.current_period)
+        if not coverage.first_month <= month <= coverage.last_month
+    ]
+    if outside:
+        edges = {coverage.source_start[:7], coverage.core_end[:7]}
+        return "incomplete_month" if set(outside) <= edges else "out_of_range"
+    if scope.comparison_period is not None and any(
+        month < coverage.first_month for month in _period_months(scope.comparison_period)
+    ):
+        return "comparison_before_coverage"
+    return None
+
+
+def boundary_sentence(reason: str, coverage: DataCoverage) -> str:
+    def label(month: str) -> str:
+        return datetime.strptime(month, "%Y-%m").strftime("%b %Y")
+
+    return (
+        f"{_BOUNDARY_TEXT[reason]} The data covers complete months from {label(coverage.first_month)} "
+        f"to {label(coverage.last_month)}; source data starts on {coverage.source_start} and core data "
+        f"ends on {coverage.core_end}."
+    )

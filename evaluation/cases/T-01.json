@@ -1,0 +1,126 @@
+{
+  "case_id": "T-01",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-29",
+  "question": "Why did revenue go up in May 2012?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2012-05",
+  "page": {
+    "current": [
+      "2012-05",
+      "2012-05"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-04",
+      "2012-04"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        3734,
+        3736
+      ],
+      "orders": [
+        99,
+        108
+      ],
+      "gross_revenue": [
+        4949.01,
+        5398.92
+      ],
+      "refund_amount": [
+        249.95,
+        249.95
+      ],
+      "net_revenue": [
+        4699.06,
+        5148.97
+      ],
+      "revenue": [
+        4949.01,
+        5398.92
+      ],
+      "conversion_rate": [
+        0.026513,
+        0.028908
+      ],
+      "aov": [
+        49.99,
+        49.99
+      ]
+    },
+    "revenue_change": 449.91,
+    "relative_change": 0.090909,
+    "gross_change": 449.91,
+    "decomposition": {
+      "Sessions": 2.77,
+      "Order rate": 447.14,
+      "Gross AOV": 0.0
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_branch": "funnel",
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 249.95
+      },
+      "Campaign": {
+        "nonbrand": 249.95
+      },
+      "Device": {
+        "desktop": 599.88,
+        "mobile": -149.97
+      },
+      "Session type": {
+        "New": 299.94
+      }
+    },
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.38752,
+        0.424251
+      ],
+      "Products → Product detail": [
+        0.711126,
+        0.716719
+      ],
+      "Product detail → Cart": [
+        0.423712,
+        0.419894
+      ],
+      "Cart → Shipping": [
+        0.65367,
+        0.656184
+      ],
+      "Shipping → Billing": [
+        0.810526,
+        0.830671
+      ],
+      "Billing → Thank-you": [
+        0.428571,
+        0.415385
+      ]
+    },
+    "largest_funnel_step": "Landing → Products"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 44,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-29",
+  "approved_by": "User, 2026-11-29: approved the final test cases T-01 to T-08 after reviewing their cards in evaluation/gold-set.md (\"Approve both\")."
+}

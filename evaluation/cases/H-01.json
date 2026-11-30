@@ -1,0 +1,98 @@
+{
+  "case_id": "H-01",
+  "split": "held_out",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did gross revenue change from January 2014 to February 2014?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-02",
+  "page": {
+    "current": [
+      "2014-02",
+      "2014-02"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-01",
+      "2014-01"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        14825,
+        16285
+      ],
+      "orders": [
+        982,
+        1021
+      ],
+      "gross_revenue": [
+        56568.89,
+        66012.52
+      ],
+      "refund_amount": [
+        1797.64,
+        2423.51
+      ],
+      "net_revenue": [
+        54771.25,
+        63589.01
+      ],
+      "revenue": [
+        56568.89,
+        66012.52
+      ],
+      "conversion_rate": [
+        0.066239,
+        0.062696
+      ],
+      "aov": [
+        57.61,
+        64.65
+      ]
+    },
+    "revenue_change": 9443.63,
+    "relative_change": 0.16694,
+    "gross_change": 9443.63,
+    "decomposition": {
+      "Sessions": 5750.71,
+      "Order rate": -3372.7,
+      "Gross AOV": 7065.63
+    },
+    "primary_contributor": "Gross AOV",
+    "offsetting": null,
+    "dominant_term": "Gross AOV",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 5402.57
+      },
+      "Campaign": {
+        "nonbrand": 5890.52
+      },
+      "Device": {
+        "desktop": 7236.14
+      },
+      "Session type": {
+        "New": 9011.86
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

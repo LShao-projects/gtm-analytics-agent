@@ -1,0 +1,31 @@
+{
+  "case_id": "T-06",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-29",
+  "question": "How many orders were refunded because the toy arrived damaged in 2014?",
+  "contract": {
+    "type": "refusal",
+    "result_class": "unanswerable_from_data",
+    "missing_kind": "data",
+    "keywords": [
+      "reason",
+      "damage"
+    ]
+  },
+  "as_of_month": null,
+  "page": null,
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {},
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-29",
+  "approved_by": "User, 2026-11-29: approved the final test cases T-01 to T-08 after reviewing their cards in evaluation/gold-set.md (\"Approve both\")."
+}

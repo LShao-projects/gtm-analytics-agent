@@ -8,7 +8,8 @@ from dashboard.models import DatePeriod, FilterSpec
 
 ComparisonMode = Literal["None", "Previous period", "Previous year"]
 RevenueBasis = Literal["Gross", "Net"]
-ScopeSource = Literal["question", "dashboard"]
+# "default": the month before the one the question names, used when the page sets no comparison for it.
+ScopeSource = Literal["question", "dashboard", "previous", "default"]
 ClarificationField = Literal[
     "question",
     "revenue_basis",
@@ -39,6 +40,16 @@ StopReason = Literal[
 
 
 @dataclass(frozen=True)
+class DataCoverage:
+    """The complete reporting months the date control offers, and where the source data starts and ends."""
+
+    first_month: str
+    last_month: str
+    source_start: str
+    core_end: str
+
+
+@dataclass(frozen=True)
 class DashboardContext:
     """The small, read-only subset of dashboard state available to the agent."""
 
@@ -50,6 +61,9 @@ class DashboardContext:
     primary_metric: str | None = None
     revenue_basis: RevenueBasis | None = None
     page_controls: tuple[tuple[str, str], ...] = ()
+    # Page controls the dashboard applies but the agent's tools cannot, each as "Label: selection".
+    unapplied_controls: tuple[str, ...] = ()
+    coverage: DataCoverage | None = None
 
     def __post_init__(self) -> None:
         if not self.page.strip():
@@ -113,5 +127,6 @@ class InvestigationReport:
     scope: ResolvedScope
     claims: tuple[Claim, ...]
     stop_reason: StopReason
+    answer: str = ""
 
 

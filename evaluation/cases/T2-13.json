@@ -1,0 +1,35 @@
+{
+  "case_id": "T2-13",
+  "split": "final_test",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-30",
+  "question": "What caused the change in revenue?",
+  "contract": {
+    "type": "clarification",
+    "field": "comparison_period"
+  },
+  "as_of_month": "2012-11",
+  "page": {
+    "current": [
+      "2012-11",
+      "2012-11"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {},
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-30",
+  "approved_by": "user reviewed T2-09..T2-13 on 2026-11-30"
+}

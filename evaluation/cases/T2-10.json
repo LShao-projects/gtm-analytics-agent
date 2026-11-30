@@ -1,0 +1,98 @@
+{
+  "case_id": "T2-10",
+  "split": "final_test",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-30",
+  "question": "How did revenue change this quarter, and why?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-09",
+  "page": {
+    "current": [
+      "2013-07",
+      "2013-09"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-04",
+      "2013-06"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        24745,
+        27663
+      ],
+      "orders": [
+        1717,
+        1841
+      ],
+      "gross_revenue": [
+        88492.83,
+        95241.53
+      ],
+      "refund_amount": [
+        4489.12,
+        5238.96
+      ],
+      "net_revenue": [
+        84003.71,
+        90002.57
+      ],
+      "revenue": [
+        88492.83,
+        95241.53
+      ],
+      "conversion_rate": [
+        0.069388,
+        0.066551
+      ],
+      "aov": [
+        51.54,
+        51.73
+      ]
+    },
+    "revenue_change": 6748.7,
+    "relative_change": 0.076263,
+    "gross_change": 6748.7,
+    "decomposition": {
+      "Sessions": 10241.15,
+      "Order rate": -3838.51,
+      "Gross AOV": 346.05
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 3789.29
+      },
+      "Campaign": {
+        "Untracked": 2959.41
+      },
+      "Device": {
+        "mobile": 5488.93
+      },
+      "Session type": {
+        "New": 3639.32
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-30",
+  "approved_by": "user reviewed T2-09..T2-13 on 2026-11-30"
+}

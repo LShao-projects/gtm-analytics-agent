@@ -1,19 +1,39 @@
-"""Bounded single-agent loop.
+"""Bounded single-agent loop in the ReAct style: a thought before every step.
 
-Classify, then either quote Data Guide definitions or resolve scope, call tools, validate,
-and stop deliberately.
+Read the question first (its class, the measure it asks about, whether it asks about a change, the revenue basis it
+names, and what can and cannot be answered). Then refuse, quote Data Guide definitions, or resolve scope from that
+reading and run a bounded loop of thought and tool calls (one step may list several calls). Before a finish is
+accepted, code adds any evidence the question's focus still needs and asks the model to finish again with it. The
+model writes a short answer, whose numbers code fills in from the evidence, and one sentence on what the data cannot
+show; code records the facts behind the answer from the evidence, checks the answer's structure, and stops
+deliberately. Apart from reading dates written in a fixed format (June 2014, 2014-06), no step matches words in the
+question or the answer.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import time
 from typing import Callable, Literal
 
 from investigation.definitions import Definition, lookup, topic_labels
 from investigation.evidence import EvidenceRecord
-from investigation.facts import render_claim, render_fact
+from investigation.facts import (
+    REFERENCE,
+    UNAVAILABLE_DECOMPOSITION,
+    FactError,
+    answer_sentences,
+    cite,
+    evidence_rows,
+    closing_sentence,
+    compose_answer,
+    offsetting_contributor,
+    render_answer,
+    render_claim,
+    render_fact,
+    share_text,
+)
 from investigation.models import (
     Claim,
     ClarificationRequest,
@@ -21,27 +41,36 @@ from investigation.models import (
     InvestigationReport,
     ResolvedScope,
 )
-from investigation.context import resolve_scope
+from investigation.context import boundary_reason, boundary_sentence, resolve_scope, without_dates
 from investigation.providers import (
+    FOCUSES,
     ClassifyDecision,
     FinishDecision,
     LookupDecision,
     ModelClient,
     ModelView,
     ProviderError,
+    ToolBatch,
     ToolDecision,
 )
-from investigation.tools import InvestigationTools, ToolInputError, UnsupportedToolError
-from investigation.validator import ValidationIssue, validate_report
+from investigation.tools import (
+    SUPPORTED_SEGMENT_DIMENSIONS,
+    InvestigationTools,
+    ToolInputError,
+    UnsupportedToolError,
+)
+from investigation.validator import ValidationIssue, answer_issues, validate_report
 
 
+# What the agent supports, kept in the structured refusal result; the answer itself does not list it.
 SUPPORTED_ITEMS = (
-    "investigate month-over-month Gross or Net revenue changes: confirm the change, "
-    "decompose it into Sessions, Order rate and Gross AOV (plus recorded refunds for Net), "
-    "and locate it by traffic source, campaign, device or session type",
+    "explain a Gross or Net revenue change between two periods: how much revenue, sessions, order rate, "
+    "average order value or refunds moved, how much came from sessions, order rate and average order value "
+    "(plus recorded refunds for Net), which "
+    f"{', '.join(SUPPORTED_SEGMENT_DIMENSIONS[:-1])} or {SUPPORTED_SEGMENT_DIMENSIONS[-1]} it came from, and which "
+    "funnel step or product's refunds moved most",
     "quote the Data Guide definition of a dashboard metric, traffic source, campaign or table",
 )
-SUPPORTED_SCOPE = f"I can {SUPPORTED_ITEMS[0]}. I can also {SUPPORTED_ITEMS[1]}."
 DEFINITION_MISS_REASON = "The Data Guide has no definition for that."
 DEFINITION_ITEMS = (
     "the metrics on each dashboard page",
@@ -53,41 +82,61 @@ DEFINITION_MISS = (
     "the derived traffic-source and campaign labels, and the six source tables. "
     "Ask about one of those, or ask me to investigate a month-over-month revenue change."
 )
-REFUSAL_REASONS = {
-    "unsupported_capability": (
-        "This request needs a capability the investigation tools do not have, such as "
-        "significance testing, forecasting or taking an action."
-    ),
-    "unanswerable_from_data": (
-        "The dataset cannot show real-world causes such as competitor pricing, ad budgets, "
-        "promotions or site changes, so I will not claim one."
-    ),
-}
-REFUSALS = {
-    question_class: f"{reason} {SUPPORTED_SCOPE}"
-    for question_class, reason in REFUSAL_REASONS.items()
+REFUSAL_KINDS = {"unanswerable_from_data": "data", "unsupported_capability": "method"}
+PARTIAL = "partially_answerable"
+INVESTIGATION_CLASSES = frozenset({"supported_investigation", PARTIAL})
+REFUSAL_TEXT = {
+    "data": "This question needs {}, which the dashboard data does not contain, so I cannot answer this question.",
+    "method": "This question needs {}, which the investigation tools cannot do, so I cannot answer this question.",
 }
 STOP_TEXT = {
     "timeout": "The investigation reached its time limit.",
     "tool_budget_reached": "The investigation reached its tool-call limit.",
     "diminishing_information": "Further steps were adding no new evidence.",
 }
-ALLOWED_LEVELS = frozenset(
-    {"verified_fact", "observed_contribution", "hypothesis", "unknown"}
-)
+ALLOWED_LEVELS = frozenset({"verified_fact", "observed_contribution", "unknown"})
 FINISH_STOPS = frozenset(
     {"supported_conclusion", "minimum_sufficient_answer", "data_boundary"}
 )
+# A revenue question is answered across these segment dimensions; code calls any the model skipped.
+REVENUE_DIMENSIONS = ("Traffic source", "Campaign", "Device", "Session type")
+# In a partly answerable answer the model writes only the facts; code adds what it can and cannot answer before them
+# and the limit after them, so the whole answer stays at four sentences.
+PARTIAL_FACT_SENTENCES = 2
+PARTIAL_FACT_WORDS = 70
+RECORDED_TOOLS = ("revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
+# A revenue question follows the decomposition term that moved most into its branch; a question about the order rate
+# or refunds needs that branch itself.
+BRANCH_FOR_TERM = {"Order rate": "funnel_steps", "Recorded-refund impact": "product_refunds"}
+FOCUS_BRANCH = {"order_rate": "funnel_steps", "refunds": "product_refunds"}
 
 
 @dataclass(frozen=True)
 class Budgets:
-    max_tool_calls: int = 6
+    max_tool_calls: int = 8
     max_repeated_calls: int = 1
     max_no_new_evidence: int = 2
     max_iterations: int = 12
     max_seconds: float = 90.0
     max_repairs: int = 1
+
+
+@dataclass(frozen=True)
+class PreviousTurn:
+    """The earlier question and answer that a follow-up continues."""
+
+    question: str
+    result: "InvestigationResult"
+
+    def summary(self) -> str:
+        """The earlier question and its code-rendered facts; model-written text is left out."""
+        report = self.result.report
+        facts = [
+            sentence
+            for claim, sentence in zip(report.claims if report else (), self.result.sentences)
+            if claim.fact
+        ]
+        return f"Earlier question: {self.question} Earlier findings: {' '.join(facts) or 'none'}"
 
 
 @dataclass(frozen=True)
@@ -102,7 +151,7 @@ class TraceStep:
 
 @dataclass(frozen=True)
 class InvestigationResult:
-    status: Literal["report", "definition", "clarification", "refusal", "failure"]
+    status: Literal["report", "definition", "clarification", "refusal", "boundary", "failure"]
     stop_reason: str
     question_class: str | None
     trace: tuple[TraceStep, ...]
@@ -113,9 +162,13 @@ class InvestigationResult:
     refusal: str | None = None
     refusal_reason: str | None = None
     refusal_scope: tuple[str, ...] = ()
+    missing_kind: str | None = None
+    missing_item: str | None = None
     issues: tuple[ValidationIssue, ...] = ()
     model: str = ""
     definitions: tuple[Definition, ...] = ()
+    answer: str = ""
+    reading: ClassifyDecision | None = None
 
 
 def trace_to_json(result: InvestigationResult) -> str:
@@ -125,6 +178,7 @@ def trace_to_json(result: InvestigationResult) -> str:
             "status": result.status,
             "stop_reason": result.stop_reason,
             "question_class": result.question_class,
+            "answer": result.answer,
             "trace": [step.__dict__ for step in result.trace],
             "issues": [issue.__dict__ for issue in result.issues],
         },
@@ -146,18 +200,27 @@ def _scope_summary(scope: ResolvedScope) -> str:
     )
 
 
-def _describe(record: EvidenceRecord) -> str:
+def describe_evidence(record: EvidenceRecord) -> str:
+    """One evidence line, as the model and the consistency judge read it: the primary fact, every row with its values
+    in both periods, the labels to cite, the rows' shares of the change and the row that moved most against it."""
     payload = record.as_dict()
+    if payload.get("available") is False:
+        return f"{record.evidence_id} ({record.tool_name}): unavailable. {UNAVAILABLE_DECOMPOSITION} Keys: none."
     if record.tool_name == "revenue_summary":
         claim = Claim("", "verified_fact", (record.evidence_id,), "revenue_change")
         return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}"
     claim = Claim("", "observed_contribution", (record.evidence_id,), "primary_contributor")
-    rows = payload.get("drivers", []) + payload.get("segments", [])
-    keys = ", ".join(str(row.get("driver") or row.get("segment")) for row in rows)
+    rows = [row for name in ("drivers", "segments", "steps", "products") for row in payload.get(name) or ()]
+    keys = ", ".join(
+        str(row.get("driver") or row.get("segment") or row.get("transition") or row.get("product")) for row in rows
+    )
     dimension = f", {payload['dimension']}" if "dimension" in payload else ""
+    shares = share_text(record)
+    against = offsetting_contributor(record)
+    offset = f" Moved against the change: {against}." if against else ""
     return (
-        f"{record.evidence_id} ({record.tool_name}{dimension}): "
-        f"{render_fact(claim, record)} Keys: {keys}."
+        f"{record.evidence_id} ({record.tool_name}{dimension}): {render_fact(claim, record)} "
+        f"Rows: {'; '.join(evidence_rows(record))}. Keys: {keys}.{f' {shares}' if shares else ''}{offset}"
     )
 
 
@@ -167,6 +230,7 @@ def investigate(
     client: ModelClient,
     *,
     context: DashboardContext | None = None,
+    previous: PreviousTurn | None = None,
     budgets: Budgets = Budgets(),
     clock: Callable[[], float] = time.monotonic,
 ) -> InvestigationResult:
@@ -237,46 +301,75 @@ def investigate(
             refusal_scope=(*DEFINITION_ITEMS, SUPPORTED_ITEMS[0]),
         )
 
-    # 1. classify
-    try:
-        decision = client.decide(ModelView("classify", question, "", (), budgets.max_tool_calls, None))
-    except ProviderError as error:
-        add("provider_error", str(error))
-        return failure("provider_error", None)
-    if not isinstance(decision, ClassifyDecision):
-        return failure("unexpected_decision", None)
-    question_class = decision.question_class
-    add("classify", question_class)
-    if question_class in REFUSALS:
-        add("refusal", question_class)
+    # 1. classify; a refusal must name the missing data or method, and code checks the claim
+    last_error: str | None = None
+    for _ in range(budgets.max_repairs + 1):
+        try:
+            decision = client.decide(
+                ModelView(
+                    "classify", question, "", (), budgets.max_tool_calls, last_error,
+                    previous=previous.summary() if previous else "",
+                )
+            )
+        except ProviderError as error:
+            add("provider_error", str(error))
+            return failure("provider_error", None)
+        if not isinstance(decision, ClassifyDecision):
+            return failure("unexpected_decision", None)
+        question_class = decision.question_class
+        if decision.thought:
+            add("thought", decision.thought)
+        add("classify", question_class)
+        last_error = _reading_problem(decision)
+        if last_error is None:
+            break
+        add("refusal_rejected" if question_class in REFUSAL_KINDS else "reading_rejected", last_error)
+    else:
+        return failure("invalid_refusal" if question_class in REFUSAL_KINDS else "invalid_reading", question_class)
+    reading = decision
+    if question_class in REFUSAL_KINDS:
+        kind, item = reading.missing_kind, (reading.missing_item or "").strip()
+        add("refusal", f"missing {kind}: {item}")
+        reason = REFUSAL_TEXT[kind].format(item)
         return result(
             "refusal",
             question_class,
             question_class,
-            refusal=REFUSALS[question_class],
-            refusal_reason=REFUSAL_REASONS[question_class],
+            refusal=reason,
+            refusal_reason=reason,
             refusal_scope=SUPPORTED_ITEMS,
+            missing_kind=kind,
+            missing_item=item,
+            reading=reading,
         )
     if question_class == "metric_definition":
         return define(context.page if context else None)
-    if question_class != "supported_investigation":
+    if question_class not in INVESTIGATION_CLASSES:
         return failure("unknown_question_class", question_class)
+    reading_text = _reading_summary(reading)
+    add("reading", reading_text)
+    focus = reading.focus if reading.focus in FOCUSES else "revenue"
 
     # 2. resolve scope deterministically
-    scope = resolve_scope(question, context)
+    if previous is not None and previous.result.report is not None:
+        scope = _follow_up_scope(question, context, previous.result.report.scope, reading)
+    else:
+        scope = resolve_scope(
+            question, context, asks_change=reading.asks_change, revenue_basis=reading.revenue_basis
+        )
     if isinstance(scope, ClarificationRequest):
         add("clarification", scope.field)
         return result("clarification", "needs_clarification", question_class, clarification=scope)
     add("scope", _scope_summary(scope))
+    coverage = context.coverage if context else None
+    boundary = boundary_reason(scope, coverage)
+    if boundary:
+        add("boundary", boundary)
+        return result("boundary", boundary, question_class, sentences=(boundary_sentence(boundary, coverage),))
 
     def stopped(reason: str) -> InvestigationResult:
         add("stop", reason)
-        claims = [
-            Claim("", "verified_fact", (record.evidence_id,), "revenue_change")
-            if record.tool_name == "revenue_summary"
-            else Claim("", "observed_contribution", (record.evidence_id,), "primary_contributor")
-            for record in registry.records
-        ]
+        claims = list(_evidence_claims(registry))
         claims.append(
             Claim(
                 f"{STOP_TEXT[reason]} Branches that were not checked remain unknown.",
@@ -287,16 +380,73 @@ def investigate(
         outcome = validate_report(report, registry)
         if not outcome.passed:
             return failure("validation_failure", question_class, outcome.issues)
-        return _report_result(report, reason)
+        return _report_result(report, reason, "the run stopped before the model finished", with_limit=True)
 
-    def _report_result(report: InvestigationReport, reason: str) -> InvestigationResult:
+    def answer_problems(answer: str) -> list[ValidationIssue]:
+        if question_class == PARTIAL:
+            return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus)
+        return answer_issues(answer, scope, registry, focus=focus)
+
+    opening = (
+        f"I can show {reading.answerable_part.strip().rstrip('.;:,')}, "
+        f"but not {reading.unanswerable_part.strip().rstrip('.;:,')}."
+        if question_class == PARTIAL
+        else ""
+    )
+
+    def _report_result(
+        report: InvestigationReport, reason: str, why_code: str = "", with_limit: bool = False
+    ) -> InvestigationResult:
         sentences = tuple(render_claim(claim, registry) for claim in report.claims)
-        return result("report", reason, question_class, report=report, sentences=sentences)
+        if report.answer:
+            answer = render_answer(
+                "\n".join([opening, report.answer, closing_sentence(report.claims)]) if opening else report.answer,
+                registry,
+            )
+        else:
+            written = compose_answer(
+                report.claims, registry, focus, partial=with_limit or question_class == PARTIAL, opening=opening
+            )
+            add("answer_by_code", why_code or "the model wrote no answer")
+            try:
+                answer = render_answer(written, registry) if written else ""
+            except FactError:
+                answer = ""
+            if not answer:
+                answer = " ".join(cite(sentence, claim.evidence_ids) for claim, sentence in zip(report.claims, sentences))
+        missing = (reading.missing_kind, reading.missing_item) if question_class == PARTIAL else (None, None)
+        return result(
+            "report", reason, question_class, report=report, sentences=sentences, answer=answer, reading=reading,
+            missing_kind=missing[0], missing_item=missing[1],
+        )
 
     # 3. bounded tool loop
     calls: set[tuple] = set()
     tool_calls = repeats = no_new = repairs = 0
-    last_error: str | None = None
+    last_error = None
+    evidence_returned = False
+
+    def complete_evidence() -> list[str]:
+        """Run the calls the focus needs that the model skipped, within the tool budget; return the IDs code added."""
+        nonlocal tool_calls
+        added: list[str] = []
+        while tool_calls < budgets.max_tool_calls:
+            needed = _needed_calls(focus, scope, registry)
+            if not needed:
+                break
+            tool, arguments = needed[0]
+            label = f"{tool} {arguments}"
+            tool_calls += 1
+            calls.add((tool, tuple(sorted(arguments.items()))))
+            try:
+                record = tools.call(tool, scope, **arguments)
+            except (ToolInputError, UnsupportedToolError, TypeError) as error:
+                add("tool_error", f"{label} (added by code): {error}", new=False)
+                break
+            seen.add(record.evidence_id)
+            added.append(record.evidence_id)
+            add("tool_call", f"{label} (added by code: the question needs it)", record.evidence_id, True)
+        return added
     for _ in range(budgets.max_iterations):
         if clock() - start > budgets.max_seconds:
             return stopped("timeout")
@@ -304,9 +454,11 @@ def investigate(
             "investigate",
             question,
             _scope_summary(scope),
-            tuple(_describe(record) for record in registry.records),
+            tuple(describe_evidence(record) for record in registry.records),
             budgets.max_tool_calls - tool_calls,
             last_error,
+            previous=previous.summary() if previous else "",
+            reading=reading_text,
         )
         last_error = None
         try:
@@ -315,48 +467,92 @@ def investigate(
             add("provider_error", str(error))
             return failure("provider_error", question_class)
 
-        if isinstance(decision, ToolDecision):
-            signature = (decision.tool, tuple(sorted(decision.arguments.items())))
-            label = f"{decision.tool} {dict(decision.arguments)}"
-            if signature in calls:
-                repeats += 1
+        if getattr(decision, "thought", ""):
+            add("thought", decision.thought)
+        if isinstance(decision, (ToolDecision, ToolBatch)):
+            batch = decision.calls if isinstance(decision, ToolBatch) else (decision,)
+            if not batch:
                 no_new += 1
-                add("repeated_call", label, new=False)
-                if repeats > budgets.max_repeated_calls or no_new >= budgets.max_no_new_evidence:
-                    return stopped("diminishing_information")
-                last_error = f"{label} was already called; do not repeat calls."
-                continue
-            if tool_calls >= budgets.max_tool_calls:
-                return stopped("tool_budget_reached")
-            tool_calls += 1
-            calls.add(signature)
-            try:
-                record = tools.call(decision.tool, scope, **decision.arguments)
-            except (ToolInputError, UnsupportedToolError, TypeError) as error:
-                no_new += 1
-                add("tool_error", f"{label}: {error}", new=False)
                 if no_new >= budgets.max_no_new_evidence:
                     return stopped("diminishing_information")
-                last_error = f"{label} failed: {error}"
+                last_error = "A call_tools step needs at least one call; list the calls or finish."
                 continue
-            is_new = record.evidence_id not in seen
-            seen.add(record.evidence_id)
-            no_new = 0 if is_new else no_new + 1
-            add("tool_call", label, record.evidence_id, is_new)
-            if no_new >= budgets.max_no_new_evidence:
-                return stopped("diminishing_information")
+            in_step: set[tuple] = set()
+            notes: list[str] = []
+            for call in batch:
+                signature = (call.tool, tuple(sorted(call.arguments.items())))
+                if signature in in_step:
+                    continue  # the same call listed twice in one step runs once
+                in_step.add(signature)
+                label = f"{call.tool} {dict(call.arguments)}"
+                if signature in calls:
+                    repeats += 1
+                    no_new += 1
+                    add("repeated_call", label, new=False)
+                    if repeats > budgets.max_repeated_calls or no_new >= budgets.max_no_new_evidence:
+                        return stopped("diminishing_information")
+                    notes.append(f"{label} was already called; do not repeat calls.")
+                    continue
+                if tool_calls >= budgets.max_tool_calls:
+                    return stopped("tool_budget_reached")
+                tool_calls += 1
+                calls.add(signature)
+                try:
+                    record = tools.call(call.tool, scope, **call.arguments)
+                except (ToolInputError, UnsupportedToolError, TypeError) as error:
+                    no_new += 1
+                    add("tool_error", f"{label}: {error}", new=False)
+                    if no_new >= budgets.max_no_new_evidence:
+                        return stopped("diminishing_information")
+                    notes.append(f"{label} failed: {error}")
+                    continue
+                is_new = record.evidence_id not in seen
+                seen.add(record.evidence_id)
+                no_new = 0 if is_new else no_new + 1
+                add("tool_call", label, record.evidence_id, is_new)
+                if no_new >= budgets.max_no_new_evidence:
+                    return stopped("diminishing_information")
+            last_error = " ".join(notes) or None
             continue
 
         if isinstance(decision, FinishDecision):
-            issues = _finish_issues(decision)
-            report = InvestigationReport(scope, decision.claims, decision.stop_reason)  # type: ignore[arg-type]
-            if not issues:
-                issues = list(validate_report(report, registry).issues)
+            added = complete_evidence()
+            if added and not evidence_returned:
+                evidence_returned = True
+                last_error = (
+                    f"The question also needs {', '.join(added)}, which code added to the evidence; finish again with an "
+                    "answer that uses all the evidence."
+                )
+                continue
+            answer, closing = _closing_limit(decision.answer)
+            if closing is not None:
+                add("limit_moved", f"code moved the closing sentence without evidence to the unknown claim: {closing}")
+                has_unknown = any(claim.level == "unknown" and claim.text.strip() for claim in decision.claims)
+                decision = replace(
+                    decision, answer=answer,
+                    claims=decision.claims if has_unknown else (*decision.claims, Claim(closing, "unknown")),
+                )
+            facts = _evidence_claims(registry)
+            add("facts_recorded", f"code recorded {len(facts)} facts from the evidence")
+            decision = replace(decision, claims=(*facts, *(claim for claim in decision.claims if claim.fact is None)))
+            report = InvestigationReport(scope, decision.claims, decision.stop_reason, decision.answer)  # type: ignore[arg-type]
+            claim_issues = _finish_issues(decision, question_class)
+            if not claim_issues:
+                claim_issues = list(validate_report(report, registry).issues)
+            issues = claim_issues + (answer_problems(decision.answer) if decision.answer and not claim_issues else [])
             if not issues:
                 add("finish", decision.stop_reason)
                 return _report_result(report, decision.stop_reason)
-            add("validation_rejected", "; ".join(sorted({issue.code for issue in issues})))
+            rejected = f" | answer: {decision.answer}" if decision.answer else ""
+            add("validation_rejected", "; ".join(sorted({issue.code for issue in issues})) + rejected)
             if repairs >= budgets.max_repairs:
+                if not claim_issues:
+                    add("finish", decision.stop_reason)
+                    return _report_result(
+                        replace(report, answer=""),
+                        decision.stop_reason,
+                        "the model's answer failed its checks: " + "; ".join(sorted({i.code for i in issues})),
+                    )
                 return failure("validation_failure", question_class, issues)
             repairs += 1
             last_error = "; ".join(f"{issue.code}: {issue.message}" for issue in issues)[:700]
@@ -367,12 +563,166 @@ def investigate(
     return stopped("diminishing_information")
 
 
-def _finish_issues(decision: FinishDecision) -> list[ValidationIssue]:
+def _follow_up_scope(
+    question: str, context: DashboardContext | None, earlier: ResolvedScope, reading: ClassifyDecision
+) -> ResolvedScope | ClarificationRequest:
+    """Resolve a follow-up against the earlier scope, so only a period or basis it names itself changes.
+
+    A follow-up that leaves something unresolved (both bases, a new month with no comparison that fits) gets its own
+    clarifying question instead of the earlier scope. The earlier comparison carries over only when the follow-up asks
+    about a change and the current period stays the same.
+    """
+    as_page = DashboardContext(
+        page=context.page if context else "Investigation",
+        current_period=earlier.current_period,
+        comparison_period=earlier.comparison_period,
+        comparison_mode="Previous period" if earlier.comparison_period else "None",
+        filters=earlier.filters,
+        revenue_basis=earlier.revenue_basis,
+    )
+    resolved = resolve_scope(
+        question, as_page, asks_change=reading.asks_change, revenue_basis=reading.revenue_basis
+    )
+    if isinstance(resolved, ClarificationRequest):
+        return resolved
+
+    def source(value: str) -> str:
+        return value if value in ("question", "default") else "previous"
+
+    comparison, comparison_source = resolved.comparison_period, resolved.comparison_period_source
+    if (
+        comparison is None
+        and reading.asks_change
+        and resolved.current_period == earlier.current_period
+        and earlier.comparison_period
+    ):
+        comparison, comparison_source = earlier.comparison_period, "previous"
+    return replace(
+        resolved,
+        comparison_period=comparison,
+        requires_comparison=comparison is not None,
+        revenue_basis_source=source(resolved.revenue_basis_source),
+        current_period_source=source(resolved.current_period_source),
+        comparison_period_source=source(comparison_source) if comparison_source else None,
+    )
+
+
+def _refusal_problem(decision: ClassifyDecision) -> str | None:
+    """Why a named missing item cannot stand: the wrong kind of missing thing, or no named item."""
+    kind = REFUSAL_KINDS.get(decision.question_class, decision.missing_kind)
+    item = (decision.missing_item or "").strip()
+    if kind not in ("data", "method") or decision.missing_kind != kind or not item:
+        expected = kind if kind in ("data", "method") else "data or method"
+        return f"For {decision.question_class}, set missing_kind to {expected} and name what is missing in missing_item."
+    return None
+
+
+def _reading_problem(decision: ClassifyDecision) -> str | None:
+    """Why a reading of the question cannot stand; refusals and partial answers must name what is missing."""
+    if decision.question_class in REFUSAL_KINDS or decision.question_class == PARTIAL:
+        problem = _refusal_problem(decision)
+        if problem is None and decision.question_class == PARTIAL and not (
+            decision.answerable_part.strip() and decision.unanswerable_part.strip()
+        ):
+            return "For partially_answerable, name what you can answer in answerable_part and what you cannot in unanswerable_part."
+        if (
+            problem is None
+            and decision.question_class == PARTIAL
+            and any(ch.isdigit() for ch in without_dates(f"{decision.answerable_part} {decision.unanswerable_part}"))
+        ):
+            return (
+                "Write answerable_part and unanswerable_part with no figures (a month such as June 2014 may keep its "
+                "year); they become part of the answer."
+            )
+        return problem
+    return None
+
+
+def _reading_summary(reading: ClassifyDecision) -> str:
+    """The reading the investigation works from, stated for the model and the trace."""
+    focus = reading.focus if reading.focus in FOCUSES else "revenue"
+    parts = [f"question class {reading.question_class}", f"focus {focus}"]
+    if reading.answerable_part:
+        parts.append(f"answer: {reading.answerable_part}")
+    if reading.question_class == PARTIAL:
+        parts.append(f"cannot answer: {reading.unanswerable_part} (missing {reading.missing_kind}: {reading.missing_item})")
+    return "; ".join(parts)
+
+
+def _closing_limit(answer: str) -> tuple[str, str | None]:
+    """The answer without a closing sentence that cites no evidence and states no figure, and that sentence.
+
+    Such a sentence says what the data cannot show, which belongs in the unknown claim rather than the answer, so code
+    moves it there instead of sending the answer back. Any other sentence without evidence is still sent back."""
+    sentences = answer_sentences(answer)
+    if len(sentences) < 2:
+        return answer, None
+    last = sentences[-1]
+    if REFERENCE.search(last) or any(ch.isdigit() for ch in without_dates(last)):
+        return answer, None
+    return "\n".join(sentences[:-1]), last
+
+
+def _evidence_claims(registry) -> tuple[Claim, ...]:
+    """The facts the called evidence supports, recorded by code rather than the model: the revenue change, the primary
+    contributor of every decomposition, segment or branch record, and each contributor that offsets part of the change."""
+    claims: list[Claim] = []
+    for record in registry.records:
+        if record.tool_name == "revenue_summary":
+            claims.append(Claim("", "verified_fact", (record.evidence_id,), "revenue_change"))
+        elif record.tool_name in RECORDED_TOOLS and record.as_dict().get("available") is not False:
+            claims.append(Claim("", "observed_contribution", (record.evidence_id,), "primary_contributor"))
+            if against := offsetting_contributor(record):
+                claims.append(Claim("", "observed_contribution", (record.evidence_id,), "contribution", against))
+    return tuple(claims)
+
+
+def _dominant_branch(registry) -> str | None:
+    """The branch of the decomposition term that moved most in either direction, when the decomposition is available."""
+    for record in registry.records:
+        payload = record.as_dict()
+        if record.tool_name == "revenue_decomposition" and payload.get("available") is not False and payload["drivers"]:
+            dominant = max(payload["drivers"], key=lambda row: abs(float(row["contribution"])))
+            return BRANCH_FOR_TERM.get(str(dominant["driver"]))
+    return None
+
+
+def _needed_calls(focus: str, scope: ResolvedScope, registry) -> list[tuple[str, dict[str, object]]]:
+    """The calls the reading's focus needs that the evidence does not have yet, in the order they run.
+
+    A question about a change needs the decomposition. A revenue question also needs the summary, the four segment
+    breakdowns and the branch of the term that moved most; an order-rate or refunds question needs its own branch.
+    A question about one period needs nothing extra.
+    """
+    if scope.comparison_period is None:
+        return []
+    called = {(record.tool_name, record.as_dict().get("dimension")) for record in registry.records}
+    if focus == "revenue":
+        wanted = [("revenue_summary", None), ("revenue_decomposition", None),
+                  *(("segment_contributions", dimension) for dimension in REVENUE_DIMENSIONS),
+                  (_dominant_branch(registry), None)]
+    else:
+        wanted = [("revenue_decomposition", None), (FOCUS_BRANCH.get(focus), None)]
+    return [
+        (tool, {"dimension": dimension} if dimension else {})
+        for tool, dimension in wanted
+        if tool and (tool, dimension) not in called
+    ]
+
+
+def _finish_issues(decision: FinishDecision, question_class: str) -> list[ValidationIssue]:
     issues = [
-        ValidationIssue("claim_level_not_allowed", f"Level {claim.level!r} is not available.")
+        ValidationIssue(
+            "claim_level_not_allowed",
+            f"Level {claim.level!r} is not available; say what the data cannot show in an unknown claim.",
+        )
         for claim in decision.claims
         if claim.level not in ALLOWED_LEVELS
     ]
+    if question_class == PARTIAL and not any(claim.level == "unknown" for claim in decision.claims):
+        issues.append(
+            ValidationIssue("partial_without_unknown", "Add an unknown claim naming the part you cannot answer.")
+        )
     if decision.stop_reason not in FINISH_STOPS:
         issues.append(
             ValidationIssue(

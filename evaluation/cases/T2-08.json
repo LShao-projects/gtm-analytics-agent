@@ -1,0 +1,90 @@
+{
+  "case_id": "T2-08",
+  "split": "final_test",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-30",
+  "question": "And what about net revenue over the same months?",
+  "contract": {
+    "type": "follow_up",
+    "changed_fields": [
+      "revenue_basis"
+    ],
+    "first_turn": "T2-01",
+    "tool": "decomposition"
+  },
+  "as_of_month": null,
+  "page": {
+    "current": [
+      "2012-08",
+      "2012-08"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-07",
+      "2012-07"
+    ],
+    "basis": "Net",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        4249,
+        6097
+      ],
+      "orders": [
+        169,
+        228
+      ],
+      "gross_revenue": [
+        8448.31,
+        11397.72
+      ],
+      "refund_amount": [
+        649.87,
+        899.82
+      ],
+      "net_revenue": [
+        7798.44,
+        10497.9
+      ],
+      "revenue": [
+        7798.44,
+        10497.9
+      ],
+      "conversion_rate": [
+        0.039774,
+        0.037395
+      ],
+      "aov": [
+        49.99,
+        49.99
+      ]
+    },
+    "revenue_change": 2699.46,
+    "relative_change": 0.346154,
+    "gross_change": 2949.41,
+    "decomposition": {
+      "Sessions": 3564.52,
+      "Order rate": -615.11,
+      "Gross AOV": 0.0,
+      "Recorded-refund impact": -249.95
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_tool": "decomposition"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 27,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-30",
+  "approved_by": "user reviewed T2-01..T2-08 on 2026-11-30"
+}

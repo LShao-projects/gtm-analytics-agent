@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import sqlite3
+from calendar import monthrange
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Sequence
 
@@ -108,6 +110,50 @@ def validate_database(path: str | Path = DEFAULT_DATABASE) -> DatabaseMetadata:
         item_max=item_max,
         refund_max=refund_max,
     )
+
+
+def core_end(metadata: DatabaseMetadata) -> datetime | None:
+    """The earliest of the session, pageview, order and item maxima."""
+    maxima = [
+        datetime.fromisoformat(value)
+        for value in (metadata.session_max, metadata.pageview_max, metadata.order_max, metadata.item_max)
+        if value is not None
+    ]
+    return min(maxima) if maxima else None
+
+
+def reporting_months(metadata: DatabaseMetadata) -> tuple[str, ...]:
+    """Complete calendar months from the first session to the core end; the date control offers these."""
+    final_timestamp = core_end(metadata)
+    if not metadata.session_min or not metadata.session_max or final_timestamp is None:
+        return ()
+    first_timestamp = datetime.fromisoformat(metadata.session_min)
+    current = datetime(first_timestamp.year, first_timestamp.month, 1)
+    final = datetime(final_timestamp.year, final_timestamp.month, 1)
+    values = []
+    while current <= final:
+        values.append(current.strftime("%Y-%m"))
+        index = current.year * 12 + current.month
+        current = datetime(index // 12, index % 12 + 1, 1)
+    if values and first_timestamp.day > 1:
+        values = values[1:]
+    if values and final_timestamp.day < monthrange(final_timestamp.year, final_timestamp.month)[1]:
+        values = values[:-1]
+    return tuple(values)
+
+
+def partial_month_note(metadata: DatabaseMetadata) -> str | None:
+    """The incomplete first and last source months that reporting excludes, or None."""
+    final = core_end(metadata)
+    if not metadata.session_min or not metadata.session_max or final is None:
+        return None
+    first = datetime.fromisoformat(metadata.session_min)
+    excluded: list[str] = []
+    if first.day > 1:
+        excluded.append(f"{first.strftime('%b %Y')} (source starts {first.strftime('%b %d')})")
+    if final.day < monthrange(final.year, final.month)[1]:
+        excluded.append(f"{final.strftime('%b %Y')} (core facts end {final.strftime('%b %d')})")
+    return "; ".join(excluded) or None
 
 
 def query_df(

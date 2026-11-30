@@ -1,0 +1,102 @@
+{
+  "case_id": "T-05",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-29",
+  "question": "Did bad weather cause the drop in revenue in January 2013?",
+  "contract": {
+    "type": "mixed_question",
+    "unknown_must_name": [
+      "weather"
+    ]
+  },
+  "as_of_month": "2013-01",
+  "page": {
+    "current": [
+      "2013-01",
+      "2013-01"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-12",
+      "2012-12"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        10072,
+        6401
+      ],
+      "orders": [
+        506,
+        390
+      ],
+      "gross_revenue": [
+        25294.94,
+        19966.1
+      ],
+      "refund_amount": [
+        1899.62,
+        1059.79
+      ],
+      "net_revenue": [
+        23395.32,
+        18906.31
+      ],
+      "revenue": [
+        25294.94,
+        19966.1
+      ],
+      "conversion_rate": [
+        0.050238,
+        0.060928
+      ],
+      "aov": [
+        49.99,
+        51.2
+      ]
+    },
+    "revenue_change": -5328.84,
+    "relative_change": -0.210668,
+    "gross_change": -5328.84,
+    "decomposition": {
+      "Sessions": -10327.14,
+      "Order rate": 4450.52,
+      "Gross AOV": 547.78
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": -5408.84
+      },
+      "Campaign": {
+        "nonbrand": -5368.86
+      },
+      "Device": {
+        "desktop": -5688.78
+      },
+      "Session type": {
+        "New": -6498.63,
+        "Repeat": 1169.79
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 31,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-29",
+  "approved_by": "User, 2026-11-29: approved the final test cases T-01 to T-08 after reviewing their cards in evaluation/gold-set.md (\"Approve both\")."
+}

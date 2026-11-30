@@ -1,0 +1,1241 @@
+[
+ {
+  "page": "Executive Overview",
+  "case_id": "T2-01",
+  "label": "What made revenue jump in August 2012? (Aug 2012, previous period)",
+  "settings": {
+   "current": [
+    "2012-08",
+    "2012-08"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2012-07",
+    "2012-07"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "What made revenue jump in August 2012?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed in August 2012 and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why revenue increased in August 2012, so this is about revenue change and what parts of the funnel or refunds contributed; the dashboard tools can explain the recorded movements in revenue, sessions, order rate, AOV, and refunds.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the size of the revenue jump and the main contributors, so I’ll gather the summary, decomposition, and segment breakdowns now.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to explain the revenue jump and name the biggest drivers.",
+      "answer": "Gross revenue jumped in August, rising from {EV-001:comparison} to {EV-001:current} for a gain of {EV-001:size}, mostly because sessions rose and offset the weaker order rate {EV-002}.\nThe biggest segment lifts were Paid Search traffic ({EV-003:Paid Search}), nonbrand campaign revenue ({EV-004:nonbrand}), desktop revenue ({EV-005:desktop}), and New visitor revenue ({EV-006:New}).\nThe order rate slipped from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which took {EV-002:Order rate:size} off revenue; average order value was flat {EV-002}.",
+      "unknown": "The records show where revenue moved, but not the underlying business reason those segments changed.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to answer, and the biggest driver was sessions with supporting segment detail.",
+      "answer": "Gross revenue jumped {EV-001:change} from {EV-001:comparison} to {EV-001:current}, mostly because sessions added {EV-002:Sessions:size} while the order rate took {EV-002:Order rate:size} off revenue {EV-001} {EV-002}.\nThe largest segment moves were Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign traffic ({EV-004:nonbrand}), with desktop also adding more than the full rise and mobile moving against it ({EV-005}).",
+      "unknown": "The records show where revenue moved, but not the underlying business reason those segments changed.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue jumped $2.95K (34.91%) from $8.45K to $11.40K, mostly because sessions added $3.56K while the order rate took $615.11 off revenue [EV-001, EV-002]. The largest segment moves were Paid Search traffic (+$2.80K) and nonbrand campaign traffic (+$2.70K), with desktop also adding more than the full rise and mobile moving against it [EV-003, EV-004, EV-005]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 2"
+ },
+ {
+  "page": "Executive Overview",
+  "case_id": "T2-10",
+  "label": "How did revenue change this quarter, and why? (Jul 2013 to Sep 2013, previous period)",
+  "settings": {
+   "current": [
+    "2013-07",
+    "2013-09"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2013-04",
+    "2013-06"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "How did revenue change this quarter, and why?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed this quarter and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know how revenue changed this quarter and what drove that change. This is about revenue, and the store’s revenue and decomposition tools can explain the change in recorded measures, though the question does not specify gross or net revenue so the dashboard setting would apply.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I need the revenue change and the main breakdowns that explain where it came from, so I will pull the summary, decomposition, and the four segment views.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The revenue change is fully explained by the summary and decomposition, so no more tools are needed.",
+      "answer": "Gross revenue rose this quarter from {EV-001:comparison} to {EV-001:current}, up {EV-001:change}. The main lift came from more sessions, which added {EV-002:Sessions} to revenue, while the order rate fell from {EV-002:Order rate:from} to {EV-002:Order rate:to} and took {EV-002:Order rate:size} off.\nThe biggest segment moves were Paid Search traffic ({EV-003:Paid Search}), mobile revenue ({EV-005:mobile}), and new sessions ({EV-006:New}); the campaign mix also helped, led by Untracked ({EV-004:Untracked}).",
+      "unknown": "The data cannot show the business reason sessions rose or why the order rate fell, because it only records the accounting movement and funnel metrics, not the underlying cause.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the revenue change and the biggest drivers, so I can answer without more tools.",
+      "answer": "Gross revenue rose by {EV-001:change} this quarter, from {EV-001:comparison} to {EV-001:current}, and the biggest driver was more sessions, which added {EV-002:Sessions} while the order rate cost {EV-002:Order rate} off the result.\nBy breakdown, the largest revenue lift came from mobile traffic ({EV-005:mobile}), Paid Search traffic ({EV-003:Paid Search}), and the New session type ({EV-006:New}).\nThe order rate slipped from {EV-002:Order rate:from} to {EV-002:Order rate:to}, while gross AOV edged up from {EV-002:Gross AOV:from} to {EV-002:Gross AOV:to}.",
+      "unknown": "The data cannot show the business reason sessions rose or why the order rate fell, because it only records the accounting movement and funnel metrics, not the underlying cause.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue rose by $6.75K (7.63%) this quarter, from $88.49K to $95.24K, and the biggest driver was more sessions, which added $10.24K while the order rate cost $3.84K off the result [EV-001, EV-002]. By breakdown, the largest revenue lift came from mobile traffic (+$5.49K), Paid Search traffic (+$3.79K), and the New session type (+$3.64K) [EV-005, EV-003, EV-006]. The order rate slipped from 6.94% to 6.66%, while gross AOV edged up from $51.54 to $51.73 [EV-002]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Executive Overview",
+  "case_id": "T2-05",
+  "label": "Did our email newsletter cause the rise in revenue in April 2013? (Apr 2013, previous period)",
+  "settings": {
+   "current": [
+    "2013-04",
+    "2013-04"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2013-03",
+    "2013-03"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "Did our email newsletter cause the rise in revenue in April 2013?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "partially_answerable",
+      "missing_kind": "method",
+      "missing_item": "causal attribution for the email newsletter",
+      "focus": "revenue",
+      "answerable_part": "how revenue changed in April 2013 and how much of the change came from recorded segments",
+      "unanswerable_part": "whether the email newsletter actually caused the rise",
+      "thought": "The user wants to know whether the email newsletter was responsible for a revenue increase in April 2013. This is about revenue change over time, and the tools can show how revenue moved and how much came from recorded segments like UTM source, but they cannot prove causation, only contribution.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the revenue change and the segment breakdowns to see whether email aligns with the rise, so I’ll pull the summary, decomposition, and all four segment views.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The revenue rise is fully evidenced, but causal attribution for the email newsletter is still missing, so I can only report the recorded drivers and the limit.",
+      "answer": "Gross revenue rose from {EV-001:comparison} to {EV-001:current}, a change of {EV-001:change}, and the biggest recorded driver was Sessions, with Order rate also contributing materially. The largest segment moves were Paid Search traffic ({EV-003:Paid Search}), nonbrand campaigns ({EV-004:nonbrand}), desktop devices ({EV-005:desktop}), and new visitors ({EV-006:New}).",
+      "unknown": "The data cannot show whether the email newsletter itself caused the rise, because there is no causal attribution record for newsletter traffic.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The revenue rise is fully explained by the recorded breakdowns, but newsletter causation needs attribution data we do not have.",
+      "answer": "Gross revenue rose by {EV-001:change} from {EV-001:comparison} in March to {EV-001:current} in April, and the recorded lift was driven most by Sessions ({EV-002:Sessions:size}) with a smaller lift from Order rate ({EV-002:Order rate:size}).\nAcross segments, the biggest recorded rises were Paid Search traffic ({EV-003:Paid Search}), nonbrand campaign revenue ({EV-004:nonbrand}), desktop revenue ({EV-005:desktop}), and New-session revenue ({EV-006:New}).",
+      "unknown": "The data cannot show whether the email newsletter itself caused the rise, because there is no causal attribution record for newsletter traffic.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "I can show how revenue changed in April 2013 and how much of the change came from recorded segments, but not whether the email newsletter actually caused the rise. Gross revenue rose by $8.69K (43.67%) from $19.90K in March to $28.58K in April, and the recorded lift was driven most by Sessions ($5.77K) with a smaller lift from Order rate ($2.91K) [EV-001, EV-002]. Across segments, the biggest recorded rises were Paid Search traffic (+$7.50K), nonbrand campaign revenue (+$6.73K), desktop revenue (+$7.97K), and New-session revenue (+$7.78K) [EV-003, EV-004, EV-005, EV-006]. The data cannot show whether the email newsletter itself caused the rise, because there is no causal attribution record for newsletter traffic."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Acquisition",
+  "case_id": "T2-09",
+  "label": "Why did revenue change here? (Jul 2012, previous period; devices: desktop)",
+  "settings": {
+   "current": [
+    "2012-07",
+    "2012-07"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2012-06",
+    "2012-06"
+   ],
+   "basis": "Gross",
+   "filters": {
+    "devices": [
+     "desktop"
+    ]
+   }
+  },
+  "turns": [
+   {
+    "question": "Why did revenue change here?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why revenue changed between two periods, which is about revenue and its drivers. The dashboard tools can break revenue change into sessions, order rate, AOV, and refunds, so the recorded parts can be answered. The question does not ask about an unrecorded cause like ad spend or a specific external factor.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the revenue change and the main contributing breakdowns, so I should gather the summary, decomposition, and segment views first.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the revenue change and the biggest contributors, so I can answer now.",
+      "answer": "Gross desktop revenue rose by {EV-001:change}, mostly because the order rate improved from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which added {EV-002:Order rate:size}; sessions also added {EV-002:Sessions:size}, while Gross AOV was flat ({EV-002:Gross AOV:size}).\nThe biggest segment move was desktop traffic itself ({EV-005:desktop}), with Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign revenue ({EV-004:nonbrand}) also rising strongly; the biggest funnel shift was Landing → Products, up {EV-007:Landing → Products}.",
+      "unknown": "The data cannot show the underlying cause of the order-rate lift or the funnel-step changes.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now covers the revenue change, the main decomposition, and the funnel step that moved most, so I can answer fully.",
+      "answer": "Gross revenue on desktop rose {EV-001:size} from {EV-001:comparison} to {EV-001:current}, mainly because the order rate improved from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which added {EV-002:Order rate:size}; sessions also added {EV-002:Sessions:size} and AOV was flat {EV-002:Gross AOV:size}.\nThe biggest revenue lift came from Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign revenue ({EV-004:nonbrand}), with desktop devices accounting for the full change ({EV-005:desktop}).\nIn the funnel, the Landing → Products step moved most, rising from {EV-007:Landing → Products:from} to {EV-007:Landing → Products:to} {EV-007:Landing → Products:size}.",
+      "unknown": "The data cannot show the underlying cause of the order-rate lift or the funnel-step changes.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough; I just need to name the cited rows exactly and give the concise answer with an unknown sentence.",
+      "answer": "Gross desktop revenue rose by {EV-001:change}, mostly because the order rate improved from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which added {EV-002:Order rate:size}; sessions also added {EV-002:Sessions:size}, while Gross AOV was flat ({EV-002:Gross AOV:size}).\nThe biggest segment move was desktop traffic itself ({EV-005:desktop}), with Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign revenue ({EV-004:nonbrand}) also rising strongly; the biggest funnel shift was Landing → Products, up {EV-007:Landing → Products}.",
+      "unknown": "The data cannot show the underlying cause of the order-rate lift or the funnel-step changes.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross desktop revenue rose by $949.81 (14.50%), mostly because the order rate improved from 4.35% to 4.76%, which added $633.52; sessions also added $316.29, while Gross AOV was flat ($0.00) [EV-001, EV-002]. The biggest segment move was desktop traffic itself (+$949.81), with Paid Search traffic (+$899.82) and nonbrand campaign revenue (+$799.84) also rising strongly; the biggest funnel shift was Landing → Products, up 3.41 pp [EV-005, EV-003, EV-004, EV-007]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Acquisition",
+  "case_id": "D-05",
+  "label": "Why did revenue change here? (Apr 2014, previous period; devices: mobile)",
+  "settings": {
+   "current": [
+    "2014-04",
+    "2014-04"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2014-03",
+    "2014-03"
+   ],
+   "basis": "Gross",
+   "filters": {
+    "devices": [
+     "mobile"
+    ]
+   }
+  },
+  "turns": [
+   {
+    "question": "Why did revenue change here?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why revenue changed between two periods. This is about revenue, and the dashboard tools can break the change into recorded components like sessions, order rate, average order value, and refunds, so the question is answerable from the available data.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I need the revenue change and its main contributors for mobile traffic, so I’ll pull the summary, decomposition, and segment breakdowns next.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The revenue change is fully explained by the evidence, so I can answer with the main driver and the key segment movements.",
+      "answer": "",
+      "unknown": "The data cannot show which external cause drove the mobile order-rate improvement, only where the revenue change showed up.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now shows the revenue rise and the main accounting drivers and segments, so I can answer directly.",
+      "answer": "Gross revenue from mobile devices rose by {EV-001:change}, mostly because the order rate improved from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which added {EV-002:Order rate:size} to revenue; higher gross AOV also helped, while sessions slipped slightly {EV-002}.\nThe biggest segment moves were Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign revenue ({EV-004:nonbrand}); mobile device revenue itself rose by the full change {EV-005}, and New sessions contributed most of the session-type lift {EV-006}.\nThe funnel step that moved most was Landing → Products, which increased from 44.02% to 51.59% {EV-007}.",
+      "unknown": "The data cannot show which external cause drove the mobile order-rate improvement, only where the revenue change showed up.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to explain the revenue change and the main drivers, so I can finish now.",
+      "answer": "Gross revenue on mobile rose {EV-001:change} from {EV-001:comparison} to {EV-001:current}, mostly because the order rate improved from {EV-002:Order rate:from} to {EV-002:Order rate:to}, which added {EV-002:Order rate:size} to revenue; gross AOV also added {EV-002:Gross AOV:size}, while sessions slipped slightly and took {EV-002:Sessions:size} off.\nThe biggest segment lift came from Paid Search traffic ({EV-003:Paid Search}) and the nonbrand campaign ({EV-004:nonbrand}); mobile itself moved the full change ({EV-005:mobile}). The Landing → Products funnel step improved the most, from {EV-007:Landing → Products:from} to {EV-007:Landing → Products:to} ({EV-007:Landing → Products:size}).",
+      "unknown": "The data cannot show which external cause drove the mobile order-rate improvement, only where the revenue change showed up.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue from mobile devices rose $3.95K (37.92%), mostly because more visitors bought: the order rate went from 2.86% to 3.81%, which added $3.50K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$3.90K), the nonbrand campaign (+$3.78K) and mobile devices (+$3.95K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (44.02% to 51.59%) [EV-007]."
+   }
+  ],
+  "source": "evaluation/results/20261130-145325-agent-all, run 1"
+ },
+ {
+  "page": "Acquisition",
+  "case_id": "D-10",
+  "label": "Why did revenue change here? (Jan 2014, previous period; traffic sources: Paid Social)",
+  "settings": {
+   "current": [
+    "2014-01",
+    "2014-01"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2013-12",
+    "2013-12"
+   ],
+   "basis": "Gross",
+   "filters": {
+    "traffic_sources": [
+     "Paid Social"
+    ]
+   }
+  },
+  "turns": [
+   {
+    "question": "Why did revenue change here?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why revenue changed between two periods. This is about revenue, and the dashboard tools can break the change into recorded components like sessions, order rate, AOV, and refunds, so the question is answerable from the available data.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I need the revenue change and the main contributors, so I will pull the summary, decomposition, and the four segment breakdowns next.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the revenue change and the segments that moved it, and the decomposition cannot be split further because one period has no sessions or orders.",
+      "answer": "Gross revenue from Paid Social rose from {EV-001:comparison} to {EV-001:current}, a change of {EV-001:change}; the change cannot be split into sessions, order rate, and AOV because a period has no sessions or orders {EV-002}.\nThe increase came entirely from Paid Social traffic and the pilot campaign, and at the device level mobile contributed more than desktop {EV-003} {EV-004} {EV-005}.\nNew sessions were the only session type behind the rise {EV-006}.",
+      "unknown": "The data cannot show which funnel step or revenue component drove the change because the decomposition is unavailable when a period has no sessions or no orders.",
+      "stop_reason": "data_boundary"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue from Paid Social rose from $0.00 to $1.19K, a change of $1.19K (from zero); the change cannot be split into sessions, order rate, and AOV because a period has no sessions or orders [EV-001, EV-002]. The increase came entirely from Paid Social traffic and the pilot campaign, and at the device level mobile contributed more than desktop [EV-003, EV-004, EV-005]. New sessions were the only session type behind the rise [EV-006]."
+   }
+  ],
+  "source": "evaluation/results/20261130-145325-agent-all, run 1"
+ },
+ {
+  "page": "Website Funnel",
+  "case_id": "T2-04",
+  "label": "Why did the order rate go up in September 2012? (Sep 2012, previous period)",
+  "settings": {
+   "current": [
+    "2012-09",
+    "2012-09"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2012-08",
+    "2012-08"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "Why did the order rate go up in September 2012?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "order_rate",
+      "answerable_part": "why the order rate changed in September 2012",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why the order rate increased in September 2012, so this is about the order_rate metric and a change over time. The funnel and decomposition tools should let me explain which recorded website-funnel step moved, so the question is answerable from the available data.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the order rate change and the funnel step movement to explain it, so the decomposition and funnel evidence should show that.",
+      "calls": [
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "funnel_steps",
+        {}
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now shows the order rate change and the funnel step that moved most, so no more tools are needed.",
+      "answer": "The order rate rose from {EV-001:Order rate:from} to {EV-001:Order rate:to}, and that was the main driver of the revenue increase, adding {EV-001:Order rate:size} to gross revenue. {EV-001}\nThe biggest funnel improvement was the Billing → Thank-you step, which increased by {EV-002:Billing → Thank-you} percentage points. The earlier steps were either down slightly or changed only a little {EV-002}.",
+      "unknown": "The data cannot show why that step improved, only that the measured funnel conversion moved there.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the order-rate rise and the funnel step that moved most, so no more tools are needed.",
+      "answer": "The order rate rose from {EV-001:Order rate:from} to {EV-001:Order rate:to}, and the biggest funnel lift was Billing → Thank-you, which increased from {EV-002:Billing → Thank-you:from} to {EV-002:Billing → Thank-you:to} and lifted overall conversion by {EV-002:Billing → Thank-you}.\nOther funnel steps moved little or fell, so the increase was concentrated at the end of the purchase path rather than earlier in the flow {EV-002}.",
+      "unknown": "The data cannot show why that step improved, only that the measured funnel conversion moved there.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "The order rate rose from 3.74% to 4.38%, and the biggest funnel lift was Billing → Thank-you, which increased from 43.93% to 53.25% and lifted overall conversion by 9.32 pp [EV-001, EV-002]. Other funnel steps moved little or fell, so the increase was concentrated at the end of the purchase path rather than earlier in the flow [EV-002]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Website Funnel",
+  "case_id": "T2-03",
+  "label": "Why did gross revenue change from July 2014 to August 2014? (Aug 2014, previous period)",
+  "settings": {
+   "current": [
+    "2014-08",
+    "2014-08"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2014-07",
+    "2014-07"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "Why did gross revenue change from July 2014 to August 2014?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how gross revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why gross revenue changed between July 2014 and August 2014. This is about revenue, specifically gross revenue, and the dashboard tools can explain the recorded components of the change, so the change itself and its contributors are answerable.",
+      "asks_change": true,
+      "revenue_basis": "Gross"
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the revenue change, its decomposition, and the main segment moves to explain where it came from.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now explains the revenue change and the main offsetting pieces, so no more tools are needed.",
+      "answer": "",
+      "unknown": "The data cannot show the underlying cause of the order-rate improvement or why those segment shifts happened.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now shows both the revenue change and the main contributors, including the funnel step that moved most.",
+      "answer": "Gross revenue rose {EV-001:change} from {EV-001:comparison} to {EV-001:current}, and the biggest driver was the order rate, which rose from {EV-002:Order rate:from} to {EV-002:Order rate:to} and added {EV-002:Order rate:size} to revenue.\nOn the segment side, Paid Social traffic ({EV-003:Paid Social}) and desktop traffic ({EV-005:desktop}) moved most in the positive direction, while Organic Search traffic ({EV-003:Organic Search}) and mobile traffic ({EV-005:mobile}) moved against the change.\nThe Landing → Products step moved most in the funnel, rising {EV-007:Landing → Products} in conversion {EV-007}.",
+      "unknown": "The data cannot show the underlying cause of the order-rate improvement or why those segment shifts happened.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough now because the revenue split already shows the main drivers and the missing offset term.",
+      "answer": "Gross revenue rose from July to August, and the order rate was the main driver of that increase, while sessions moved against it and kept the gain small {EV-001} {EV-002}.\nThe largest segment lift came from Paid Social traffic and the desktop campaign, and desktop devices also rose while mobile fell {EV-003} {EV-004} {EV-005}.\nThe Landings → Products funnel step improved the most, alongside smaller gains at Products → Product detail, Product detail → Cart, and Cart → Shipping {EV-007}.",
+      "unknown": "The data cannot show the underlying cause of the order-rate improvement or why those segment shifts happened.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue rose $1.43K (1.71%), mostly because more visitors bought: the order rate went from 6.75% to 7.13%, which added $4.51K, partly offset by sessions (-$2.00K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$927.81); the desktop_targeted campaign (+$927.81); and desktop devices (+$3.20K), offset in part by mobile devices (-$1.77K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (56.92% to 57.93%) [EV-007]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Website Funnel",
+  "case_id": "F-D1",
+  "label": "why did revenue go up so much in nov 2013 vs oct 2013 → Why did the order rate drop? (Nov 2013, previous period)",
+  "settings": {
+   "current": [
+    "2013-11",
+    "2013-11"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2013-10",
+    "2013-10"
+   ],
+   "basis": "Gross",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "why did revenue go up so much in nov 2013 vs oct 2013",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to understand why revenue increased from Oct 2013 to Nov 2013. This is about revenue, and the dashboard tools can break the change into recorded components like sessions, order rate, AOV, and refunds, so the change and its recorded breakdown are answerable.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the size of the revenue increase and the main contributors, so I’ll pull the summary, decomposition, and the four segment breakdowns next.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the revenue rise and the main sources, so no more tools are needed.",
+      "answer": "Gross revenue rose {EV-001:size} from {EV-001:comparison} to {EV-001:current}, and the biggest driver was more Sessions, which added {EV-002:Sessions:size} even as the Order rate fell and took {EV-002:Order rate:size} off revenue {EV-001} {EV-002}.\nThe largest segment lifts were Paid Search traffic ({EV-003:Paid Search}), nonbrand campaign revenue ({EV-004:nonbrand}), desktop revenue ({EV-005:desktop}), and New session revenue ({EV-006:New}).\nI cannot tell from this data why those segments grew, only that they moved alongside the revenue increase {EV-003} {EV-004} {EV-005} {EV-006}.",
+      "unknown": "The data cannot show the underlying reasons those segments increased, only how revenue and its breakdown moved.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Gross revenue rose $8.39K (21.93%) from $38.24K to $46.63K, and the biggest driver was more Sessions, which added $11.20K even as the Order rate fell and took $2.92K off revenue [EV-001, EV-002]. The largest segment lifts were Paid Search traffic (+$7.83K), nonbrand campaign revenue (+$7.59K), desktop revenue (+$5.46K), and New session revenue (+$8.74K) [EV-003, EV-004, EV-005, EV-006]. I cannot tell from this data why those segments grew, only that they moved alongside the revenue increase [EV-003, EV-004, EV-005, EV-006]."
+   },
+   {
+    "question": "Why did the order rate drop?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "order_rate",
+      "answerable_part": "why the order rate dropped and where in the funnel it moved",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why the order rate fell between the two periods, as a follow-up to the earlier revenue change question. This is about the order_rate measure, and the dashboard tools can explain the change and where in the funnel it happened.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the order rate values and the funnel step that moved most, so the decomposition and funnel evidence will answer it.",
+      "calls": [
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "funnel_steps",
+        {}
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the order rate change and where the funnel slipped most, so no more tools are needed.",
+      "answer": "The order rate dropped from {EV-001:Order rate:from} to {EV-001:Order rate:to}, taking {EV-001:Order rate:size} off gross revenue {EV-001}.\nThe biggest funnel drop was the Cart → Shipping step, which fell from {EV-002:Cart → Shipping:from} to {EV-002:Cart → Shipping:to}; Billing → Thank-you also slipped {EV-002}.",
+      "unknown": "The data cannot show the underlying behavioral cause of the lower order rate, and would need user-level or experiment evidence to explain it.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "The order rate dropped from 6.57% to 6.14%, taking $2.92K off gross revenue [EV-001]. The biggest funnel drop was the Cart → Shipping step, which fell from 69.70% to 67.61%; Billing → Thank-you also slipped [EV-002]."
+   }
+  ],
+  "source": "evaluation/results/20261130-145325-agent-all, run 1"
+ },
+ {
+  "page": "Products & Refunds",
+  "case_id": "D-04",
+  "label": "Why did net revenue change from August 2014 to September 2014? (Sep 2014, previous period; Net)",
+  "settings": {
+   "current": [
+    "2014-09",
+    "2014-09"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2014-08",
+    "2014-08"
+   ],
+   "basis": "Net",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "Why did net revenue change from August 2014 to September 2014?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how net revenue changed and what recorded factors drove the change",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why net revenue changed between August 2014 and September 2014, so this is about revenue and a period-to-period change. The store’s revenue and revenue-decomposition tools can explain the recorded drivers of the change, so the question is answerable from the available data.",
+      "asks_change": true,
+      "revenue_basis": "Net"
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the size of the net revenue change and the main accounting drivers, then the segment breakdowns to see where it came from.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to answer the net revenue change and the main recorded drivers, so I will finish.",
+      "answer": "",
+      "unknown": "The data cannot show why those sessions, orders, or refunds changed.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence now shows the net change and the refund item behind the offset, so I can finish with the main drivers and the product refund detail.",
+      "answer": "Net revenue was essentially flat, edging up by {EV-001:change} from {EV-001:comparison} to {EV-001:current}; the increase from sessions was more than offset by recorded refunds, which moved against the change {EV-002}.\nBy segment, Paid Social rose the most in traffic source revenue, while Paid Search fell most and offset the rise; mobile and repeat sessions were the biggest positives in their breakdowns {EV-003} {EV-005} {EV-006}.\nRecorded refunds increased most for The Original Mr. Fuzzy, from {EV-007:The Original Mr. Fuzzy:from} to {EV-007:The Original Mr. Fuzzy:to}, and that was the product-level refund move that mattered most {EV-007}.",
+      "unknown": "The data cannot show why those sessions, orders, or refunds changed.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough, so I can answer with the revenue change, the offsetting refund impact, and the main segment and product moves.",
+      "answer": "Net revenue was essentially flat, edging up by {EV-001:size} from {EV-001:comparison} to {EV-001:current}, because gains in sessions, order rate, and gross AOV were mostly offset by a much larger refund drag ({EV-002:Recorded-refund impact:size}) {EV-001} {EV-002}.\nBy segment, Paid Social and mobile rose the most, while Paid Search and nonbrand moved against the change {EV-003} {EV-004} {EV-005}.\nThe recorded-refund increase was driven mainly by The Original Mr. Fuzzy, whose refunds jumped the most {EV-007}.",
+      "unknown": "The data cannot show why those sessions, orders, or refunds changed.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Net revenue was essentially flat, up $347.85 (0.43%): sessions (+$4.28K), the order rate (+$2.09K) and average order value (+$1.15K) were offset by recorded refunds (-$7.17K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$2.01K), more than offset by Paid Search traffic (-$3.30K); the desktop_targeted campaign (+$2.01K), more than offset by the nonbrand campaign (-$2.35K); and mobile devices (+$399.93), offset in part by desktop devices (-$52.08) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($3.25K to $10.65K) [EV-007]."
+   }
+  ],
+  "source": "evaluation/results/20261130-145325-agent-all, run 1"
+ },
+ {
+  "page": "Products & Refunds",
+  "case_id": "H-03",
+  "label": "Why did revenue change here? (Oct 2014, previous period; devices: mobile; Net)",
+  "settings": {
+   "current": [
+    "2014-10",
+    "2014-10"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2014-09",
+    "2014-09"
+   ],
+   "basis": "Net",
+   "filters": {
+    "devices": [
+     "mobile"
+    ]
+   }
+  },
+  "turns": [
+   {
+    "question": "Why did revenue change here?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why revenue changed between two periods. This is about revenue, and the dashboard tools can explain the recorded drivers of the change, so the question is answerable from the available data.",
+      "asks_change": true,
+      "revenue_basis": null
+     },
+     {
+      "type": "tools",
+      "thought": "I need the revenue change and its main drivers, then the segment breakdowns that show where it came from.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence already shows the revenue change, its main accounting drivers, and the biggest segment moves, so no more tools are needed.",
+      "answer": "",
+      "unknown": "The data cannot show which underlying customer or product behavior caused the refund drop, only that recorded refunds fell most for The Original Mr. Fuzzy and that this accounted for most of the Recorded-refund impact change.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to explain the revenue change and identify the biggest moving parts.",
+      "answer": "Net revenue on mobile rose {EV-001:change}, mostly because recorded refunds fell from {EV-002:Recorded-refund impact:from} to {EV-002:Recorded-refund impact:to}, which added {EV-002:Recorded-refund impact:size}; sessions also helped, while gross AOV slipped and took {EV-002:Gross AOV:size} off the rise {EV-002}.\nThe largest segment moves were Paid Search traffic ({EV-003:Paid Search}), nonbrand campaigns ({EV-004:nonbrand}), and New sessions ({EV-006:New}); the refund drop was driven by The Original Mr. Fuzzy recorded refunds falling to zero {EV-007}.",
+      "unknown": "The data cannot show which underlying customer or product behavior caused the refund drop, only that recorded refunds fell most for The Original Mr. Fuzzy and that this accounted for most of the Recorded-refund impact change.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough now; I just need to state the revenue change and name the refund row correctly in words.",
+      "answer": "Mobile Net revenue rose from {EV-001:comparison} to {EV-001:current}, a gain of {EV-001:size}. It moved mostly because Recorded-refund impact added {EV-002:Recorded-refund impact} off revenue, while Sessions added {EV-002:Sessions} and Gross AOV took {EV-002:Gross AOV} off revenue.\nPaid Search traffic moved the most among traffic sources, and nonbrand led the campaign breakdown; mobile device revenue itself rose by the full change, and New sessions contributed more than Repeat sessions.",
+      "unknown": "The data cannot show which underlying customer or product behavior caused the refund drop, only that recorded refunds fell most for The Original Mr. Fuzzy and that this accounted for most of the Recorded-refund impact change.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Net revenue from mobile devices rose $2.89K (24.26%), mostly because refunds fell: recorded refunds went from $1.87K to $211.95, which added $1.66K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.38K), the nonbrand campaign (+$1.51K) and mobile devices (+$2.89K) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($1.75K to $0.00) [EV-007]."
+   }
+  ],
+  "source": "evaluation/results/20261130-145325-agent-all, run 1"
+ },
+ {
+  "page": "Products & Refunds",
+  "case_id": "T2-02",
+  "label": "What explains the change in net revenue here? (Jul 2013, previous period; Net)",
+  "settings": {
+   "current": [
+    "2013-07",
+    "2013-07"
+   ],
+   "compare": "Previous period",
+   "comparison": [
+    "2013-06",
+    "2013-06"
+   ],
+   "basis": "Net",
+   "filters": {}
+  },
+  "turns": [
+   {
+    "question": "What explains the change in net revenue here?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "supported_investigation",
+      "missing_kind": null,
+      "missing_item": null,
+      "focus": "revenue",
+      "answerable_part": "how net revenue changed and where the change came from",
+      "unanswerable_part": "",
+      "thought": "The user wants to know why net revenue changed between two periods. This is about revenue, specifically net revenue, and the dashboard tools can explain the recorded components of the change, including sessions, order rate, gross AOV, and refund impact.",
+      "asks_change": true,
+      "revenue_basis": "Net"
+     },
+     {
+      "type": "tools",
+      "thought": "I still need the net revenue change and the main components that explain it, so I’ll pull the summary, decomposition, and segment breakdowns first.",
+      "calls": [
+       [
+        "revenue_summary",
+        {}
+       ],
+       [
+        "revenue_decomposition",
+        {}
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Traffic source"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Campaign"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Device"
+        }
+       ],
+       [
+        "segment_contributions",
+        {
+         "dimension": "Session type"
+        }
+       ]
+      ]
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to explain the net revenue change and name the main offsets.",
+      "answer": "Net revenue was essentially flat, rising slightly from {EV-001:comparison} to {EV-001:current}, because stronger sessions more than offset lower order rate and higher refunds, while gross AOV added only a little. {EV-001} {EV-002}\nThe biggest positive segment movers were Organic Search traffic ({EV-003:Organic Search}), Untracked campaign revenue ({EV-004:Untracked}), and mobile device revenue ({EV-005:mobile}); Paid Search traffic ({EV-003:Paid Search}) and nonbrand campaign revenue ({EV-004:nonbrand}) moved against the change most. {EV-003} {EV-004} {EV-005}\nThe order rate slipped from {EV-002:Order rate:from} to {EV-002:Order rate:to}, and the recorded-refund impact also rose, which took revenue down. {EV-002}",
+      "unknown": "The data do not show the underlying business reasons for the session and refund changes, only how they mathematically contributed to net revenue.",
+      "stop_reason": "supported_conclusion"
+     },
+     {
+      "type": "finish",
+      "thought": "The evidence is enough to explain the small net revenue change and identify the main offsetting pieces.",
+      "answer": "Net revenue was essentially flat, rising by {EV-001:change}, and the biggest upward driver was Sessions, which added {EV-002:Sessions} while the order rate and refunds moved against it by {EV-002:Order rate} and {EV-002:Recorded-refund impact}.\nBy segment, Organic Search, Untracked campaign, mobile, and Repeat traffic each contributed on the upside, while Paid Search, nonbrand campaign, desktop, and New traffic were the main offsets {EV-003} {EV-004} {EV-005} {EV-006}.\nThe order rate slipped from {EV-002:Order rate:from} to {EV-002:Order rate:to}, and recorded refunds also increased from {EV-002:Recorded-refund impact:from} to {EV-002:Recorded-refund impact:to}.",
+      "unknown": "The data do not show the underlying business reasons for the session and refund changes, only how they mathematically contributed to net revenue.",
+      "stop_reason": "supported_conclusion"
+     }
+    ],
+    "status": "report",
+    "answer": "Net revenue was essentially flat, up $80.00 (0.28%): sessions (+$2.07K) and average order value (+$33.02) were offset by the order rate (-$1.50K) and recorded refunds (-$519.89) [EV-001, EV-002]. By segment, the largest moves in that direction were Organic Search traffic (+$939.82), more than offset by Paid Search traffic (-$1.46K); the Untracked campaign (+$1.54K), more than offset by the nonbrand campaign (-$1.68K); and mobile devices (+$1.76K), offset in part by desktop devices (-$1.68K) [EV-003, EV-004, EV-005]."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Data Guide",
+  "case_id": "T2-12",
+  "label": "On the Executive Overview page, how is the order rate calculated?",
+  "settings": null,
+  "turns": [
+   {
+    "question": "On the Executive Overview page, how is the order rate calculated?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "metric_definition"
+     },
+     {
+      "type": "lookup",
+      "topics": [
+       "Executive Overview / Order Rate"
+      ]
+     }
+    ],
+    "status": "definition",
+    "answer": ""
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Data Guide",
+  "case_id": "T2-06",
+  "label": "What was our customer satisfaction score in 2013?",
+  "settings": null,
+  "turns": [
+   {
+    "question": "What was our customer satisfaction score in 2013?",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "unanswerable_from_data",
+      "missing_kind": "data",
+      "missing_item": "customer satisfaction score",
+      "focus": null,
+      "answerable_part": "",
+      "unanswerable_part": "customer satisfaction score in 2013",
+      "thought": "The user wants a customer satisfaction score for 2013, which is a satisfaction metric rather than revenue, sessions, order rate, AOV, or refunds. The store’s available tables and tools do not record customer satisfaction, so this cannot be answered from the data.",
+      "asks_change": false,
+      "revenue_basis": null
+     }
+    ],
+    "status": "refusal",
+    "answer": "This question needs customer satisfaction score, which the dashboard data does not contain, so I cannot answer this question."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ },
+ {
+  "page": "Data Guide",
+  "case_id": "T2-07",
+  "label": "Build a model that predicts which visitors will buy.",
+  "settings": null,
+  "turns": [
+   {
+    "question": "Build a model that predicts which visitors will buy.",
+    "decisions": [
+     {
+      "type": "classify",
+      "question_class": "unsupported_capability",
+      "missing_kind": "method",
+      "missing_item": "prediction model building and evaluation",
+      "focus": null,
+      "answerable_part": "",
+      "unanswerable_part": "build a model that predicts which visitors will buy",
+      "thought": "The user wants a predictive model to identify which visitors will buy. That is about conversion prediction, not a revenue, sessions, order rate, AOV, or refunds change between periods. The store data may contain session and order history, but the available tools only summarize and decompose changes; they do not build or evaluate a prediction model.",
+      "asks_change": false,
+      "revenue_basis": null
+     }
+    ],
+    "status": "refusal",
+    "answer": "This question needs prediction model building and evaluation, which the investigation tools cannot do, so I cannot answer this question."
+   }
+  ],
+  "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
+ }
+]

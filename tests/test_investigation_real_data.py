@@ -6,9 +6,8 @@ import random
 
 import pytest
 
-from dashboard.data import DEFAULT_DATABASE, query_df, validate_database
+from dashboard.data import DEFAULT_DATABASE, query_df, reporting_months, validate_database
 from dashboard.models import FilterSpec
-from dashboard.ui import _months
 from investigation.context import resolve_scope
 from investigation.evidence import EvidenceRegistry
 from investigation.facts import render_claim
@@ -30,14 +29,15 @@ def _label(month: str) -> str:
 def _scope(basis: str, previous: str, current: str) -> ResolvedScope:
     result = resolve_scope(
         f"Why did {basis.lower()} revenue change from {_label(previous)} "
-        f"to {_label(current)}?"
+        f"to {_label(current)}?",
+        revenue_basis=basis,
     )
     assert isinstance(result, ResolvedScope)
     return result
 
 
 def _reporting_pairs() -> list[tuple[str, str]]:
-    months = _months(validate_database(DEFAULT_DATABASE))
+    months = reporting_months(validate_database(DEFAULT_DATABASE))
     return list(zip(months, months[1:]))
 
 

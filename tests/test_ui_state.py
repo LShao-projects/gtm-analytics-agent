@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from dashboard.data import DatabaseMetadata
+from dashboard.data import DatabaseMetadata, partial_month_note, reporting_months
 from dashboard.models import DatePeriod
 from dashboard.ui import (
     _comparison_rule,
@@ -18,8 +18,6 @@ from dashboard.ui import (
     _metric_formula,
     _metric_help,
     _merge_option_dicts,
-    _months,
-    _excluded_partial_month,
     _reporting_window_months,
     _refund_measure_label,
     _segment_comparison_frame,
@@ -314,12 +312,12 @@ def test_complete_months_exclude_partial_first_and_last_core_months():
         refund_max="2015-04-01 18:11:08",
     )
 
-    months = _months(metadata)
+    months = reporting_months(metadata)
 
     assert months[0] == "2012-04"
     assert months[-1] == "2015-02"
     assert len(months) == 35
-    exclusion = _excluded_partial_month(metadata)
+    exclusion = partial_month_note(metadata)
     assert "Mar 2012" in exclusion
     assert "Mar 2015" in exclusion
 
@@ -336,8 +334,8 @@ def test_complete_month_cutoff_uses_earliest_core_fact_boundary():
         refund_max="2024-07-03 09:00:00",
     )
 
-    assert _months(metadata) == ("2024-01", "2024-02", "2024-03", "2024-04")
-    assert "May 2024" in _excluded_partial_month(metadata)
+    assert reporting_months(metadata) == ("2024-01", "2024-02", "2024-03", "2024-04")
+    assert "May 2024" in partial_month_note(metadata)
 
 
 def test_refund_measure_label_is_explicit_about_date_basis():

@@ -1,0 +1,215 @@
+"""Second, independent computation of the gold-set expected values.
+
+The six raw tables are read once with plain SELECT statements and every value is computed in
+pandas, without `dashboard.metrics` or `investigation.tools`. Both computations follow the
+metric definitions in `docs/data-contract.md`, so agreement shows that the implementations
+match, not that the definitions are right.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+FUNNEL_STEPS = ("Landing", "Products", "Product detail", "Cart", "Shipping", "Billing", "Thank-you")
+STEP_URLS = {
+    "Products": ("/products",),
+    "Product detail": (
+        "/the-original-mr-fuzzy",
+        "/the-forever-love-bear",
+        "/the-birthday-sugar-panda",
+        "/the-hudson-river-mini-bear",
+    ),
+    "Cart": ("/cart",),
+    "Shipping": ("/shipping",),
+    "Billing": ("/billing", "/billing-2"),
+    "Thank-you": ("/thank-you-for-your-order",),
+}
+FILTER_COLUMNS = {
+    "devices": "device_type",
+    "traffic_sources": "traffic_source",
+    "session_types": "session_type",
+}
+DIMENSION_COLUMNS = {
+    "Traffic source": "traffic_source",
+    "Campaign": "campaign",
+    "Device": "device_type",
+    "Session type": "session_type",
+}
+
+Window = tuple[pd.Timestamp, pd.Timestamp]
+
+
+def windows(start_month: str, end_month: str, compare: str) -> tuple[Window, Window | None]:
+    """Current and comparison half-open windows made of whole calendar months."""
+    start = pd.Timestamp(datetime.strptime(start_month, "%Y-%m"))
+    end = pd.Timestamp(datetime.strptime(end_month, "%Y-%m")) + pd.DateOffset(months=1)
+    if compare == "None":
+        return (start, end), None
+    if compare == "Previous year":
+        year = pd.DateOffset(months=12)
+        return (start, end), (start - year, end - year)
+    if compare == "Previous period":
+        length = (end.year - start.year) * 12 + end.month - start.month
+        return (start, end), (start - pd.DateOffset(months=length), start)
+    raise ValueError(f"Unsupported comparison: {compare}")
+
+
+def _missing(values: pd.Series) -> pd.Series:
+    return values.isna() | values.eq("NULL")
+
+
+def decomposition(prior: dict, current: dict, basis: str) -> dict[str, float] | None:
+    """Closed-form Shapley split of the gross change over sessions, order rate and AOV.
+
+    Returns None when a factor is undefined in either period (no sessions or no orders).
+    Net basis adds the signed refund impact.
+    """
+    factors = ("sessions", "conversion_rate", "aov")
+    if any(values[key] is None for values in (prior, current) for key in factors):
+        return None
+    a0, b0, c0 = (prior[key] for key in factors)
+    a1, b1, c1 = (current[key] for key in factors)
+
+    def share(change: float, x0: float, x1: float, y0: float, y1: float) -> float:
+        return change * (2 * x0 * y0 + 2 * x1 * y1 + x0 * y1 + x1 * y0) / 6
+
+    result = {
+        "Sessions": share(a1 - a0, b0, b1, c0, c1),
+        "Order rate": share(b1 - b0, a0, a1, c0, c1),
+        "Gross AOV": share(c1 - c0, a0, a1, b0, b1),
+    }
+    residual = (current["gross_revenue"] - prior["gross_revenue"]) - sum(result.values())
+    if abs(residual) >= 0.005:
+        result["Order/session timing residual"] = residual
+    if basis == "Net":
+        result["Recorded-refund impact"] = -(current["refund_amount"] - prior["refund_amount"])
+    return result
+
+
+class RawData:
+    """The six tables, with session attributes joined onto orders and refunds."""
+
+    def __init__(self, path: str | Path) -> None:
+        with closing(sqlite3.connect(f"file:{Path(path)}?mode=ro", uri=True)) as connection:
+
+            def read(sql: str) -> pd.DataFrame:
+                return pd.read_sql_query(sql, connection)
+
+            sessions = read(
+                "SELECT website_session_id, created_at, is_repeat_session, utm_source, "
+                "utm_campaign, device_type, http_referer FROM website_sessions"
+            )
+            self.pageviews = read(
+                "SELECT website_pageview_id, website_session_id, pageview_url FROM website_pageviews"
+            )
+            orders = read("SELECT order_id, created_at, website_session_id, price_usd FROM orders")
+            items = read("SELECT order_item_id, order_id, product_id FROM order_items")
+            refunds = read("SELECT order_item_id, created_at, refund_amount_usd FROM order_item_refunds")
+            products = read("SELECT product_id, product_name FROM products")
+            self.latest = {
+                table: pd.Timestamp(read(f"SELECT MAX(created_at) AS value FROM {table}").iloc[0]["value"])
+                for table in ("website_sessions", "website_pageviews", "orders", "order_items")
+            }
+
+        source = sessions["utm_source"].mask(_missing(sessions["utm_source"]))
+        referer_missing = _missing(sessions["http_referer"])
+        traffic = pd.Series("Other", index=sessions.index)
+        traffic.loc[source.isin(["gsearch", "bsearch"])] = "Paid Search"
+        traffic.loc[source.eq("socialbook")] = "Paid Social"
+        traffic.loc[source.isna() & ~referer_missing] = "Organic Search"
+        traffic.loc[source.isna() & referer_missing] = "Direct"
+        sessions["traffic_source"] = traffic
+        sessions["campaign"] = sessions["utm_campaign"].mask(_missing(sessions["utm_campaign"]), "Untracked")
+        sessions["session_type"] = sessions["is_repeat_session"].map({1: "Repeat", 0: "New"})
+        sessions["created_at"] = pd.to_datetime(sessions["created_at"])
+        self.sessions = sessions
+
+        attributes = sessions[["website_session_id", *DIMENSION_COLUMNS.values()]]
+        orders["created_at"] = pd.to_datetime(orders["created_at"])
+        self.orders = orders.merge(attributes, on="website_session_id", how="left")
+        refunds["created_at"] = pd.to_datetime(refunds["created_at"])
+        refunds = refunds.merge(items, on="order_item_id").merge(products, on="product_id")
+        refunds = refunds.merge(orders[["order_id", "website_session_id"]], on="order_id")
+        self.refunds = refunds.merge(attributes, on="website_session_id", how="left")
+
+    def _select(self, frame: pd.DataFrame, window: Window, filters: dict) -> pd.DataFrame:
+        start, end = window
+        mask = (frame["created_at"] >= start) & (frame["created_at"] < end)
+        for key, values in filters.items():
+            mask &= frame[FILTER_COLUMNS[key]].isin(values)
+        return frame[mask]
+
+    def kpis(self, window: Window, filters: dict, basis: str) -> dict:
+        sessions = len(self._select(self.sessions, window, filters))
+        orders = self._select(self.orders, window, filters)
+        gross = float(orders["price_usd"].sum())
+        refund_amount = float(self._select(self.refunds, window, filters)["refund_amount_usd"].sum())
+        count = len(orders)
+        return {
+            "sessions": sessions,
+            "orders": count,
+            "gross_revenue": gross,
+            "refund_amount": refund_amount,
+            "net_revenue": gross - refund_amount,
+            "revenue": gross - refund_amount if basis == "Net" else gross,
+            "conversion_rate": count / sessions if sessions else None,
+            "aov": gross / count if count else None,
+        }
+
+    def segment_deltas(
+        self, dimension: str, current: Window, comparison: Window, filters: dict, basis: str
+    ) -> dict[str, float]:
+        column = DIMENSION_COLUMNS[dimension]
+
+        def revenue(window: Window) -> pd.Series:
+            gross = self._select(self.orders, window, filters).groupby(column)["price_usd"].sum()
+            if basis == "Gross":
+                return gross
+            refunds = self._select(self.refunds, window, filters).groupby(column)["refund_amount_usd"].sum()
+            return gross.sub(refunds, fill_value=0)
+
+        return revenue(current).sub(revenue(comparison), fill_value=0).to_dict()
+
+    def funnel(self, window: Window, filters: dict) -> dict[str, float | None]:
+        """Step conversion where each step's first pageview follows the previous step's."""
+        session_ids = self._select(self.sessions, window, filters)["website_session_id"]
+        views = self.pageviews[self.pageviews["website_session_id"].isin(session_ids)]
+        table = pd.DataFrame(index=pd.Index(session_ids, name="website_session_id"))
+        table["Landing"] = views.groupby("website_session_id")["website_pageview_id"].min()
+        for step, urls in STEP_URLS.items():
+            matching = views[views["pageview_url"].isin(urls)]
+            table[step] = matching.groupby("website_session_id")["website_pageview_id"].min()
+        reached = {"Landing": len(table)}
+        on_path = pd.Series(True, index=table.index)
+        for previous, step in zip(FUNNEL_STEPS, FUNNEL_STEPS[1:]):
+            on_path &= table[step] > table[previous]
+            reached[step] = int(on_path.sum())
+        return {
+            f"{previous} → {step}": reached[step] / reached[previous] if reached[previous] else None
+            for previous, step in zip(FUNNEL_STEPS, FUNNEL_STEPS[1:])
+        }
+
+    def product_refunds(self, window: Window, filters: dict) -> dict[str, float]:
+        selected = self._select(self.refunds, window, filters)
+        return selected.groupby("product_name")["refund_amount_usd"].sum().to_dict()
+
+    def coverage(self) -> dict[str, str]:
+        """Complete calendar months between the first session and the earliest core maximum."""
+        first = self.sessions["created_at"].min()
+        final = min(self.latest.values())
+        months = list(pd.period_range(first.to_period("M"), final.to_period("M"), freq="M"))
+        if first.day > 1:
+            months = months[1:]
+        if final.day < final.days_in_month:
+            months = months[:-1]
+        return {
+            "first_complete_month": str(months[0]),
+            "last_complete_month": str(months[-1]),
+            "source_start": first.strftime("%Y-%m-%d"),
+            "core_end": final.strftime("%Y-%m-%d"),
+        }

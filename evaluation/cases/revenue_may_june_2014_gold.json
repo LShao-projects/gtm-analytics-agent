@@ -3,7 +3,7 @@
   "split": "development",
   "status": "FROZEN",
   "frozen_on": "2026-11-18",
-  "approved_by": "User, 2026-11-18: \"批准冻结\" after reviewing the values computed two independent ways (raw SQL on the tables, and the registered tools).",
+  "approved_by": "User, 2026-11-18: approved freezing after reviewing the values computed two independent ways (raw SQL on the tables, and the registered tools).",
   "question": "Why did gross revenue change from May 2014 to June 2014?",
   "scope": {"basis": "Gross", "current": "2014-06", "comparison": "2014-05", "filters": "none"},
   "tolerance": {"dollars": 0.01, "rate": 0.0001},

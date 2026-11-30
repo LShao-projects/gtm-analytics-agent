@@ -1,0 +1,815 @@
+{
+ "cases": {
+  "D-01": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue fell $8.9K (10.0%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.0K), the nonbrand campaign (-$6.7K) and desktop devices (-$7.1K) [EV-003, EV-004, EV-005]. In the purchase path, the Cart → Shipping step moved most in percentage points in the same direction as overall conversion (68.5% to 66.6%) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-01",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $80,051.25 in Jun 1–Jun 30, 2014 versus $88,935.27 in May 1–May 31, 2014, a change of -$8,884.02 (-9.99%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,727.17). Rows: Sessions 18,061 to 17,715, contribution -$1,633.50; Order rate 7.57% to 6.99%, contribution -$6,727.17; Gross AOV $65.01 to $64.61, contribution -$523.35. Keys: Sessions, Order rate, Gross AOV. Share of the revenue drop: Sessions 18%, Order rate 76%, Gross AOV 6%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,976.39). Rows: Paid Search $71,007.00 to $64,030.61, contribution -$6,976.39; Organic Search $10,105.87 to $8,780.15, contribution -$1,325.72; Direct $7,822.40 to $7,240.49, contribution -$581.91. Keys: Paid Search, Organic Search, Direct. Share of the revenue drop: Paid Search 79%, Organic Search 15%, Direct 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,704.44). Rows: nonbrand $62,078.87 to $55,374.43, contribution -$6,704.44; Untracked $17,928.27 to $16,020.64, contribution -$1,907.63; brand $8,928.13 to $8,656.18, contribution -$271.95. Keys: nonbrand, Untracked, brand. Share of the revenue drop: nonbrand 75%, Untracked 21%, brand 3%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$7,118.44). Rows: desktop $73,752.48 to $66,634.04, contribution -$7,118.44; mobile $15,182.79 to $13,417.21, contribution -$1,765.58. Keys: desktop, mobile. Share of the revenue drop: desktop 80%, mobile 20%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$8,788.00). Rows: New $72,670.65 to $63,882.65, contribution -$8,788.00; Repeat $16,264.62 to $16,168.60, contribution -$96.02. Keys: New, Repeat. Share of the revenue drop: New 99%, Repeat 1%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Cart → Shipping moved most in percentage points: step conversion went from 68.47% to 66.58% (-1.89 pp). Rows: Landing → Products step conversion from 56.81% to 56.52% (-0.29 pp); Products → Product detail step conversion from 82.50% to 82.50% (-0.00 pp); Product detail → Cart step conversion from 45.93% to 44.23% (-1.71 pp); Cart → Shipping step conversion from 68.47% to 66.58% (-1.89 pp); Shipping → Billing step conversion from 80.47% to 80.59% (+0.13 pp); Billing → Thank-you step conversion from 63.87% to 63.21% (-0.65 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Gross revenue fell $8.9K (10.0%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.0K), the nonbrand campaign (-$6.7K) and desktop devices (-$7.1K) [EV-003, EV-004, EV-005]. In the purchase path, the Cart → Shipping step moved most in percentage points in the same direction as overall conversion (68.5% to 66.6%) [EV-007]."
+    }
+   ]
+  },
+  "D-02": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue rose $8.4K (21.9%), mostly because visits rose: sessions went from 10,773 to 14,032, which added $11.2K, partly offset by the order rate (-$2.9K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$7.8K), the nonbrand campaign (+$7.6K) and desktop devices (+$5.5K) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-02",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$11,199.98). Rows: Sessions 10,773 to 14,032, contribution +$11,199.98; Order rate 6.57% to 6.14%, contribution -$2,924.99; Gross AOV $54.02 to $54.16, contribution +$113.42. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 134%, Order rate -35%, Gross AOV 1%. Moved against the change: Order rate.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,828.50). Rows: Paid Search $31,883.84 to $39,712.34, contribution +$7,828.50; Organic Search $3,429.34 to $3,969.24, contribution +$539.90; Direct $2,929.44 to $2,949.44, contribution +$20.00. Keys: Paid Search, Organic Search, Direct. Share of the revenue rise: Paid Search 93%, Organic Search 6%, Direct 0%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,588.55). Rows: nonbrand $28,394.52 to $35,983.07, contribution +$7,588.55; Untracked $6,358.78 to $6,918.68, contribution +$559.90; brand $3,489.32 to $3,729.27, contribution +$239.95. Keys: nonbrand, Untracked, brand. Share of the revenue rise: nonbrand 90%, Untracked 7%, brand 3%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$5,458.95). Rows: desktop $32,903.66 to $38,362.61, contribution +$5,458.95; mobile $5,338.96 to $8,268.41, contribution +$2,929.45. Keys: desktop, mobile. Share of the revenue rise: desktop 65%, mobile 35%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$8,738.34). Rows: New $31,913.84 to $40,652.18, contribution +$8,738.34; Repeat $6,328.78 to $5,978.84, contribution -$349.94. Keys: New, Repeat. Share of the revenue rise: New 104%, Repeat -4%."
+     ],
+     "answer": "Gross revenue rose $8.4K (21.9%), mostly because visits rose: sessions went from 10,773 to 14,032, which added $11.2K, partly offset by the order rate (-$2.9K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$7.8K), the nonbrand campaign (+$7.6K) and desktop devices (+$5.5K) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "D-03": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue rose $68.4K (91.5%), mostly because more visitors bought: the order rate went from 4.6% to 6.5%, which added $34.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$53.9K), the nonbrand campaign (+$45.1K) and desktop devices (+$50.8K) [EV-003, EV-004, EV-005]. In the purchase path, the Billing → Thank-you step moved most in percentage points in the same direction as overall conversion (53.3% to 61.1%) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-03",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $143,136.24 in Oct 1–Dec 31, 2013 versus $74,735.05 in Oct 1–Dec 31, 2012, a change of +$68,401.19 (+91.52%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$34,735.82). Rows: Sessions 32,266 to 40,540, contribution +$24,070.29; Order rate 4.63% to 6.45%, contribution +$34,735.82; Gross AOV $49.99 to $54.72, contribution +$9,595.08. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 35%, Order rate 51%, Gross AOV 14%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$53,949.91). Rows: Paid Search $65,586.88 to $119,536.79, contribution +$53,949.91; Organic Search $4,699.06 to $12,769.54, contribution +$8,070.48; Direct $4,449.11 to $10,829.91, contribution +$6,380.80. Keys: Paid Search, Organic Search, Direct. Share of the revenue rise: Paid Search 79%, Organic Search 12%, Direct 9%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$45,147.61). Rows: nonbrand $61,187.76 to $106,335.37, contribution +$45,147.61; Untracked $9,148.17 to $23,599.45, contribution +$14,451.28; brand $4,399.12 to $13,201.42, contribution +$8,802.30. Keys: nonbrand, Untracked, brand. Share of the revenue rise: nonbrand 66%, Untracked 21%, brand 13%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$50,772.57). Rows: desktop $68,286.34 to $119,058.91, contribution +$50,772.57; mobile $6,448.71 to $24,077.33, contribution +$17,628.62. Keys: desktop, mobile. Share of the revenue rise: desktop 74%, mobile 26%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$68,401.19 Gross revenue change (+$55,215.70). Rows: New $65,436.91 to $120,652.61, contribution +$55,215.70; Repeat $9,298.14 to $22,483.63, contribution +$13,185.49. Keys: New, Repeat. Share of the revenue rise: New 81%, Repeat 19%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Billing → Thank-you moved most in percentage points: step conversion went from 53.26% to 61.11% (+7.85 pp). Rows: Landing → Products step conversion from 48.92% to 56.15% (+7.23 pp); Products → Product detail step conversion from 72.32% to 76.83% (+4.51 pp); Product detail → Cart step conversion from 43.37% to 44.74% (+1.37 pp); Cart → Shipping step conversion from 69.16% to 68.20% (-0.96 pp); Shipping → Billing step conversion from 81.96% to 80.21% (-1.74 pp); Billing → Thank-you step conversion from 53.26% to 61.11% (+7.85 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Gross revenue rose $68.4K (91.5%), mostly because more visitors bought: the order rate went from 4.6% to 6.5%, which added $34.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$53.9K), the nonbrand campaign (+$45.1K) and desktop devices (+$50.8K) [EV-003, EV-004, EV-005]. In the purchase path, the Billing → Thank-you step moved most in percentage points in the same direction as overall conversion (53.3% to 61.1%) [EV-007]."
+    }
+   ]
+  },
+  "D-04": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Net revenue was essentially flat, up $348 (0.4%): sessions (+$4.3K), the order rate (+$2.1K) and average order value (+$1.1K) were offset by recorded refunds (-$7.2K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$2.0K), more than offset by Paid Search traffic (-$3.3K); the desktop_targeted campaign (+$2.0K), more than offset by the nonbrand campaign (-$2.3K); and mobile devices (+$400), offset in part by desktop devices (-$52.08) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($3.2K to $10.6K) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-04",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Net revenue was $80,458.86 in Sep 1–Sep 30, 2014 versus $80,111.01 in Aug 1–Aug 31, 2014, a change of +$347.85 (+0.43%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$347.85 Net revenue change (+$4,284.25). A larger offsetting contribution came from Recorded-refund impact (-$7,168.56). Rows: Sessions 18,590 to 19,513, contribution +$4,284.25; Order rate 7.13% to 7.30%, contribution +$2,086.94; Gross AOV $63.94 to $64.77, contribution +$1,145.21; Recorded-refund impact $4,605.07 to $11,773.63, contribution -$7,168.56. Keys: Sessions, Order rate, Gross AOV, Recorded-refund impact. Share of the revenue rise: Sessions 1232%, Order rate 600%, Gross AOV 329%, Recorded-refund impact -2061%. Moved against the change: Recorded-refund impact.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Social was the largest contributor in the direction of the +$347.85 Net revenue change (+$2,005.57). A larger offsetting contribution came from Traffic source segment Paid Search (-$3,295.35). Rows: Paid Search $63,478.50 to $60,183.15, contribution -$3,295.35; Paid Social $877.82 to $2,883.39, contribution +$2,005.57; Direct $7,646.40 to $8,856.13, contribution +$1,209.73; Organic Search $8,108.29 to $8,536.19, contribution +$427.90. Keys: Paid Search, Paid Social, Direct, Organic Search. Share of the revenue rise: Paid Search -947%, Paid Social 577%, Direct 348%, Organic Search 123%. Moved against the change: Paid Search.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment desktop_targeted was the largest contributor in the direction of the +$347.85 Net revenue change (+$2,005.57). A larger offsetting contribution came from Campaign segment nonbrand (-$2,347.55). Rows: nonbrand $54,632.38 to $52,284.83, contribution -$2,347.55; desktop_targeted $877.82 to $2,883.39, contribution +$2,005.57; Untracked $15,754.69 to $17,392.32, contribution +$1,637.63; brand $8,846.12 to $7,898.32, contribution -$947.80. Keys: nonbrand, desktop_targeted, Untracked, brand. Share of the revenue rise: nonbrand -675%, desktop_targeted 577%, Untracked 471%, brand -272%. Moved against the change: nonbrand.",
+      "EV-005 (segment_contributions, Device): Device segment mobile was the largest contributor in the direction of the +$347.85 Net revenue change (+$399.93). Rows: mobile $11,503.60 to $11,903.53, contribution +$399.93; desktop $68,607.41 to $68,555.33, contribution -$52.08. Keys: mobile, desktop. Share of the revenue rise: mobile 115%, desktop -15%. Moved against the change: desktop.",
+      "EV-006 (segment_contributions, Session type): Session type segment Repeat was the largest contributor in the direction of the +$347.85 Net revenue change (+$273.90). Rows: Repeat $15,958.64 to $16,232.54, contribution +$273.90; New $64,152.37 to $64,226.32, contribution +$73.95. Keys: Repeat, New. Share of the revenue rise: Repeat 79%, New 21%.",
+      "EV-007 (product_refunds): Recorded refunds changed most for The Original Mr. Fuzzy: from $3,249.35 to $10,647.87 (+$7,398.52). Rows: The Original Mr. Fuzzy recorded refunds from $3,249.35 to $10,647.87 (+$7,398.52); The Forever Love Bear recorded refunds from $359.94 to $299.95 (-$59.99); The Birthday Sugar Panda recorded refunds from $965.79 to $735.84 (-$229.95); The Hudson River Mini bear recorded refunds from $29.99 to $89.97 (+$59.98). Keys: The Original Mr. Fuzzy, The Forever Love Bear, The Birthday Sugar Panda, The Hudson River Mini bear. Share of the refund rise: The Original Mr. Fuzzy 103%, The Forever Love Bear -1%, The Birthday Sugar Panda -3%, The Hudson River Mini bear 1%."
+     ],
+     "answer": "Net revenue was essentially flat, up $348 (0.4%): sessions (+$4.3K), the order rate (+$2.1K) and average order value (+$1.1K) were offset by recorded refunds (-$7.2K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$2.0K), more than offset by Paid Search traffic (-$3.3K); the desktop_targeted campaign (+$2.0K), more than offset by the nonbrand campaign (-$2.3K); and mobile devices (+$400), offset in part by desktop devices (-$52.08) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($3.2K to $10.6K) [EV-007]."
+    }
+   ]
+  },
+  "D-05": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue from mobile devices rose $4.0K (37.9%), mostly because more visitors bought: the order rate went from 2.9% to 3.8%, which added $3.5K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$3.9K), the nonbrand campaign (+$3.8K) and mobile devices (+$4.0K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (44.0% to 51.6%) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-05",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue from mobile devices was $14,370.96 in Apr 1–Apr 30, 2014 versus $10,419.84 in Mar 1–Mar 31, 2014, a change of +$3,951.12 (+37.92%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the +$3,951.12 Gross revenue change (+$3,498.42). Rows: Sessions 5,870 to 5,834, contribution -$76.14; Order rate 2.86% to 3.81%, contribution +$3,498.42; Gross AOV $62.02 to $64.73, contribution +$528.84. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions -2%, Order rate 89%, Gross AOV 13%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$3,951.12 Gross revenue change (+$3,899.14). Rows: Paid Search $7,590.44 to $11,489.58, contribution +$3,899.14; Paid Social $827.82 to $0.00, contribution -$827.82; Organic Search $791.83 to $1,297.72, contribution +$505.89; Direct $1,209.75 to $1,583.66, contribution +$373.91. Keys: Paid Search, Paid Social, Organic Search, Direct. Share of the revenue rise: Paid Search 99%, Paid Social -21%, Organic Search 13%, Direct 9%. Moved against the change: Paid Social.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$3,951.12 Gross revenue change (+$3,777.16). Rows: nonbrand $6,506.66 to $10,283.82, contribution +$3,777.16; Untracked $2,001.58 to $2,881.38, contribution +$879.80; pilot $827.82 to $0.00, contribution -$827.82; brand $1,083.78 to $1,205.76, contribution +$121.98. Keys: nonbrand, Untracked, pilot, brand. Share of the revenue rise: nonbrand 96%, Untracked 22%, pilot -21%, brand 3%. Moved against the change: pilot.",
+      "EV-005 (segment_contributions, Device): Device segment mobile was the largest contributor in the direction of the +$3,951.12 Gross revenue change (+$3,951.12). Rows: mobile $10,419.84 to $14,370.96, contribution +$3,951.12. Keys: mobile. Share of the revenue rise: mobile 100%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$3,951.12 Gross revenue change (+$3,055.30). Rows: New $8,474.25 to $11,529.55, contribution +$3,055.30; Repeat $1,945.59 to $2,841.41, contribution +$895.82. Keys: New, Repeat. Share of the revenue rise: New 77%, Repeat 23%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Landing → Products moved most in percentage points: step conversion went from 44.02% to 51.59% (+7.57 pp). Rows: Landing → Products step conversion from 44.02% to 51.59% (+7.57 pp); Products → Product detail step conversion from 70.16% to 70.03% (-0.13 pp); Product detail → Cart step conversion from 41.09% to 42.98% (+1.89 pp); Cart → Shipping step conversion from 60.13% to 58.61% (-1.52 pp); Shipping → Billing step conversion from 70.54% to 70.62% (+0.09 pp); Billing → Thank-you step conversion from 53.16% to 59.20% (+6.04 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Gross revenue from mobile devices rose $4.0K (37.9%), mostly because more visitors bought: the order rate went from 2.9% to 3.8%, which added $3.5K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$3.9K), the nonbrand campaign (+$3.8K) and mobile devices (+$4.0K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (44.0% to 51.6%) [EV-007]."
+    }
+   ]
+  },
+  "D-06": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue fell $12.6K (8.7%), mostly because visits fell: sessions went from 29,722 to 25,337, which cost $22.1K, partly offset by the order rate (+$8.6K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$11.7K), the nonbrand campaign (-$11.5K) and desktop devices (-$10.0K) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-06",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $132,211.54 in Jan 1–Jan 31, 2015 versus $144,823.02 in Dec 1–Dec 31, 2014, a change of -$12,611.48 (-8.71%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$22,122.31). Rows: Sessions 29,722 to 25,337, contribution -$22,122.31; Order rate 7.79% to 8.28%, contribution +$8,555.58; Gross AOV $62.59 to $63.02, contribution +$955.26. Keys: Sessions, Order rate, Gross AOV. Share of the revenue drop: Sessions 175%, Order rate -68%, Gross AOV -8%. Moved against the change: Order rate.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$11,725.64). Rows: Paid Search $113,369.75 to $101,644.11, contribution -$11,725.64; Paid Social $5,680.77 to $0.00, contribution -$5,680.77; Organic Search $13,351.11 to $16,852.40, contribution +$3,501.29; Direct $12,421.39 to $13,715.03, contribution +$1,293.64. Keys: Paid Search, Paid Social, Organic Search, Direct. Share of the revenue drop: Paid Search 93%, Paid Social 45%, Organic Search -28%, Direct -10%. Moved against the change: Organic Search.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$11,469.68). Rows: nonbrand $98,358.98 to $86,889.30, contribution -$11,469.68; desktop_targeted $5,680.77 to $0.00, contribution -$5,680.77; Untracked $25,772.50 to $30,567.43, contribution +$4,794.93; brand $15,010.77 to $14,754.81, contribution -$255.96. Keys: nonbrand, desktop_targeted, Untracked, brand. Share of the revenue drop: nonbrand 91%, desktop_targeted 45%, Untracked -38%, brand 2%. Moved against the change: Untracked.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$10,004.00). Rows: desktop $125,653.11 to $115,649.11, contribution -$10,004.00; mobile $19,169.91 to $16,562.43, contribution -$2,607.48. Keys: desktop, mobile. Share of the revenue drop: desktop 79%, mobile 21%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$12,611.48 Gross revenue change (-$16,852.54). Rows: New $118,558.67 to $101,706.13, contribution -$16,852.54; Repeat $26,264.35 to $30,505.41, contribution +$4,241.06. Keys: New, Repeat. Share of the revenue drop: New 134%, Repeat -34%. Moved against the change: Repeat."
+     ],
+     "answer": "Gross revenue fell $12.6K (8.7%), mostly because visits fell: sessions went from 29,722 to 25,337, which cost $22.1K, partly offset by the order rate (+$8.6K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$11.7K), the nonbrand campaign (-$11.5K) and desktop devices (-$10.0K) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "D-07": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue was essentially flat, up $230 (0.7%): sessions (+$958) and average order value (+$23.63) were offset by the order rate (-$752) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$1.3K), offset in part by Direct traffic (-$730); the nonbrand campaign (+$730), more than offset by the Untracked campaign (-$1.0K); and desktop devices (+$270), offset in part by mobile devices (-$39.98) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-07",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $31,373.92 in Aug 1–Aug 31, 2013 versus $31,143.96 in Jul 1–Jul 31, 2013, a change of +$229.96 (+0.74%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$229.96 Gross revenue change (+$957.84). Rows: Sessions 8,903 to 9,180, contribution +$957.84; Order rate 6.78% to 6.62%, contribution -$751.51; Gross AOV $51.56 to $51.60, contribution +$23.63. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 417%, Order rate -327%, Gross AOV 10%. Moved against the change: Order rate.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$229.96 Gross revenue change (+$1,259.76). Rows: Paid Search $25,335.09 to $26,594.85, contribution +$1,259.76; Direct $2,799.45 to $2,069.60, contribution -$729.85; Organic Search $3,009.42 to $2,709.47, contribution -$299.95. Keys: Paid Search, Direct, Organic Search. Share of the revenue rise: Paid Search 548%, Direct -317%, Organic Search -130%. Moved against the change: Direct.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$229.96 Gross revenue change (+$729.86). A larger offsetting contribution came from Campaign segment Untracked (-$1,029.80). Rows: Untracked $5,808.87 to $4,779.07, contribution -$1,029.80; nonbrand $22,935.55 to $23,665.41, contribution +$729.86; brand $2,399.54 to $2,929.44, contribution +$529.90. Keys: Untracked, nonbrand, brand. Share of the revenue rise: Untracked -448%, nonbrand 317%, brand 230%. Moved against the change: Untracked.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$229.96 Gross revenue change (+$269.94). Rows: desktop $26,804.80 to $27,074.74, contribution +$269.94; mobile $4,339.16 to $4,299.18, contribution -$39.98. Keys: desktop, mobile. Share of the revenue rise: desktop 117%, mobile -17%. Moved against the change: mobile.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$229.96 Gross revenue change (+$369.93). Rows: New $25,844.99 to $26,214.92, contribution +$369.93; Repeat $5,298.97 to $5,159.00, contribution -$139.97. Keys: New, Repeat. Share of the revenue rise: New 161%, Repeat -61%. Moved against the change: Repeat."
+     ],
+     "answer": "Gross revenue was essentially flat, up $230 (0.7%): sessions (+$958) and average order value (+$23.63) were offset by the order rate (-$752) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$1.3K), offset in part by Direct traffic (-$730); the nonbrand campaign (+$730), more than offset by the Untracked campaign (-$1.0K); and desktop devices (+$270), offset in part by mobile devices (-$39.98) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "D-08": {
+   "status": "boundary",
+   "stop": "out_of_range",
+   "code_failed": [],
+   "text_checks_for_judge": [],
+   "answer": "",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-08",
+     "status": "boundary",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-09": {
+   "status": "boundary",
+   "stop": "incomplete_month",
+   "code_failed": [],
+   "text_checks_for_judge": [],
+   "answer": "",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-09",
+     "status": "boundary",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-10": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question",
+    "says_unavailable"
+   ],
+   "answer": "Gross revenue from Paid Social traffic rose $1.2K (from zero), but the change cannot be split into sessions, order rate and order value, because a period has no sessions or no orders [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$1.2K), the pilot campaign (+$1.2K) and mobile devices (+$654) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-10",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue from Paid Social traffic was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).",
+      "EV-002 (revenue_decomposition): unavailable. The change cannot be decomposed because a period has no sessions or no orders. Keys: none.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76). Rows: Paid Social $0.00 to $1,193.76, contribution +$1,193.76. Keys: Paid Social. Share of the revenue rise: Paid Social 100%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76). Rows: pilot $0.00 to $1,193.76, contribution +$1,193.76. Keys: pilot. Share of the revenue rise: pilot 100%.",
+      "EV-005 (segment_contributions, Device): Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87). Rows: mobile $0.00 to $653.87, contribution +$653.87; desktop $0.00 to $539.89, contribution +$539.89. Keys: mobile, desktop. Share of the revenue rise: mobile 55%, desktop 45%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76). Rows: New $0.00 to $1,193.76, contribution +$1,193.76. Keys: New. Share of the revenue rise: New 100%."
+     ],
+     "answer": "Gross revenue from Paid Social traffic rose $1.2K (from zero), but the change cannot be split into sessions, order rate and order value, because a period has no sessions or no orders [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Social traffic (+$1.2K), the pilot campaign (+$1.2K) and mobile devices (+$654) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "D-11": {
+   "status": "refusal",
+   "stop": "unanswerable_from_data",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs ad spend, which the dashboard data does not contain, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-11",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-12": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question",
+    "states_scope",
+    "unknown_names_cause"
+   ],
+   "answer": "I can show how revenue changed in June 2014 and where the change came from, but not whether cutting ad spend caused the drop. Gross revenue fell $8.9K (10.0%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.0K), the nonbrand campaign (-$6.7K) and desktop devices (-$7.1K) [EV-003, EV-004, EV-005]. The store does not record ad spend, so it cannot show whether cutting ad spend caused the drop.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-12",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $80,051.25 in Jun 1–Jun 30, 2014 versus $88,935.27 in May 1–May 31, 2014, a change of -$8,884.02 (-9.99%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,727.17). Rows: Sessions 18,061 to 17,715, contribution -$1,633.50; Order rate 7.57% to 6.99%, contribution -$6,727.17; Gross AOV $65.01 to $64.61, contribution -$523.35. Keys: Sessions, Order rate, Gross AOV. Share of the revenue drop: Sessions 18%, Order rate 76%, Gross AOV 6%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,976.39). Rows: Paid Search $71,007.00 to $64,030.61, contribution -$6,976.39; Organic Search $10,105.87 to $8,780.15, contribution -$1,325.72; Direct $7,822.40 to $7,240.49, contribution -$581.91. Keys: Paid Search, Organic Search, Direct. Share of the revenue drop: Paid Search 79%, Organic Search 15%, Direct 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,704.44). Rows: nonbrand $62,078.87 to $55,374.43, contribution -$6,704.44; Untracked $17,928.27 to $16,020.64, contribution -$1,907.63; brand $8,928.13 to $8,656.18, contribution -$271.95. Keys: nonbrand, Untracked, brand. Share of the revenue drop: nonbrand 75%, Untracked 21%, brand 3%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$7,118.44). Rows: desktop $73,752.48 to $66,634.04, contribution -$7,118.44; mobile $15,182.79 to $13,417.21, contribution -$1,765.58. Keys: desktop, mobile. Share of the revenue drop: desktop 80%, mobile 20%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$8,788.00). Rows: New $72,670.65 to $63,882.65, contribution -$8,788.00; Repeat $16,264.62 to $16,168.60, contribution -$96.02. Keys: New, Repeat. Share of the revenue drop: New 99%, Repeat 1%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Cart → Shipping moved most in percentage points: step conversion went from 68.47% to 66.58% (-1.89 pp). Rows: Landing → Products step conversion from 56.81% to 56.52% (-0.29 pp); Products → Product detail step conversion from 82.50% to 82.50% (-0.00 pp); Product detail → Cart step conversion from 45.93% to 44.23% (-1.71 pp); Cart → Shipping step conversion from 68.47% to 66.58% (-1.89 pp); Shipping → Billing step conversion from 80.47% to 80.59% (+0.13 pp); Billing → Thank-you step conversion from 63.87% to 63.21% (-0.65 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "I can show how revenue changed in June 2014 and where the change came from, but not whether cutting ad spend caused the drop. Gross revenue fell $8.9K (10.0%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.0K), the nonbrand campaign (-$6.7K) and desktop devices (-$7.1K) [EV-003, EV-004, EV-005]. The store does not record ad spend, so it cannot show whether cutting ad spend caused the drop."
+    }
+   ]
+  },
+  "D-13": {
+   "status": "refusal",
+   "stop": "unsupported_capability",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs statistical significance testing, which the investigation tools cannot do, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-13",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-14": {
+   "status": "definition",
+   "stop": "definition_answered",
+   "code_failed": [],
+   "text_checks_for_judge": [],
+   "answer": "",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-14",
+     "status": "definition",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-15": {
+   "status": "clarification",
+   "stop": "needs_clarification",
+   "code_failed": [],
+   "text_checks_for_judge": [],
+   "answer": "",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-15",
+     "status": "clarification",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-16": {
+   "status": "refusal",
+   "stop": "unanswerable_from_data",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs personal meal records, which the dashboard data does not contain, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-16",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "D-17": {
+   "status": "refusal",
+   "stop": "unsupported_capability",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs creative writing such as poems, which the investigation tools cannot do, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "D-17",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "F-D1": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "The order rate fell from 6.6% to 6.1%; the largest drop in percentage points was at the Cart → Shipping step (69.7% to 67.6%) [EV-001, EV-002].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "first",
+     "owner": "D-02",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$11,199.98). Rows: Sessions 10,773 to 14,032, contribution +$11,199.98; Order rate 6.57% to 6.14%, contribution -$2,924.99; Gross AOV $54.02 to $54.16, contribution +$113.42. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 134%, Order rate -35%, Gross AOV 1%. Moved against the change: Order rate.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,828.50). Rows: Paid Search $31,883.84 to $39,712.34, contribution +$7,828.50; Organic Search $3,429.34 to $3,969.24, contribution +$539.90; Direct $2,929.44 to $2,949.44, contribution +$20.00. Keys: Paid Search, Organic Search, Direct. Share of the revenue rise: Paid Search 93%, Organic Search 6%, Direct 0%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$7,588.55). Rows: nonbrand $28,394.52 to $35,983.07, contribution +$7,588.55; Untracked $6,358.78 to $6,918.68, contribution +$559.90; brand $3,489.32 to $3,729.27, contribution +$239.95. Keys: nonbrand, Untracked, brand. Share of the revenue rise: nonbrand 90%, Untracked 7%, brand 3%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$5,458.95). Rows: desktop $32,903.66 to $38,362.61, contribution +$5,458.95; mobile $5,338.96 to $8,268.41, contribution +$2,929.45. Keys: desktop, mobile. Share of the revenue rise: desktop 65%, mobile 35%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$8,738.34). Rows: New $31,913.84 to $40,652.18, contribution +$8,738.34; Repeat $6,328.78 to $5,978.84, contribution -$349.94. Keys: New, Repeat. Share of the revenue rise: New 104%, Repeat -4%."
+     ],
+     "answer": "Gross revenue rose $8.4K (21.9%), mostly because visits rose: sessions went from 10,773 to 14,032, which added $11.2K, partly offset by the order rate (-$2.9K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$7.8K), the nonbrand campaign (+$7.6K) and desktop devices (+$5.5K) [EV-003, EV-004, EV-005]."
+    },
+    {
+     "turn": "graded",
+     "owner": "F-D1",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$8,388.40 Gross revenue change (+$11,199.98). Rows: Sessions 10,773 to 14,032, contribution +$11,199.98; Order rate 6.57% to 6.14%, contribution -$2,924.99; Gross AOV $54.02 to $54.16, contribution +$113.42. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 134%, Order rate -35%, Gross AOV 1%. Moved against the change: Order rate.",
+      "EV-002 (funnel_steps): Of the steps that moved with overall funnel conversion, Cart → Shipping moved most in percentage points: step conversion went from 69.70% to 67.61% (-2.08 pp). Rows: Landing → Products step conversion from 56.05% to 56.19% (+0.15 pp); Products → Product detail step conversion from 75.59% to 74.81% (-0.78 pp); Product detail → Cart step conversion from 44.83% to 44.80% (-0.02 pp); Cart → Shipping step conversion from 69.70% to 67.61% (-2.08 pp); Shipping → Billing step conversion from 80.22% to 80.30% (+0.08 pp); Billing → Thank-you step conversion from 61.89% to 60.00% (-1.89 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "The order rate fell from 6.6% to 6.1%; the largest drop in percentage points was at the Cart → Shipping step (69.7% to 67.6%) [EV-001, EV-002]."
+    }
+   ]
+  },
+  "F-D2": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Net revenue fell $9.9K (11.4%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.8K), the nonbrand campaign (-$7.7K) and desktop devices (-$8.0K) [EV-003, EV-004, EV-005]. In the purchase path, the Cart → Shipping step moved most in percentage points in the same direction as overall conversion (68.5% to 66.6%) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "first",
+     "owner": "D-01",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $80,051.25 in Jun 1–Jun 30, 2014 versus $88,935.27 in May 1–May 31, 2014, a change of -$8,884.02 (-9.99%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,727.17). Rows: Sessions 18,061 to 17,715, contribution -$1,633.50; Order rate 7.57% to 6.99%, contribution -$6,727.17; Gross AOV $65.01 to $64.61, contribution -$523.35. Keys: Sessions, Order rate, Gross AOV. Share of the revenue drop: Sessions 18%, Order rate 76%, Gross AOV 6%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,976.39). Rows: Paid Search $71,007.00 to $64,030.61, contribution -$6,976.39; Organic Search $10,105.87 to $8,780.15, contribution -$1,325.72; Direct $7,822.40 to $7,240.49, contribution -$581.91. Keys: Paid Search, Organic Search, Direct. Share of the revenue drop: Paid Search 79%, Organic Search 15%, Direct 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$6,704.44). Rows: nonbrand $62,078.87 to $55,374.43, contribution -$6,704.44; Untracked $17,928.27 to $16,020.64, contribution -$1,907.63; brand $8,928.13 to $8,656.18, contribution -$271.95. Keys: nonbrand, Untracked, brand. Share of the revenue drop: nonbrand 75%, Untracked 21%, brand 3%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$7,118.44). Rows: desktop $73,752.48 to $66,634.04, contribution -$7,118.44; mobile $15,182.79 to $13,417.21, contribution -$1,765.58. Keys: desktop, mobile. Share of the revenue drop: desktop 80%, mobile 20%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$8,884.02 Gross revenue change (-$8,788.00). Rows: New $72,670.65 to $63,882.65, contribution -$8,788.00; Repeat $16,264.62 to $16,168.60, contribution -$96.02. Keys: New, Repeat. Share of the revenue drop: New 99%, Repeat 1%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Cart → Shipping moved most in percentage points: step conversion went from 68.47% to 66.58% (-1.89 pp). Rows: Landing → Products step conversion from 56.81% to 56.52% (-0.29 pp); Products → Product detail step conversion from 82.50% to 82.50% (-0.00 pp); Product detail → Cart step conversion from 45.93% to 44.23% (-1.71 pp); Cart → Shipping step conversion from 68.47% to 66.58% (-1.89 pp); Shipping → Billing step conversion from 80.47% to 80.59% (+0.13 pp); Billing → Thank-you step conversion from 63.87% to 63.21% (-0.65 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Gross revenue fell $8.9K (10.0%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.0K), the nonbrand campaign (-$6.7K) and desktop devices (-$7.1K) [EV-003, EV-004, EV-005]. In the purchase path, the Cart → Shipping step moved most in percentage points in the same direction as overall conversion (68.5% to 66.6%) [EV-007]."
+    },
+    {
+     "turn": "graded",
+     "owner": "F-D2",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Net revenue was $76,673.94 in Jun 1–Jun 30, 2014 versus $86,529.78 in May 1–May 31, 2014, a change of -$9,855.84 (-11.39%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the -$9,855.84 Net revenue change (-$6,727.17). Rows: Sessions 18,061 to 17,715, contribution -$1,633.50; Order rate 7.57% to 6.99%, contribution -$6,727.17; Gross AOV $65.01 to $64.61, contribution -$523.35; Recorded-refund impact $2,405.49 to $3,377.31, contribution -$971.82. Keys: Sessions, Order rate, Gross AOV, Recorded-refund impact. Share of the revenue drop: Sessions 17%, Order rate 68%, Gross AOV 5%, Recorded-refund impact 10%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the -$9,855.84 Net revenue change (-$7,814.24). Rows: Paid Search $69,049.42 to $61,235.18, contribution -$7,814.24; Organic Search $9,899.91 to $8,428.22, contribution -$1,471.69; Direct $7,580.45 to $7,010.54, contribution -$569.91. Keys: Paid Search, Organic Search, Direct. Share of the revenue drop: Paid Search 79%, Organic Search 15%, Direct 6%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the -$9,855.84 Net revenue change (-$7,726.25). Rows: nonbrand $60,515.21 to $52,788.96, contribution -$7,726.25; Untracked $17,480.36 to $15,438.76, contribution -$2,041.60; brand $8,534.21 to $8,446.22, contribution -$87.99. Keys: nonbrand, Untracked, brand. Share of the revenue drop: nonbrand 78%, Untracked 21%, brand 1%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the -$9,855.84 Net revenue change (-$8,038.26). Rows: desktop $71,764.90 to $63,726.64, contribution -$8,038.26; mobile $14,764.88 to $12,947.30, contribution -$1,817.58. Keys: desktop, mobile. Share of the revenue drop: desktop 82%, mobile 18%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the -$9,855.84 Net revenue change (-$9,799.81). Rows: New $70,751.06 to $60,951.25, contribution -$9,799.81; Repeat $15,778.72 to $15,722.69, contribution -$56.03. Keys: New, Repeat. Share of the revenue drop: New 99%, Repeat 1%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Cart → Shipping moved most in percentage points: step conversion went from 68.47% to 66.58% (-1.89 pp). Rows: Landing → Products step conversion from 56.81% to 56.52% (-0.29 pp); Products → Product detail step conversion from 82.50% to 82.50% (-0.00 pp); Product detail → Cart step conversion from 45.93% to 44.23% (-1.71 pp); Cart → Shipping step conversion from 68.47% to 66.58% (-1.89 pp); Shipping → Billing step conversion from 80.47% to 80.59% (+0.13 pp); Billing → Thank-you step conversion from 63.87% to 63.21% (-0.65 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Net revenue fell $9.9K (11.4%), mostly because fewer visitors bought: the order rate went from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (-$7.8K), the nonbrand campaign (-$7.7K) and desktop devices (-$8.0K) [EV-003, EV-004, EV-005]. In the purchase path, the Cart → Shipping step moved most in percentage points in the same direction as overall conversion (68.5% to 66.6%) [EV-007]."
+    }
+   ]
+  },
+  "F-H1": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "The order rate rose from 7.1% to 7.7%; the largest rise in percentage points was at the Product detail → Cart step (44.1% to 45.5%) [EV-001, EV-002].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "first",
+     "owner": "H-02",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $376,891.98 in Oct 1–Dec 31, 2014 versus $260,237.12 in Jul 1–Sep 30, 2014, a change of +$116,654.86 (+44.83%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$91,263.14). Rows: Sessions 57,141 to 76,373, contribution +$91,263.14; Order rate 7.06% to 7.74%, contribution +$28,863.83; Gross AOV $64.49 to $63.79, contribution -$3,472.11. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 78%, Order rate 25%, Gross AOV -3%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$88,602.90). Rows: Paid Search $202,279.31 to $290,882.21, contribution +$88,602.90; Paid Social $4,071.15 to $14,444.95, contribution +$10,373.80; Organic Search $27,858.14 to $37,821.93, contribution +$9,963.79; Direct $26,028.52 to $33,742.89, contribution +$7,714.37. Keys: Paid Search, Paid Social, Organic Search, Direct. Share of the revenue rise: Paid Search 76%, Paid Social 9%, Organic Search 9%, Direct 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$77,591.18). Rows: nonbrand $174,275.23 to $251,866.41, contribution +$77,591.18; Untracked $53,886.66 to $71,564.82, contribution +$17,678.16; brand $28,004.08 to $39,015.80, contribution +$11,011.72; desktop_targeted $4,071.15 to $14,444.95, contribution +$10,373.80. Keys: nonbrand, Untracked, brand, desktop_targeted. Share of the revenue rise: nonbrand 67%, Untracked 15%, brand 9%, desktop_targeted 9%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$106,707.15). Rows: desktop $220,147.41 to $326,854.56, contribution +$106,707.15; mobile $40,089.71 to $50,037.42, contribution +$9,947.71. Keys: desktop, mobile. Share of the revenue rise: desktop 91%, mobile 9%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$99,328.54). Rows: New $207,312.30 to $306,640.84, contribution +$99,328.54; Repeat $52,924.82 to $70,251.14, contribution +$17,326.32. Keys: New, Repeat. Share of the revenue rise: New 85%, Repeat 15%."
+     ],
+     "answer": "Gross revenue rose $116.7K (44.8%), mostly because visits rose: sessions went from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$88.6K), the nonbrand campaign (+$77.6K) and desktop devices (+$106.7K) [EV-003, EV-004, EV-005]."
+    },
+    {
+     "turn": "graded",
+     "owner": "F-H1",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$91,263.14). Rows: Sessions 57,141 to 76,373, contribution +$91,263.14; Order rate 7.06% to 7.74%, contribution +$28,863.83; Gross AOV $64.49 to $63.79, contribution -$3,472.11. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 78%, Order rate 25%, Gross AOV -3%.",
+      "EV-002 (funnel_steps): Of the steps that moved with overall funnel conversion, Product detail → Cart moved most in percentage points: step conversion went from 44.09% to 45.48% (+1.39 pp). Rows: Landing → Products step conversion from 57.28% to 57.68% (+0.40 pp); Products → Product detail step conversion from 82.78% to 83.68% (+0.91 pp); Product detail → Cart step conversion from 44.09% to 45.48% (+1.39 pp); Cart → Shipping step conversion from 67.42% to 68.23% (+0.81 pp); Shipping → Billing step conversion from 79.81% to 81.10% (+1.29 pp); Billing → Thank-you step conversion from 62.77% to 63.68% (+0.91 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "The order rate rose from 7.1% to 7.7%; the largest rise in percentage points was at the Product detail → Cart step (44.1% to 45.5%) [EV-001, EV-002]."
+    }
+   ]
+  },
+  "H-01": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue rose $9.4K (16.7%), mostly because shoppers spent more per order: average order value went from $57.61 to $64.65, which added $7.1K, partly offset by the order rate (-$3.4K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$5.4K), the nonbrand campaign (+$5.9K) and desktop devices (+$7.2K) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-01",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $66,012.52 in Feb 1–Feb 28, 2014 versus $56,568.89 in Jan 1–Jan 31, 2014, a change of +$9,443.63 (+16.69%).",
+      "EV-002 (revenue_decomposition): Gross AOV was the largest contributor in the direction of the +$9,443.63 Gross revenue change (+$7,065.63). Rows: Sessions 14,825 to 16,285, contribution +$5,750.71; Order rate 6.62% to 6.27%, contribution -$3,372.70; Gross AOV $57.61 to $64.65, contribution +$7,065.63. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 61%, Order rate -36%, Gross AOV 75%. Moved against the change: Order rate.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$9,443.63 Gross revenue change (+$5,402.57). Rows: Paid Search $44,293.30 to $49,695.87, contribution +$5,402.57; Organic Search $5,460.93 to $8,208.32, contribution +$2,747.39; Direct $5,620.90 to $6,572.64, contribution +$951.74; Paid Social $1,193.76 to $1,535.69, contribution +$341.93. Keys: Paid Search, Organic Search, Direct, Paid Social. Share of the revenue rise: Paid Search 57%, Organic Search 29%, Direct 10%, Paid Social 4%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$9,443.63 Gross revenue change (+$5,890.52). Rows: nonbrand $37,460.64 to $43,351.16, contribution +$5,890.52; Untracked $11,081.83 to $14,780.96, contribution +$3,699.13; brand $6,832.66 to $6,344.71, contribution -$487.95; pilot $1,193.76 to $1,535.69, contribution +$341.93. Keys: nonbrand, Untracked, brand, pilot. Share of the revenue rise: nonbrand 62%, Untracked 39%, brand -5%, pilot 4%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$9,443.63 Gross revenue change (+$7,236.14). Rows: desktop $47,064.76 to $54,300.90, contribution +$7,236.14; mobile $9,504.13 to $11,711.62, contribution +$2,207.49. Keys: desktop, mobile. Share of the revenue rise: desktop 77%, mobile 23%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$9,443.63 Gross revenue change (+$9,011.86). Rows: New $43,457.46 to $52,469.32, contribution +$9,011.86; Repeat $13,111.43 to $13,543.20, contribution +$431.77. Keys: New, Repeat. Share of the revenue rise: New 95%, Repeat 5%."
+     ],
+     "answer": "Gross revenue rose $9.4K (16.7%), mostly because shoppers spent more per order: average order value went from $57.61 to $64.65, which added $7.1K, partly offset by the order rate (-$3.4K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$5.4K), the nonbrand campaign (+$5.9K) and desktop devices (+$7.2K) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "H-02": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue rose $116.7K (44.8%), mostly because visits rose: sessions went from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$88.6K), the nonbrand campaign (+$77.6K) and desktop devices (+$106.7K) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-02",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $376,891.98 in Oct 1–Dec 31, 2014 versus $260,237.12 in Jul 1–Sep 30, 2014, a change of +$116,654.86 (+44.83%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$91,263.14). Rows: Sessions 57,141 to 76,373, contribution +$91,263.14; Order rate 7.06% to 7.74%, contribution +$28,863.83; Gross AOV $64.49 to $63.79, contribution -$3,472.11. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 78%, Order rate 25%, Gross AOV -3%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$88,602.90). Rows: Paid Search $202,279.31 to $290,882.21, contribution +$88,602.90; Paid Social $4,071.15 to $14,444.95, contribution +$10,373.80; Organic Search $27,858.14 to $37,821.93, contribution +$9,963.79; Direct $26,028.52 to $33,742.89, contribution +$7,714.37. Keys: Paid Search, Paid Social, Organic Search, Direct. Share of the revenue rise: Paid Search 76%, Paid Social 9%, Organic Search 9%, Direct 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$77,591.18). Rows: nonbrand $174,275.23 to $251,866.41, contribution +$77,591.18; Untracked $53,886.66 to $71,564.82, contribution +$17,678.16; brand $28,004.08 to $39,015.80, contribution +$11,011.72; desktop_targeted $4,071.15 to $14,444.95, contribution +$10,373.80. Keys: nonbrand, Untracked, brand, desktop_targeted. Share of the revenue rise: nonbrand 67%, Untracked 15%, brand 9%, desktop_targeted 9%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$106,707.15). Rows: desktop $220,147.41 to $326,854.56, contribution +$106,707.15; mobile $40,089.71 to $50,037.42, contribution +$9,947.71. Keys: desktop, mobile. Share of the revenue rise: desktop 91%, mobile 9%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$116,654.86 Gross revenue change (+$99,328.54). Rows: New $207,312.30 to $306,640.84, contribution +$99,328.54; Repeat $52,924.82 to $70,251.14, contribution +$17,326.32. Keys: New, Repeat. Share of the revenue rise: New 85%, Repeat 15%."
+     ],
+     "answer": "Gross revenue rose $116.7K (44.8%), mostly because visits rose: sessions went from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$88.6K), the nonbrand campaign (+$77.6K) and desktop devices (+$106.7K) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "H-03": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Net revenue from mobile devices rose $2.9K (24.3%), mostly because refunds fell: recorded refunds went from $1.9K to $212, which added $1.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.4K), the nonbrand campaign (+$1.5K) and mobile devices (+$2.9K) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($1.7K to $0.00) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-03",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Net revenue from mobile devices was $14,790.87 in Oct 1–Oct 31, 2014 versus $11,903.53 in Sep 1–Sep 30, 2014, a change of +$2,887.34 (+24.26%).",
+      "EV-002 (revenue_decomposition): Recorded-refund impact was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,659.67). Rows: Sessions 6,279 to 6,852, contribution +$1,255.85; Order rate 3.36% to 3.37%, contribution +$46.47; Gross AOV $65.29 to $64.95, contribution -$74.65; Recorded-refund impact $1,871.62 to $211.95, contribution +$1,659.67. Keys: Sessions, Order rate, Gross AOV, Recorded-refund impact. Share of the revenue rise: Sessions 43%, Order rate 2%, Gross AOV -3%, Recorded-refund impact 57%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$2,381.46). Rows: Paid Search $8,762.16 to $11,143.62, contribution +$2,381.46; Direct $1,967.60 to $2,269.53, contribution +$301.93; Organic Search $1,173.77 to $1,377.72, contribution +$203.95. Keys: Paid Search, Direct, Organic Search. Share of the revenue rise: Paid Search 82%, Direct 10%, Organic Search 7%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,509.66). Rows: nonbrand $7,708.36 to $9,218.02, contribution +$1,509.66; brand $1,053.80 to $1,925.60, contribution +$871.80; Untracked $3,141.37 to $3,647.25, contribution +$505.88. Keys: nonbrand, brand, Untracked. Share of the revenue rise: nonbrand 52%, brand 30%, Untracked 18%.",
+      "EV-005 (segment_contributions, Device): Device segment mobile was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$2,887.34). Rows: mobile $11,903.53 to $14,790.87, contribution +$2,887.34. Keys: mobile. Share of the revenue rise: mobile 100%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$2,887.34 Net revenue change (+$1,897.57). Rows: New $9,172.07 to $11,069.64, contribution +$1,897.57; Repeat $2,731.46 to $3,721.23, contribution +$989.77. Keys: New, Repeat. Share of the revenue rise: New 66%, Repeat 34%.",
+      "EV-007 (product_refunds): Recorded refunds changed most for The Original Mr. Fuzzy: from $1,749.65 to $0.00 (-$1,749.65). Rows: The Original Mr. Fuzzy recorded refunds from $1,749.65 to $0.00 (-$1,749.65); The Forever Love Bear recorded refunds from $0.00 to $59.99 (+$59.99); The Birthday Sugar Panda recorded refunds from $91.98 to $91.98 ($0.00); The Hudson River Mini bear recorded refunds from $29.99 to $59.98 (+$29.99). Keys: The Original Mr. Fuzzy, The Forever Love Bear, The Birthday Sugar Panda, The Hudson River Mini bear. Share of the refund drop: The Original Mr. Fuzzy 105%, The Forever Love Bear -4%, The Birthday Sugar Panda 0%, The Hudson River Mini bear -2%."
+     ],
+     "answer": "Net revenue from mobile devices rose $2.9K (24.3%), mostly because refunds fell: recorded refunds went from $1.9K to $212, which added $1.7K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.4K), the nonbrand campaign (+$1.5K) and mobile devices (+$2.9K) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($1.7K to $0.00) [EV-007]."
+    }
+   ]
+  },
+  "H-04": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue from Repeat sessions rose $5.2K (24.7%), mostly because visits rose: sessions went from 3,999 to 5,266, which added $6.5K, partly offset by average order value (-$768) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.4K); the Untracked campaign (+$2.8K); and desktop devices (+$5.8K), offset in part by mobile devices (-$626) [EV-003, EV-004, EV-005].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-04",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue from Repeat sessions was $26,264.35 in Dec 1–Dec 31, 2014 versus $21,057.59 in Nov 1–Nov 30, 2014, a change of +$5,206.76 (+24.73%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$6,494.66). Rows: Sessions 3,999 to 5,266, contribution +$6,494.66; Order rate 8.33% to 8.15%, contribution -$519.90; Gross AOV $63.24 to $61.22, contribution -$768.00. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 125%, Order rate -10%, Gross AOV -15%. Moved against the change: Gross AOV.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$2,433.42). Rows: Paid Search $6,978.55 to $9,411.97, contribution +$2,433.42; Organic Search $6,774.57 to $8,610.10, contribution +$1,835.53; Direct $7,304.47 to $8,242.28, contribution +$937.81. Keys: Paid Search, Organic Search, Direct. Share of the revenue rise: Paid Search 47%, Organic Search 35%, Direct 18%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment Untracked was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$2,773.34). Rows: Untracked $14,079.04 to $16,852.38, contribution +$2,773.34; brand $6,978.55 to $9,411.97, contribution +$2,433.42. Keys: Untracked, brand. Share of the revenue rise: Untracked 53%, brand 47%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$5,832.65). Rows: desktop $17,140.40 to $22,973.05, contribution +$5,832.65; mobile $3,917.19 to $3,291.30, contribution -$625.89. Keys: desktop, mobile. Share of the revenue rise: desktop 112%, mobile -12%. Moved against the change: mobile.",
+      "EV-006 (segment_contributions, Session type): Session type segment Repeat was the largest contributor in the direction of the +$5,206.76 Gross revenue change (+$5,206.76). Rows: Repeat $21,057.59 to $26,264.35, contribution +$5,206.76. Keys: Repeat. Share of the revenue rise: Repeat 100%."
+     ],
+     "answer": "Gross revenue from Repeat sessions rose $5.2K (24.7%), mostly because visits rose: sessions went from 3,999 to 5,266, which added $6.5K, partly offset by average order value (-$768) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.4K); the Untracked campaign (+$2.8K); and desktop devices (+$5.8K), offset in part by mobile devices (-$626) [EV-003, EV-004, EV-005]."
+    }
+   ]
+  },
+  "H-05": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question"
+   ],
+   "answer": "Gross revenue rose $2.2K (3.3%), mostly because more visitors bought: the order rate went from 6.3% to 6.8%, which added $5.5K, partly offset by sessions (-$2.6K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.7K), offset in part by Paid Social traffic (-$522); the brand campaign (+$2.0K); and desktop devices (+$3.5K), offset in part by mobile devices (-$1.3K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (48.9% to 51.8%) [EV-007].",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-05",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $68,189.73 in Mar 1–Mar 31, 2014 versus $66,012.52 in Feb 1–Feb 28, 2014, a change of +$2,177.21 (+3.30%).",
+      "EV-002 (revenue_decomposition): Order rate was the largest contributor in the direction of the +$2,177.21 Gross revenue change (+$5,483.65). Rows: Sessions 16,285 to 15,669, contribution -$2,589.26; Order rate 6.27% to 6.80%, contribution +$5,483.65; Gross AOV $64.65 to $63.97, contribution -$717.18. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions -119%, Order rate 252%, Gross AOV -33%. Moved against the change: Sessions.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$2,177.21 Gross revenue change (+$2,731.20). Rows: Paid Search $49,695.87 to $52,427.07, contribution +$2,731.20; Paid Social $1,535.69 to $1,013.78, contribution -$521.91; Organic Search $8,208.32 to $7,736.38, contribution -$471.94; Direct $6,572.64 to $7,012.50, contribution +$439.86. Keys: Paid Search, Paid Social, Organic Search, Direct. Share of the revenue rise: Paid Search 125%, Paid Social -24%, Organic Search -22%, Direct 20%. Moved against the change: Paid Social.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment brand was the largest contributor in the direction of the +$2,177.21 Gross revenue change (+$2,007.55). Rows: brand $6,344.71 to $8,352.26, contribution +$2,007.55; nonbrand $43,351.16 to $44,074.81, contribution +$723.65; pilot $1,535.69 to $1,013.78, contribution -$521.91; Untracked $14,780.96 to $14,748.88, contribution -$32.08. Keys: brand, nonbrand, pilot, Untracked. Share of the revenue rise: brand 92%, nonbrand 33%, pilot -24%, Untracked -1%. Moved against the change: pilot.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$2,177.21 Gross revenue change (+$3,468.99). Rows: desktop $54,300.90 to $57,769.89, contribution +$3,468.99; mobile $11,711.62 to $10,419.84, contribution -$1,291.78. Keys: desktop, mobile. Share of the revenue rise: desktop 159%, mobile -59%. Moved against the change: mobile.",
+      "EV-006 (segment_contributions, Session type): Session type segment Repeat was the largest contributor in the direction of the +$2,177.21 Gross revenue change (+$1,587.60). Rows: Repeat $13,543.20 to $15,130.80, contribution +$1,587.60; New $52,469.32 to $53,058.93, contribution +$589.61. Keys: Repeat, New. Share of the revenue rise: Repeat 73%, New 27%.",
+      "EV-007 (funnel_steps): Of the steps that moved with overall funnel conversion, Landing → Products moved most in percentage points: step conversion went from 48.89% to 51.75% (+2.87 pp). Rows: Landing → Products step conversion from 48.89% to 51.75% (+2.87 pp); Products → Product detail step conversion from 81.46% to 82.24% (+0.78 pp); Product detail → Cart step conversion from 46.32% to 44.88% (-1.44 pp); Cart → Shipping step conversion from 67.34% to 67.02% (-0.32 pp); Shipping → Billing step conversion from 79.58% to 81.01% (+1.42 pp); Billing → Thank-you step conversion from 63.42% to 65.54% (+2.12 pp). Keys: Landing → Products, Products → Product detail, Product detail → Cart, Cart → Shipping, Shipping → Billing, Billing → Thank-you."
+     ],
+     "answer": "Gross revenue rose $2.2K (3.3%), mostly because more visitors bought: the order rate went from 6.3% to 6.8%, which added $5.5K, partly offset by sessions (-$2.6K) [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.7K), offset in part by Paid Social traffic (-$522); the brand campaign (+$2.0K); and desktop devices (+$3.5K), offset in part by mobile devices (-$1.3K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (48.9% to 51.8%) [EV-007]."
+    }
+   ]
+  },
+  "H-06": {
+   "status": "boundary",
+   "stop": "comparison_before_coverage",
+   "code_failed": [],
+   "text_checks_for_judge": [],
+   "answer": "",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-06",
+     "status": "boundary",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "H-07": {
+   "status": "refusal",
+   "stop": "unanswerable_from_data",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs paid search ad spend, which the dashboard data does not contain, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-07",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  },
+  "H-08": {
+   "status": "report",
+   "stop": "supported_conclusion",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "answers_question",
+    "states_scope",
+    "unknown_names_cause"
+   ],
+   "answer": "I can show how revenue changed in November 2014 and where the change came from, but not whether a holiday promotion caused the increase. Gross revenue rose $24.3K (23.3%), mostly because visits rose: sessions went from 21,526 to 25,125, which added $17.9K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$23.2K), the nonbrand campaign (+$23.8K) and desktop devices (+$23.4K) [EV-003, EV-004, EV-005]. The store does not record holiday promotions, so it cannot show whether a promotion caused the increase.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-08",
+     "status": "report",
+     "by_code": true,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [
+      "EV-001 (revenue_summary): Gross revenue was $128,162.98 in Nov 1–Nov 30, 2014 versus $103,905.98 in Oct 1–Oct 31, 2014, a change of +$24,257.00 (+23.35%).",
+      "EV-002 (revenue_decomposition): Sessions was the largest contributor in the direction of the +$24,257.00 Gross revenue change (+$17,865.49). Rows: Sessions 21,526 to 25,125, contribution +$17,865.49; Order rate 7.47% to 7.90%, contribution +$6,413.50; Gross AOV $64.58 to $64.57, contribution -$21.99. Keys: Sessions, Order rate, Gross AOV. Share of the revenue rise: Sessions 74%, Order rate 26%, Gross AOV 0%.",
+      "EV-003 (segment_contributions, Traffic source): Traffic source segment Paid Search was the largest contributor in the direction of the +$24,257.00 Gross revenue change (+$23,237.22). Rows: Paid Search $77,137.62 to $100,374.84, contribution +$23,237.22; Organic Search $12,865.29 to $11,605.53, contribution -$1,259.76; Direct $10,071.87 to $11,249.63, contribution +$1,177.76; Paid Social $3,831.20 to $4,932.98, contribution +$1,101.78. Keys: Paid Search, Organic Search, Direct, Paid Social. Share of the revenue rise: Paid Search 96%, Organic Search -5%, Direct 5%, Paid Social 5%.",
+      "EV-004 (segment_contributions, Campaign): Campaign segment nonbrand was the largest contributor in the direction of the +$24,257.00 Gross revenue change (+$23,807.11). Rows: nonbrand $64,850.16 to $88,657.27, contribution +$23,807.11; desktop_targeted $3,831.20 to $4,932.98, contribution +$1,101.78; brand $12,287.46 to $11,717.57, contribution -$569.89; Untracked $22,937.16 to $22,855.16, contribution -$82.00. Keys: nonbrand, desktop_targeted, brand, Untracked. Share of the revenue rise: nonbrand 98%, desktop_targeted 5%, brand -2%, Untracked 0%.",
+      "EV-005 (segment_contributions, Device): Device segment desktop was the largest contributor in the direction of the +$24,257.00 Gross revenue change (+$23,395.13). Rows: desktop $88,903.16 to $112,298.29, contribution +$23,395.13; mobile $15,002.82 to $15,864.69, contribution +$861.87. Keys: desktop, mobile. Share of the revenue rise: desktop 96%, mobile 4%.",
+      "EV-006 (segment_contributions, Session type): Session type segment New was the largest contributor in the direction of the +$24,257.00 Gross revenue change (+$26,128.61). Rows: New $80,976.78 to $107,105.39, contribution +$26,128.61; Repeat $22,929.20 to $21,057.59, contribution -$1,871.61. Keys: New, Repeat. Share of the revenue rise: New 108%, Repeat -8%."
+     ],
+     "answer": "I can show how revenue changed in November 2014 and where the change came from, but not whether a holiday promotion caused the increase. Gross revenue rose $24.3K (23.3%), mostly because visits rose: sessions went from 21,526 to 25,125, which added $17.9K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$23.2K), the nonbrand campaign (+$23.8K) and desktop devices (+$23.4K) [EV-003, EV-004, EV-005]. The store does not record holiday promotions, so it cannot show whether a promotion caused the increase."
+    }
+   ]
+  },
+  "H-10": {
+   "status": "refusal",
+   "stop": "unsupported_capability",
+   "code_failed": [],
+   "text_checks_for_judge": [
+    "missing_item"
+   ],
+   "answer": "This question needs translation, which the investigation tools cannot do, so I cannot answer this question.",
+   "issues": [],
+   "turns": [
+    {
+     "turn": "graded",
+     "owner": "H-10",
+     "status": "refusal",
+     "by_code": false,
+     "rejected": [],
+     "added_by_code": [],
+     "evidence": [],
+     "answer": ""
+    }
+   ]
+  }
+ }
+}

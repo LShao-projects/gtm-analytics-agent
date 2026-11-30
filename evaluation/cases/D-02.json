@@ -1,0 +1,98 @@
+{
+  "case_id": "D-02",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "why did revenue go up so much in nov 2013 vs oct 2013",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-11",
+  "page": {
+    "current": [
+      "2013-11",
+      "2013-11"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-10",
+      "2013-10"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        10773,
+        14032
+      ],
+      "orders": [
+        708,
+        861
+      ],
+      "gross_revenue": [
+        38242.62,
+        46631.02
+      ],
+      "refund_amount": [
+        969.81,
+        929.82
+      ],
+      "net_revenue": [
+        37272.81,
+        45701.2
+      ],
+      "revenue": [
+        38242.62,
+        46631.02
+      ],
+      "conversion_rate": [
+        0.06572,
+        0.06136
+      ],
+      "aov": [
+        54.02,
+        54.16
+      ]
+    },
+    "revenue_change": 8388.4,
+    "relative_change": 0.219347,
+    "gross_change": 8388.4,
+    "decomposition": {
+      "Sessions": 11199.98,
+      "Order rate": -2924.99,
+      "Gross AOV": 113.42
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 7828.5
+      },
+      "Campaign": {
+        "nonbrand": 7588.55
+      },
+      "Device": {
+        "desktop": 5458.95
+      },
+      "Session type": {
+        "New": 8738.34
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

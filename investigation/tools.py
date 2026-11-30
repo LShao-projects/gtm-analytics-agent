@@ -5,9 +5,14 @@ from typing import Callable
 
 import pandas as pd
 
+from dashboard.data import query_df
 from dashboard.metrics import (
+    PRODUCT_ROLE_VALUES,
+    VALID_ORDER_SIZES,
+    funnel_summary,
     overview_drivers,
     overview_kpis,
+    product_performance,
     revenue_driver_contributions,
     segment_contributions as calculate_segment_contributions,
 )
@@ -22,6 +27,7 @@ SUPPORTED_SEGMENT_DIMENSIONS = (
     "Device",
     "Session type",
 )
+TOOL_NAMES = ("revenue_summary", "revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
 
 
 class ToolInputError(ValueError):
@@ -65,6 +71,8 @@ class InvestigationTools:
             "revenue_summary": self.revenue_summary,
             "revenue_decomposition": self.revenue_decomposition,
             "segment_contributions": self.segment_contributions,
+            "funnel_steps": self.funnel_steps,
+            "product_refunds": self.product_refunds,
         }
         tool = tools.get(tool_name)
         if tool is None:
@@ -152,6 +160,7 @@ class InvestigationTools:
                 "observed_change": observed_change,
                 "contribution_sum": contribution_sum,
                 "reconciliation_error": contribution_sum - observed_change,
+                "available": bool(drivers),
                 "drivers": drivers,
             },
         )
@@ -211,3 +220,65 @@ class InvestigationTools:
             },
         )
 
+
+    def funnel_steps(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Step conversion of each website-funnel step in both periods (the Website Funnel page)."""
+        if scope.comparison_period is None:
+            raise ToolInputError("Funnel steps require a comparison period")
+        current = funnel_summary(self.database_path, scope.filters, scope.current_period)
+        comparison = funnel_summary(self.database_path, scope.filters, scope.comparison_period)
+        steps = [
+            {
+                "transition": str(now.transition),
+                "comparison": _clean_value(before.step_conversion),
+                "current": _clean_value(now.step_conversion),
+            }
+            for now, before in zip(current.itertuples(), comparison.itertuples())
+            if pd.notna(now.transition)
+        ]
+        return self.registry.register(
+            "funnel_steps",
+            scope,
+            {
+                "revenue_basis": scope.revenue_basis,
+                "total_comparison": _clean_value(comparison.iloc[-1]["total_conversion"]),
+                "total_current": _clean_value(current.iloc[-1]["total_conversion"]),
+                "steps": steps,
+            },
+        )
+
+    def product_refunds(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Recorded refunds by product in both periods, dated when the refund was recorded."""
+        if scope.comparison_period is None:
+            raise ToolInputError("Product refunds require a comparison period")
+        products = tuple(
+            query_df(self.database_path, "SELECT product_name FROM products ORDER BY product_id")["product_name"]
+        )
+
+        def refunds(period) -> dict[str, float]:
+            frame = product_performance(
+                self.database_path,
+                scope.filters,
+                period,
+                products=products,
+                item_roles=tuple(PRODUCT_ROLE_VALUES),
+                order_sizes=tuple(sorted(VALID_ORDER_SIZES)),
+                date_basis="Refund date",
+            )
+            return {str(row.product): float(row.refunded_amount) for row in frame.itertuples()}
+
+        current, comparison = refunds(scope.current_period), refunds(scope.comparison_period)
+        rows = [
+            {"product": name, "comparison": comparison.get(name, 0.0), "current": current.get(name, 0.0)}
+            for name in products
+        ]
+        return self.registry.register(
+            "product_refunds",
+            scope,
+            {
+                "revenue_basis": scope.revenue_basis,
+                "total_comparison": sum(row["comparison"] for row in rows),
+                "total_current": sum(row["current"] for row in rows),
+                "products": rows,
+            },
+        )

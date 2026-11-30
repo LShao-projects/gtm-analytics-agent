@@ -1,0 +1,31 @@
+{
+  "case_id": "T2-06",
+  "split": "final_test",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-30",
+  "question": "What was our customer satisfaction score in 2013?",
+  "contract": {
+    "type": "refusal",
+    "result_class": "unanswerable_from_data",
+    "missing_kind": "data",
+    "keywords": [
+      "satisfaction",
+      "survey"
+    ]
+  },
+  "as_of_month": null,
+  "page": null,
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {},
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-30",
+  "approved_by": "user reviewed T2-01..T2-08 on 2026-11-30"
+}

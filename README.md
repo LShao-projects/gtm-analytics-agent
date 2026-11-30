@@ -5,12 +5,17 @@ A Streamlit revenue dashboard for the Maven Fuzzy Factory e-commerce dataset, pl
 ## What it does
 
 - **Dashboard:** Executive Overview, Acquisition, Website Funnel, Products & Refunds, and a Data Guide. Filters sit above each page.
-- **Investigation agent** (right panel, collapsible): reads the page's period, filters, and revenue basis, then calls read-only tools and returns a report.
-  - Facts and numbers are rendered by code from recorded evidence; the model only chooses which claims to make.
-  - A validator rejects uncited numbers and causal wording.
-  - Every run has budgets (tool calls, repeats, time) and ends with a stop reason and a trace.
-  - Definition questions are answered from the Data Guide. Unsupported or unanswerable questions (for example A/B tests) return a structured refusal.
-- **Midpoint scope:** Gross or Net revenue change between two periods, with ranked contributors by traffic source, UTM source, campaign, device, or session type. Funnel, refund, and A/B investigations are not implemented yet.
+- **Investigation agent** (right panel, collapsible): reads the page's period, filters and revenue basis and works in a ReAct-style loop. It first states how it reads the question (what is asked, which measure, whether it asks about a change, the revenue basis it names, and what it can and cannot answer), writes a one-line thought before every step (a step may list several tool calls), and then answers. The periods and revenue basis come from that reading and the page settings; no step of the agent matches keywords.
+  - The answer leads with the reason, in two to four sentences, the way an analyst reports to a manager, for example: "Gross revenue fell $8.88K (9.99%), mostly because the order rate slipped from 7.57% to 6.99%, which cost $6.73K [EV-001, EV-002]." (June 2014 versus May 2014.) Figures use the dashboard's format (two decimals, $K and $M). For a partly answerable question, code puts what it can and cannot answer before the facts and what the data lacks after them; other answers carry no caveat unless the data itself prevents the answer.
+  - Before it accepts an answer, code checks that the evidence covers what the question needs (for a revenue question: the summary, the decomposition, the four segment breakdowns, and the funnel or refund branch of the part that moved most); anything missing is fetched and the model answers again with it. Code, not the model, records the facts behind the answer from that evidence.
+  - Every number in an answer is filled in by code from recorded evidence, and each sentence ends with the evidence it cites (badges that match the Evidence tables). Below the answer, **Evidence** shows each record as a table with one line on how it is calculated (for example, the revenue decomposition is a Shapley split of sessions × order rate × AOV), and **Investigation trace** shows every step. Each evidence line lists every row with its values in both periods, so the model sees which row a figure belongs to, and the share of the change of each decomposition term, segment and product, so it can judge how large a part is; funnel steps are compared in percentage points only. Code checks only the answer's structure (every number is an evidence reference; each item is one sentence that cites evidence and names in words every row it cites; the first sentence gives the value of what moved most (or of the measure asked about); the earlier period comes before the later one; no number repeats; a decomposition term larger than the whole change comes with the term that offset it; at most four sentences and about 90 words); a closing sentence that cites nothing is taken as what the data cannot show and moved to the unknown claim; whether the wording fits the evidence is judged by meaning during evaluation. If the model's answer fails twice, code writes the answer from the verified facts.
+  - Every run has budgets (8 tool calls, 1 repeat, 90 seconds, 12 iterations) and ends with a stop reason and a trace that includes each thought.
+  - Definition questions are answered from the Data Guide. A question the data or tools cannot answer gets one sentence that names the missing data or method, for example "This question needs ad spend, which the dashboard data does not contain, so I cannot answer this question."; code checks the named data against the data catalog. A partly answerable question (for example whether a cut in ad spend caused a drop) is answered for the part the data covers, saying first what it can and cannot answer.
+  - A period outside the data returns a boundary result; when a period has no sessions or orders, the answer says the change cannot be split into its parts.
+  - A **Follow up** button under each answer asks the next question with the earlier scope; without it, every question starts fresh.
+  - The agent uses the page's global filters, and on Acquisition also its Ad content and Referrer type filters. Page controls its tools cannot apply (Acquisition and Funnel landing page, Funnel product-detail page and billing path, Products & Refunds product, item role, order size and purchase-date refund basis) are listed under the question as "Not applied by the agent", so a mismatch with the page is visible.
+  - A question that names one month is compared with the month before it when the page's comparison does not cover that month; a change question with no month and no comparison period gets a clarifying question.
+- **Scope:** Gross or Net revenue change between two periods, or a change in sessions, order rate, average order value or refunds: the change, its decomposition into sessions, order rate and AOV (plus refunds for Net), the contributors by traffic source, UTM source, campaign, device or session type, and two branches, the website-funnel step and the product refunds that moved most. A/B-test analysis, forecasts and trend questions are not supported.
 
 ## Run it
 
@@ -28,23 +33,21 @@ python3 -m venv .venv
 
 Open the printed URL (normally `http://localhost:8501`) in a window at least 1280 px wide; narrower windows show the agent below the page. The dashboard works at this point; the agent needs a model, below.
 
-## Connect the agent to Gemini
+## Connect the agent to a model
 
-The agent calls `gemini-3-flash-preview` on Vertex AI (location `global`). No API key is used or stored; it authenticates with your own Google Cloud credentials.
+The agent calls OpenAI `gpt-5.4-mini-2026-03-17` through the Responses API with a strict JSON schema; the evaluation's AI judge calls `o3`. No key is stored in the repository.
 
-1. Have a Google Cloud project with billing enabled and the Vertex AI API turned on (`gcloud services enable aiplatform.googleapis.com`).
-2. Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and sign in so the app can find credentials:
+1. Create an API key and export it in your shell, for example in `~/.zshrc`:
 
    ```bash
-   gcloud auth application-default login
-   gcloud auth application-default set-quota-project YOUR_PROJECT_ID
+   export OPENAI_API_KEY="your key"
    ```
 
-3. Restart Streamlit. In the agent panel, open the settings icon and keep **Gemini (live)** selected, then ask a question.
+2. Restart Streamlit. In the agent panel, open the settings icon and keep **OpenAI (live)** selected.
 
-The project is taken from `GOOGLE_CLOUD_PROJECT` if set, otherwise from the credentials above. `GTM_AGENT_MODEL` overrides the model name. A live investigation costs a fraction of a cent.
+`GTM_OPENAI_MODEL` overrides the agent model.
 
-**No Google Cloud access?** Choose **Scripted replay (no model call)** in the same settings. It runs the real tools on the page's current period and filters, but follows a fixed sequence and ignores the question wording, so it only demonstrates the pipeline.
+**No API key?** Choose **Example replays (no model call)** in the same settings. Each page offers three recorded runs of the agent (gpt-5.4-mini) taken from the evaluation, including one two-turn follow-up on Website Funnel. Showing an example sets the dashboard's period, comparison, revenue basis and filters to the ones it was asked with, then replays the model's recorded decisions through the unchanged tools, checks and renderer, so every number is recomputed from the local database. You cannot ask a new question in this mode. The examples are built by `.venv/bin/python -m evaluation.build_examples`.
 
 ## Test
 
@@ -52,26 +55,92 @@ The project is taken from `GOOGLE_CLOUD_PROJECT` if set, otherwise from the cred
 .venv/bin/python -m pytest -q
 ```
 
-Tests cover the metric layer, dashboard behavior, the agent's tools, validator, and orchestrator, and a frozen reference case (`evaluation/cases/`) reconciled against the real database. Tests that need the database are skipped if it is missing.
+Tests cover the metric layer, dashboard behavior, the agent's tools, validator and orchestrator, and the evaluation code: every frozen case in `evaluation/cases/` is recomputed by two independent computations against the real database. Tests that need the database are skipped if it is missing.
+
+## Evaluation
+
+The agent is graded against frozen cases and compared with a baseline that uses no LLM. How the evaluation works is in [`evaluation/README.md`](evaluation/README.md); the cases and their grading contracts are in [`evaluation/gold-set.md`](evaluation/gold-set.md); the run folders behind each number are described in [`evaluation/results/README.md`](evaluation/results/README.md).
+
+- **Cases:** 50 frozen cases. Expected values come from two independent computations (the agent's tools with the dashboard functions, and a pandas recomputation over the raw tables), which agree on all 1,124 values.
+  - Development: 33 questions and 4 follow-up pairs, used to improve the agent.
+  - Final test: 12 questions and 1 follow-up pair (T2-01 to T2-13): investigations (Gross, Net, a nearly flat month, a filter, a quarter), one question about the order rate only, a partly answerable question, missing data, a missing method, a data boundary, a definition, a clarification and a follow-up. Their months were drawn at random from months no other case uses; the user reviewed them, they were frozen before the agent saw them, and they were run once, on 2026-11-30.
+  - Each time the agent changed substantially, a test set that had already been run and inspected moved to development and a new one replaced it.
+- **Grader:** code checks every value it can compute: status, scope, revenue change, primary contributor, segments, funnel or refund branch, refusal class and tool calls.
+  - An AI judge (`o3`, a different model line from the agent) judges the model-written text by meaning, one criterion per call, and returns a label with a quoted excerpt and a reason. Checks that count toward passing: the answer answers the question; a partly answerable question first says what it can and cannot answer; a refusal names the right missing item; an unknown names the asked cause; a zero-denominator answer says the change cannot be split.
+  - Two judge results are reported separately: answers that disagree with their evidence, and unsupported interpretations.
+  - The judge agreed with 43 of 45 human labels (26/27 rows used to fix its rules, 17/18 rows judged once). Both misses are lenient verdicts on the two separately reported checks.
+- **Baseline:** the same tools, scope rules and checks, with keyword routing, a fixed sequence of tool calls and code-written answers (`evaluation/baseline.py`).
+
+Final test results (run once; the agent answered each item 3 times):
+
+| | Agent (`gpt-5.4-mini`) | Fixed-query baseline |
+|---|---|---|
+| Items passed on every run | 11/13 | 9/13 |
+| Runs passed | 37/39 | 9/13 |
+| Routing correct | 39/39 | 13/13 |
+| Numeric or scope errors | 0/24 | 3/8 |
+| Correct driver (investigations) | 21/21 | 4/7 |
+| Answers that disagree with their evidence (judge) | 0/24 | 0/8 |
+| Unsupported interpretations (judge) | 2/48 | 0/16 |
+| Answers written by code after the model's answer failed the checks twice | 7/24 | 8/8 (always) |
+| Mean seconds per answer | 7.9 | 0.25 |
+
+- **The agent's two failed runs:**
+  - Agent error (T2-01, 1 of 3 runs): the first sentence named the main driver (sessions) without its amount, and a few figures were left at the end of a sentence without words around them.
+  - Judge error (T2-04, 1 of 3 runs): the answer gave the order rate in both months and, in the next sentence, the funnel step that moved most, which the judge's own rule allows; the judge still failed it.
+- **The two unsupported interpretations** were both judge errors: the judge said the store does not record device type, which it does.
+- **The baseline's failures:** three questions use words its keyword list does not know as a change ("jump", "rise", "what about"), so it answered about one month only and got the scope and numbers wrong; one refusal named no missing item.
+- **Sample size:** with 13 items, 11/13 has a one-sided 95% lower bound of about 59%, so these are counts, not reliability claims.
+- **Development check** (37 items, 1 run each, the last round before the final test): 35/37, with no numeric or scope error and the right driver in 20/20 investigations. The two failures were a reversed period ("fell from $80.1K to $88.9K"; a check for it was added before the final test) and a refusal that repeated the question instead of naming the missing data.
+- **Ceiling check:** to separate the mechanism from the model, the model's three jobs (reading the question, choosing tools, writing the answer) were done by hand for the 29 original development items while everything else ran unchanged; all 29 passed, including the judge's checks (`evaluation/results/20261130-oracle-ceiling/`). The remaining failures therefore come from the model's and the judge's variability, not from a case the pipeline cannot pass.
+- **Cost:** about $0.85 for the final test, including the judge.
+
+To reproduce:
+
+```bash
+.venv/bin/python -m evaluation.build_cases
+.venv/bin/python -m evaluation.judge --validate development
+.venv/bin/python -m evaluation.run_eval --system baseline --split all
+.venv/bin/python -m evaluation.run_eval --system agent --split all --runs 1
+.venv/bin/python -m evaluation.run_eval --system agent --split final_test --final --runs 3
+```
+
+`build_cases` recomputes every case with both computations and never rewrites a frozen file. The agent run and the judge need `OPENAI_API_KEY` (above). The judge's held-out rows and the final-test split require `--final` because each is meant to run once. Every run writes `answers.md`, a table of each question beside the complete answer.
 
 ## Layout
 
 - `dashboard/`: metrics, charts, filters, and UI
 - `investigation/`: agent (context, tools, evidence, validator, fact templates, providers, orchestrator)
+- `evaluation/`: how the evaluation works (`README.md`), gold set, case builder, independent recomputation, fixed-query baseline, grader, runner, AI judge (`judge.py`, rules in `judge.md`, human labels in `judge_validation.json`), and answer tables (`answers.py`)
 - `scripts/build_database.py`: builds the SQLite database from the CSVs
 - `docs/data-contract.md`: tables, joins, and metric definitions
 
+## Changes after the final test
+
+The final test ran once, on 2026-11-30, and its results above are unchanged. These changes came after it and were checked with the unit tests, not with the frozen cases (the first three and the example replays were also checked in the browser):
+
+- Answers use the dashboard's number format (two decimals) instead of one decimal.
+- The Details panel under an answer was removed (it repeated the answer); the evidence tables show only the rows the question uses and a line on how each is calculated.
+- A question that names one month with no comparison for it is compared with the month before, instead of getting a clarifying question.
+- The Acquisition page's Ad content and Referrer type filters reach the agent; page controls it cannot apply are listed under the question.
+- Without an API key, the agent panel replays recorded runs of the agent (Example replays).
+
 ## Limitations
 
-- The dataset is fictional and has no ad spend, refund reasons, or technical logs, so the agent cannot explain why a change happened.
-- One frozen development case so far; held-out cases and broader evaluation are still to do.
-- Each question is answered independently; follow-ups do not use earlier answers.
+- The dataset is fictional and has no ad spend, refund reasons, weather or technical logs, so the agent can say which part of revenue moved but not why customers behaved that way.
+- Evaluation is small: 13 final-test items, and the questions were written by the coding agent (only their months and the filter were drawn at random). The judge agreed with 43 of 45 human labels and still makes occasional errors (two in the final test).
+- The answer checks are structural. They catch a missing amount for the main driver, a reversed period, an unnamed row and an uncited sentence, but not figures left without words around them (T2-01).
+- When the model's answer fails the checks twice, code writes it from the verified facts (7 of 24 answers in the final test); these answers are correct but more formulaic.
+- Answers take about 8 seconds, because the agent writes a thought before every step.
+- Follow-ups keep the earlier scope only when the Follow up button is used, and only the previous answer is carried over.
+- The agent explains changes between two periods. With no comparison period on the page, a change question that names no month gets a clarifying question, and a question about one period (for example which traffic source brings the most revenue) can be answered only at the level of total revenue. Trend questions are not supported.
+- Landing page, product-detail page, billing path and product choices are not applied by the agent's tools; the panel lists them when they are set.
 
 ## Resources
 
 - Data: [Maven Analytics toy store database](https://mavenanalytics.io/data-playground/toy-store-e-commerce-database), via the public copy above (pinned commit).
-- Libraries: Streamlit, streamlit-shadcn-ui, pandas, Plotly, google-genai, pytest.
-- Model: Google Gemini through Vertex AI.
+- Libraries: Streamlit, streamlit-shadcn-ui, pandas, Plotly, openai, pytest.
+- Models: OpenAI `gpt-5.4-mini` (agent) and `o3` (evaluation judge) through the Responses API.
 
 ## AI assistance
 

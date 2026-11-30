@@ -1,0 +1,112 @@
+{
+  "case_id": "T-04",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-29",
+  "question": "Why did the order rate change in February 2013?",
+  "contract": {
+    "type": "measure_question",
+    "tool": "funnel"
+  },
+  "as_of_month": "2013-02",
+  "page": {
+    "current": [
+      "2013-02",
+      "2013-02"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-01",
+      "2013-01"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        6401,
+        7168
+      ],
+      "orders": [
+        390,
+        498
+      ],
+      "gross_revenue": [
+        19966.1,
+        26515.02
+      ],
+      "refund_amount": [
+        1059.79,
+        1169.77
+      ],
+      "net_revenue": [
+        18906.31,
+        25345.25
+      ],
+      "revenue": [
+        19966.1,
+        26515.02
+      ],
+      "conversion_rate": [
+        0.060928,
+        0.069475
+      ],
+      "aov": [
+        51.2,
+        53.24
+      ]
+    },
+    "revenue_change": 6548.92,
+    "relative_change": 0.328002,
+    "gross_change": 6548.92,
+    "decomposition": {
+      "Sessions": 2612.58,
+      "Order rate": 3029.32,
+      "Gross AOV": 907.02
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_tool": "funnel",
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.528042,
+        0.51409
+      ],
+      "Products → Product detail": [
+        0.767751,
+        0.760651
+      ],
+      "Product detail → Cart": [
+        0.442389,
+        0.481627
+      ],
+      "Cart → Shipping": [
+        0.681185,
+        0.707407
+      ],
+      "Shipping → Billing": [
+        0.80179,
+        0.819895
+      ],
+      "Billing → Thank-you": [
+        0.623604,
+        0.634738
+      ]
+    },
+    "largest_funnel_step": "Product detail → Cart"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 39,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-29",
+  "approved_by": "User, 2026-11-29: approved the final test cases T-01 to T-08 after reviewing their cards in evaluation/gold-set.md (\"Approve both\")."
+}

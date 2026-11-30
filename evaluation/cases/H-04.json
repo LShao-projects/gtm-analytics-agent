@@ -1,0 +1,100 @@
+{
+  "case_id": "H-04",
+  "split": "held_out",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did revenue change here?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-12",
+  "page": {
+    "current": [
+      "2014-12",
+      "2014-12"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-11",
+      "2014-11"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "session_types": [
+        "Repeat"
+      ]
+    }
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        3999,
+        5266
+      ],
+      "orders": [
+        333,
+        429
+      ],
+      "gross_revenue": [
+        21057.59,
+        26264.35
+      ],
+      "refund_amount": [
+        657.87,
+        757.84
+      ],
+      "net_revenue": [
+        20399.72,
+        25506.51
+      ],
+      "revenue": [
+        21057.59,
+        26264.35
+      ],
+      "conversion_rate": [
+        0.083271,
+        0.081466
+      ],
+      "aov": [
+        63.24,
+        61.22
+      ]
+    },
+    "revenue_change": 5206.76,
+    "relative_change": 0.247263,
+    "gross_change": 5206.76,
+    "decomposition": {
+      "Sessions": 6494.66,
+      "Order rate": -519.9,
+      "Gross AOV": -768.0
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Paid Search": 2433.42
+      },
+      "Campaign": {
+        "Untracked": 2773.34
+      },
+      "Device": {
+        "desktop": 5832.65,
+        "mobile": -625.89
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

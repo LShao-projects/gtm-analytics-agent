@@ -1,0 +1,103 @@
+{
+  "case_id": "T2-02",
+  "split": "final_test",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-30",
+  "question": "What explains the change in net revenue here?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-07",
+  "page": {
+    "current": [
+      "2013-07",
+      "2013-07"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-06",
+      "2013-06"
+    ],
+    "basis": "Net",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        8325,
+        8903
+      ],
+      "orders": [
+        593,
+        604
+      ],
+      "gross_revenue": [
+        30544.07,
+        31143.96
+      ],
+      "refund_amount": [
+        1749.66,
+        2269.55
+      ],
+      "net_revenue": [
+        28794.41,
+        28874.41
+      ],
+      "revenue": [
+        28794.41,
+        28874.41
+      ],
+      "conversion_rate": [
+        0.071231,
+        0.067842
+      ],
+      "aov": [
+        51.51,
+        51.56
+      ]
+    },
+    "revenue_change": 80.0,
+    "relative_change": 0.002778,
+    "gross_change": 599.89,
+    "decomposition": {
+      "Sessions": 2071.31,
+      "Order rate": -1504.44,
+      "Gross AOV": 33.02,
+      "Recorded-refund impact": -519.89
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null,
+    "segments": {
+      "Traffic source": {
+        "Organic Search": 939.82,
+        "Paid Search": -1459.69
+      },
+      "Campaign": {
+        "Untracked": 1539.69,
+        "nonbrand": -1679.65
+      },
+      "Device": {
+        "mobile": 1759.65,
+        "desktop": -1679.65
+      },
+      "Session type": {
+        "Repeat": 679.86,
+        "New": -599.86
+      }
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 35,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-30",
+  "approved_by": "user reviewed T2-01..T2-08 on 2026-11-30"
+}

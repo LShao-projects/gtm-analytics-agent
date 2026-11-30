@@ -1,0 +1,111 @@
+{
+  "case_id": "H-03",
+  "split": "held_out",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Why did revenue change here?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-10",
+  "page": {
+    "current": [
+      "2014-10",
+      "2014-10"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-09",
+      "2014-09"
+    ],
+    "basis": "Net",
+    "filters": {
+      "devices": [
+        "mobile"
+      ]
+    }
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        6279,
+        6852
+      ],
+      "orders": [
+        211,
+        231
+      ],
+      "gross_revenue": [
+        13775.15,
+        15002.82
+      ],
+      "refund_amount": [
+        1871.62,
+        211.95
+      ],
+      "net_revenue": [
+        11903.53,
+        14790.87
+      ],
+      "revenue": [
+        11903.53,
+        14790.87
+      ],
+      "conversion_rate": [
+        0.033604,
+        0.033713
+      ],
+      "aov": [
+        65.29,
+        64.95
+      ]
+    },
+    "revenue_change": 2887.34,
+    "relative_change": 0.242562,
+    "gross_change": 1227.67,
+    "decomposition": {
+      "Sessions": 1255.85,
+      "Order rate": 46.47,
+      "Gross AOV": -74.65,
+      "Recorded-refund impact": 1659.67
+    },
+    "primary_contributor": "Recorded-refund impact",
+    "offsetting": null,
+    "dominant_term": "Recorded-refund impact",
+    "expected_branch": "refunds",
+    "product_refunds_comparison_then_current": {
+      "The Birthday Sugar Panda": [
+        91.98,
+        91.98
+      ],
+      "The Forever Love Bear": [
+        0.0,
+        59.99
+      ],
+      "The Hudson River Mini bear": [
+        29.99,
+        59.98
+      ],
+      "The Original Mr. Fuzzy": [
+        1749.65,
+        0.0
+      ]
+    },
+    "largest_refund_change": {
+      "product": "The Original Mr. Fuzzy",
+      "change": -1749.65
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 37,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

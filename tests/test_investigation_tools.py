@@ -18,7 +18,9 @@ def _scope(*, basis: str = "Gross", comparison: bool = True) -> ResolvedScope:
     result = resolve_scope(
         f"Why did {basis.lower()} revenue change from May 2014 to June 2014?"
         if comparison
-        else f"What was {basis.lower()} revenue in June 2014?"
+        else f"What was {basis.lower()} revenue in June 2014?",
+        asks_change=comparison,
+        revenue_basis=basis,
     )
     assert isinstance(result, ResolvedScope)
     return result
@@ -50,16 +52,18 @@ def test_net_revenue_decomposition_reconciles_and_preserves_refund_direction(
 ):
     tools = InvestigationTools(analytics_db)
 
-    record = tools.revenue_decomposition(_scope(basis="Net"))
+    record = tools.revenue_decomposition(
+        resolve_scope("Why did net revenue change from April 2014 to May 2014?", revenue_basis="Net")
+    )
     payload = record.as_dict()
     drivers = {row["driver"]: row for row in payload["drivers"]}
 
-    assert payload["observed_change"] == -80.0
-    assert payload["contribution_sum"] == pytest.approx(-80.0)
+    assert payload["observed_change"] == 30.0
+    assert payload["contribution_sum"] == pytest.approx(30.0)
     assert payload["reconciliation_error"] == pytest.approx(0.0)
-    assert drivers["Recorded-refund impact"]["current"] == 0.0
-    assert drivers["Recorded-refund impact"]["comparison"] == 50.0
-    assert drivers["Recorded-refund impact"]["contribution"] == 50.0
+    assert drivers["Recorded-refund impact"]["current"] == 50.0
+    assert drivers["Recorded-refund impact"]["comparison"] == 0.0
+    assert drivers["Recorded-refund impact"]["contribution"] == -50.0
     assert validate_evidence(record).passed
 
 
@@ -153,4 +157,30 @@ def test_empty_filter_selection_is_preserved_in_tool_scope(analytics_db):
     assert payload["current_revenue"] == 0.0
     assert payload["comparison_revenue"] == 0.0
     assert payload["relative_change"] is None
+
+
+
+def test_a_period_without_orders_makes_the_decomposition_unavailable(analytics_db):
+    record = InvestigationTools(analytics_db).revenue_decomposition(_scope())
+    payload = record.as_dict()
+
+    assert payload["available"] is False
+    assert payload["drivers"] == []
+    assert validate_evidence(record).passed
+
+
+def test_branch_tools_return_funnel_steps_and_refunds_by_product(analytics_db):
+    tools = InvestigationTools(analytics_db)
+    scope = resolve_scope("Why did net revenue change from April 2014 to May 2014?", revenue_basis="Net")
+    funnel = tools.funnel_steps(scope)
+    refunds = tools.product_refunds(scope)
+
+    steps = {row["transition"]: (row["comparison"], row["current"]) for row in funnel.as_dict()["steps"]}
+    assert len(steps) == 6
+    assert steps["Cart → Shipping"] == pytest.approx((1.0, 2 / 3))
+    assert {row["product"]: (row["comparison"], row["current"]) for row in refunds.as_dict()["products"]} == {
+        "Original Fuzzy": (0.0, 50.0),
+        "Love Bear": (0.0, 0.0),
+    }
+    assert validate_evidence(funnel).passed and validate_evidence(refunds).passed
 

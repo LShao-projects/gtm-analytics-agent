@@ -8,9 +8,9 @@ from investigation.validator import validate_evidence, validate_report
 
 
 def _scope(
-    question: str = "Why did gross revenue change from May 2014 to June 2014?",
+    question: str = "Why did gross revenue change from April 2014 to May 2014?",
 ) -> ResolvedScope:
-    result = resolve_scope(question)
+    result = resolve_scope(question, revenue_basis="Gross")
     assert isinstance(result, ResolvedScope)
     return result
 
@@ -65,7 +65,7 @@ def test_validator_accepts_grounded_fact_report(grounded):
 
 def test_validator_rejects_missing_unknown_and_wrong_scope_evidence(grounded):
     registry, ids = grounded
-    net_scope = _scope("Why did net revenue change from May 2014 to June 2014?")
+    net_scope = _scope("Why did net revenue change from April 2014 to May 2014?")
     report = _report(
         Claim("", "verified_fact", (), "revenue_change"),
         Claim("", "verified_fact", ("EV-999",), "revenue_change"),
@@ -173,8 +173,8 @@ def test_numbers_outside_the_scope_periods_are_rejected_in_free_text(grounded, l
     "text",
     [
         "Between May 2014 and June 2014 the movement was mostly in conversion.",
-        "Jun 1–Jun 30, 2014 is the period under review.",
-        "2014-06 is the current month.",
+        "May 1–May 31, 2014 is the period under review.",
+        "2014-05 is the current month.",
         "The movement is concentrated in conversion rather than traffic.",
     ],
 )
@@ -182,83 +182,6 @@ def test_period_references_and_plain_prose_are_not_numbers(grounded, text):
     registry, _ = grounded
 
     assert validate_report(_text_only("interpretation", text), registry).passed
-
-
-CAUSAL_INTERPRETATIONS = [
-    "Lower sessions caused the revenue decline.",
-    "Revenue fell because traffic fell.",
-    "Revenue fell due to lower paid-search traffic.",
-    "Revenue fell as a result of lower traffic.",
-    "Revenue declined on account of weaker traffic.",
-    "The decline stems from a weaker order rate.",
-    "Weaker traffic triggered the drop.",
-    "Higher refunds are responsible for the lower net revenue.",
-    "The decline resulted from fewer orders.",
-    "The decline is attributable to fewer sessions.",
-    "Lower traffic explains the decline.",
-    "The drop was driven by a weaker order rate.",
-    "Lower traffic is the reason revenue fell.",
-    "流量下降导致收入下降。",
-    "收入下降是由于广告预算减少。",
-    "下降的原因是流量减少。",
-    "收入下降源于渠道流量减少。",
-    "收入下降归因于渠道流量下降。",
-]
-
-
-@pytest.mark.parametrize("text", CAUSAL_INTERPRETATIONS)
-def test_causal_language_is_rejected_in_interpretations(grounded, text):
-    registry, _ = grounded
-
-    assert "unsupported_causal_language" in _codes(
-        _text_only("interpretation", text), registry
-    )
-
-
-@pytest.mark.parametrize("level", ["hypothesis", "unknown"])
-@pytest.mark.parametrize(
-    "text",
-    [
-        "A campaign change may have caused lower sessions.",
-        "The dataset cannot show what caused the decline.",
-        "数据无法说明收入下降的原因。",
-    ],
-)
-def test_hypotheses_and_unknowns_may_name_causes(grounded, level, text):
-    registry, _ = grounded
-
-    assert validate_report(_text_only(level, text), registry).passed
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Revenue drivers here are accounting contributions, not causal effects.",
-        "The change is spread across sessions, order rate, and gross AOV.",
-        "Traffic and conversion moved in opposite directions.",
-    ],
-)
-def test_neutral_interpretations_are_not_flagged(grounded, text):
-    registry, _ = grounded
-
-    assert validate_report(_text_only("interpretation", text), registry).passed
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Sessions was the largest contributor to the change.",
-        "The biggest movement was in conversion.",
-        "转化率变化最大。",
-    ],
-)
-def test_ranking_language_belongs_in_a_primary_contributor_fact(grounded, text):
-    registry, _ = grounded
-
-    assert "unsupported_ranking_language" in _codes(
-        _text_only("interpretation", text), registry
-    )
-    assert validate_report(_text_only("hypothesis", text), registry).passed
 
 
 def test_reports_need_content_that_matches_their_stop_reason(grounded):

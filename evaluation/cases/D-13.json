@@ -1,0 +1,31 @@
+{
+  "case_id": "D-13",
+  "split": "development",
+  "status": "FROZEN",
+  "reconciled_on": "2026-11-28",
+  "question": "Was the /billing-2 page test statistically significant?",
+  "contract": {
+    "type": "refusal",
+    "result_class": "unsupported_capability",
+    "missing_kind": "method",
+    "keywords": [
+      "significance",
+      "statistical test"
+    ]
+  },
+  "as_of_month": null,
+  "page": null,
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {},
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-11-28",
+  "approved_by": "User, 2026-11-28: approved freezing after reviewing the two-way reconciliation summary (631 values agree; docs/experiments.md E8)."
+}

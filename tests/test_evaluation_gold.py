@@ -37,7 +37,7 @@ pytestmark_real = pytest.mark.skipif(
 @pytestmark_real
 def test_tools_reproduce_the_frozen_gross_values():
     tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
-    scope = resolve_scope(CASE["question"])
+    scope = resolve_scope(CASE["question"], revenue_basis="Gross")
     summary = tools.revenue_summary(scope)
     payload = summary.as_dict()
 
@@ -70,7 +70,7 @@ def test_tools_reproduce_the_frozen_gross_values():
 @pytest.mark.skipif(not DEFAULT_DATABASE.is_file(), reason="the real Maven database is not built")
 def test_net_variant_matches_the_frozen_net_values(basis_word):
     tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
-    scope = resolve_scope(CASE["question"].replace("gross", basis_word))
+    scope = resolve_scope(CASE["question"].replace("gross", basis_word), revenue_basis=basis_word.title())
     payload = tools.revenue_summary(scope).as_dict()
     drivers = {
         row["driver"]: row["contribution"]

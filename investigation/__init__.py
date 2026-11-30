@@ -16,14 +16,14 @@ from investigation.orchestrator import (
     investigate,
     trace_to_json,
 )
-from investigation.providers import GeminiClient, ScriptedClient
+from investigation.providers import OpenAIClient, ScriptedClient
 from investigation.tools import InvestigationTools
 from investigation.validator import ValidationResult, validate_evidence, validate_report
 
 __all__ = [
     "Budgets",
-    "GeminiClient",
     "InvestigationResult",
+    "OpenAIClient",
     "ScriptedClient",
     "investigate",
     "trace_to_json",

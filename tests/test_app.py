@@ -77,7 +77,8 @@ def test_prior_only_slice_keeps_comparison_evidence_visible():
     markup = " ".join(element.value for element in app.markdown)
     assert "No matching executive overview records" not in markup
     assert "Traffic source: Paid Social" in markup
-    assert len(app.get("plotly_chart")) == 3
+    assert len(app.get("plotly_chart")) == 2
+    assert any("cannot be decomposed" in info.value for info in app.info)
     assert not app.exception
 
 

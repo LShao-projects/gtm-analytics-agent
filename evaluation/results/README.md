@@ -9,6 +9,7 @@ the folders below.
 | `20261130-152814-baseline-final_test` | The fixed-query baseline (no LLM) on the same 13 items | 9/13 items | Final test table, baseline column |
 | `20261130-145325-agent-all` | The agent on the 37 development items, 1 run each; the last development round before the final test | 35/37 items | Development check |
 | `20261130-202736-agent-gaps` | The agent on the 14 development items written after the final test (G-01a to G-12: no comparison period, one-period questions, the Acquisition page's filters), 1 run each; the third of three rounds | 12/14 items | Changes after the final test |
+| `20261201-e41-walkthrough` | The agent on the 50 questions of the second dashboard walkthrough (E40), three rounds of one run each while fixing it, graded by parallel review agents; plus 12 unseen questions written for the failure classes fixed | Round 3: 46 PASS, 4 PARTIAL, 0 FAIL (E40: 35/4/11); unseen: 8 of the first 10 PASS, 2 of 2 after their fixes | Changes after the final test |
 | `20261130-oracle-ceiling` | The model's three jobs (reading the question, choosing tools, writing the answer) done by hand for the 29 original development items, with everything else unchanged, then graded with the same judge | 29/29 items | Ceiling check |
 
 ## Files in a run folder

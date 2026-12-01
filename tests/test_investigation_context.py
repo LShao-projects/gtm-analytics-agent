@@ -304,3 +304,37 @@ def test_a_comparison_before_the_data_names_both_periods():
     assert boundary_reason(scope, coverage) == "comparison_before_coverage"
     assert boundary_sentence("comparison_before_coverage", coverage, scope).startswith(
         "Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012)")
+
+
+def test_the_first_month_of_data_on_a_page_with_no_comparison_says_there_is_no_earlier_month():
+    from investigation.context import boundary_sentence
+    from investigation.models import DataCoverage
+
+    coverage = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+    april = DatePeriod.from_months("2012-04", "2012-04")
+    scope = resolve_scope("Did the funnel improve?", DashboardContext("Website Funnel", april, revenue_basis="Gross", coverage=coverage))
+
+    assert boundary_reason(scope, coverage) == "comparison_before_coverage"
+    assert boundary_sentence("comparison_before_coverage", coverage, scope).startswith(
+        "Apr 2012 is the first complete month of data, so there is no earlier month to compare it with.")
+    may = DatePeriod.from_months("2012-05", "2012-05")
+    assert isinstance(resolve_scope("Did the funnel improve?", DashboardContext("Website Funnel", may, revenue_basis="Gross", coverage=coverage)),
+                      ClarificationRequest)
+
+
+@pytest.mark.parametrize("question", ["How did this compare with March 2012?", "How does it compare to May 2014?",
+                                      "Is this month better than June 2014?"])
+def test_a_period_named_after_compare_with_is_the_comparison_for_the_pages_period(question):
+    april = DatePeriod.from_months("2014-04", "2014-04")
+    scope = resolve_scope(question, DashboardContext("Executive Overview", april, revenue_basis="Gross"))
+
+    assert scope.current_period == april and scope.current_period_source == "dashboard"
+    assert scope.comparison_period_source == "question" and scope.comparison_period != april
+
+
+def test_a_named_month_with_no_compare_words_is_still_the_period_asked_about():
+    april = DatePeriod.from_months("2014-04", "2014-04")
+    scope = resolve_scope("Why did revenue change in June 2014?", DashboardContext("Executive Overview", april,
+                                                                                    revenue_basis="Gross"))
+
+    assert scope.current_period == DatePeriod.from_months("2014-06", "2014-06")

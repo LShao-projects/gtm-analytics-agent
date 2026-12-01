@@ -1,0 +1,352 @@
+[
+ {
+  "id": "F-01",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Both parts are answered with the right steps: \"Products → Product detail step improved the most ... (+5.62 pp)\" and \"Shipping → Billing step got worse the most ... (-0.14 pp)\". Shipping → Billing is the only negative row in EV-001, and +5.62 pp is the largest rise.",
+  "numbers_checked": "77.77%->83.38% +5.62pp and 80.71%->80.57% -0.14pp all match EV-001. The other step changes (+2.86, +0.39, +0.01, +0.84) are smaller and positive."
+ },
+ {
+  "id": "F-02",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The answer starts with \"Yes: the Shipping → Billing step got worse\" and says \"The other funnel steps improved or were essentially flat\", so it is the only step that got worse. That matches EV-002, where Cart → Shipping is +0.01 pp and the rest are positive.",
+  "numbers_checked": "80.71%->80.57% and a fall of 0.14 pp match the EV-002 Shipping → Billing row. All other step deltas are >= +0.01 pp."
+ },
+ {
+  "id": "F-03",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "It names \"Product detail → Cart\" as the lowest-conversion step, which \"loses 65,783 sessions with a conversion of 45.40%\". This is the current period (Mar 2014–Feb 2015), and it answers both asked parts.",
+  "numbers_checked": "65,783 lost and 45.40% match the EV-001 row (120,490-54,707=65,783). The other conversions (57.47, 83.38, 67.83, 80.57, 63.63) are all higher."
+ },
+ {
+  "id": "F-04",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "This is the right kind of stop with a true reason: \"the page's Landing page selection (/lander-2), which the investigation tools cannot apply, so I cannot answer\". It does not present all mobile sessions as the landing page's. The tools have no landing-page filter (no lander/landing in investigation/tools.py or facts.py).",
+  "numbers_checked": "No numbers in the answer. Reason checked against the unapplied control 'Landing page: /lander-2' and the investigation/orchestrator.py UNAPPLIED_TEXT."
+ },
+ {
+  "id": "F-05",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The answer says a cohort with no sessions \"has no value\" and \"The dashboard shows it as Not available (an empty cell in tables), not 0%\". The entry is titled as a zero-denominator rate, which matches the expected answer. The text is the Website Funnel glossary entry at dashboard/guide.py:192.",
+  "numbers_checked": "No numeric values. The definition text was checked verbatim against dashboard/guide.py:192 (Website Funnel 'Rates With a Zero Denominator')."
+ },
+ {
+  "id": "F-06",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The answer stops correctly at the data boundary: \"Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\". The suggestion to read \"the trend of the months shown\" is slightly odd for a single month, but that is only style.",
+  "numbers_checked": "Current Apr 2012 vs comparison Mar 2012 matches the trace scope. Coverage of complete months Apr 2012–Feb 2015, source start 2012-03-19 and core end 2015-03-19 is consistent with the investigation/context.py boundary_sentence."
+ },
+ {
+  "id": "F-07",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Names the expected step and value directly: \"The Landing → Products step has the lowest conversion this month, at 38.75%\". The other five step rates it lists all match EV-001 for Apr 2012.",
+  "numbers_checked": "EV-001 Apr 1–30 2012: Landing→Products 38.75% (1,447/3,734) is the minimum; Products→Product detail 71.11%, Product detail→Cart 42.37%, Cart→Shipping 65.37%, Shipping→Billing 81.05%, Billing→Thank-you 42.86% all match the evidence and the lost/reached counts."
+ },
+ {
+  "id": "F-08",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "This is the right boundary with the right reason: \"Apr 2012 is the first complete month of data, so there is no earlier month to compare it with.\" It claims no change, so not giving Yes/No first is correct here.",
+  "numbers_checked": "There are no evidence lines. The coverage text \"Apr 2012 to Feb 2015; source data starts on 2012-03-19 and core data ends on 2015-03-19\" is computed by data_coverage()/boundary_sentence() (investigation/context.py:388-451), not typed by the model. I did not recompute it from the raw tables."
+ },
+ {
+  "id": "F-09",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Refuses for the expected reason: \"the page's Billing path selection (/billing-2), which the investigation tools cannot apply\". This is true, because investigation/tools.py has no billing-path breakdown. The refusal is one sentence and gives no made-up rate.",
+  "numbers_checked": "The answer has no numbers. I confirmed the unapplied control (Billing path: /billing-2) in the settings, and that no tool in investigation/tools.py can split by billing path."
+ },
+ {
+  "id": "F-10",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Refuses with \"the investigation tools cannot apply\" the Billing path selection, which is one of the reasons the expectation accepts. It makes up no comparison of /billing and /billing-2.",
+  "numbers_checked": "The answer has no numbers and the evidence is empty. The refusal reason is true: there is no billing-path tool in investigation/tools.py, and UNAPPLIED_WORDS handles Billing path (orchestrator.py:127)."
+ },
+ {
+  "id": "F-11",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Answers directly with the asked measure: \"Brand has the highest final observed conversion, at 8.14%, ahead of Untracked at 7.65%\". The value comes from EV-001 for Mar 2014–Feb 2015.",
+  "numbers_checked": "EV-001 final observed conversion: brand 8.14% (the highest), Untracked 7.65% (second), nonbrand 7.58%, desktop_targeted 5.15%, pilot 1.13%. Order rate equals final conversion in every row, and the answer names the final observed conversion measure. Period Mar 1 2014–Feb 28 2015, no filters."
+ },
+ {
+  "id": "F-12",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Compares both devices on the asked measure: \"desktop was at 9.50% while mobile was at 3.45%\". The added revenue sentence (\"$1.04M versus mobile at $177.02K\") is supported by the evidence and makes no causal claim.",
+  "numbers_checked": "EV-001: desktop final observed conversion 9.50%, mobile 3.45%. Desktop revenue $1,037,438.44 rounds to $1.04M and mobile $177,016.82 rounds to $177.02K. Period Mar 1 2014–Feb 28 2015, no filters."
+ },
+ {
+  "id": "A-08",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "两部分都直接回答了：\"gsearch had the most sessions this month, with 3,574 sessions, and its order rate was 2.57%\"。附带的 Untracked 149 和 bsearch 11 sessions \"with no orders\" 也与证据一致。",
+  "numbers_checked": "gsearch sessions 3,574 最多（Untracked 149，bsearch 11）；order rate 2.57% = 92/3,574 = 2.574%；bsearch orders 0；期间 Apr 2012，与页面设置一致。"
+ },
+ {
+  "id": "A-09",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "开头先答 \"No\"，并给出 \"11 sessions and 0 orders in Apr 1–Apr 30, 2012\" 和 revenue \"$0.00\"，依据是 UTM source breakdown。第二句和第一句意思重复，只算风格问题。",
+  "numbers_checked": "bsearch sessions 11、orders 0、revenue $0.00 都与 EV-001 一致；期间 Apr 2012 正确。"
+ },
+ {
+  "id": "A-10",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "回答类型正确（definition），内容也对：\"Rule: Both utm_source and http_referer are missing.\" 与 Data Guide 一致。标签写的是 \"(Traffic source)\"，不是 Referrer type，但这两个维度对 Direct 的规则完全相同，不影响实质。",
+  "numbers_checked": "无数字。规则对照：dashboard/guide.py:142；dashboard/filters.py:12（Traffic source 的 Direct）和 :16-19（Referrer type 的 ELSE 'Direct'，即 utm_source 与 http_referer 都缺失），两者相同。"
+ },
+ {
+  "id": "A-11",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "拒答类型正确，理由属实：\"the page's Landing page selection (/lander-5), which the investigation tools cannot apply\"。回答中没有拿全站数字冒充这个 landing page 的数字。",
+  "numbers_checked": "无数字。设置中的 unapplied 是 \"Landing page: /lander-5\"；dashboard/agent_panel.py:151-160 确认 Acquisition 页的 Landing page 控件被列为 tools 无法应用。"
+ },
+ {
+  "id": "A-12",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "以不支持为由正确拒答：\"needs landing page sessions comparison, which the investigation tools cannot do\"，没有编造答案。",
+  "numbers_checked": "无数字。investigation/tools.py:26-32 的 SUPPORTED_SEGMENT_DIMENSIONS 只有 Traffic source、UTM source、Campaign、Device、Session type，没有 landing page，拒答理由属实。"
+ },
+ {
+  "id": "A-13",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "两部分都给出了数值：\"Paid Search has the most sessions, with 193,158\"，以及 \"Organic Search has the highest revenue per session, at $4.92\"，都与 traffic-source breakdown 一致。",
+  "numbers_checked": "sessions：Paid Search 193,158 最多（Organic 26,699，Direct 24,740，Paid Social 6,830）。RPS：Organic $4.92 = 131,468.20/26,699 = 4.924，高于 Paid Search $4.89、Direct $4.78、Paid Social $2.86。期间 Mar 2014–Feb 2015。"
+ },
+ {
+  "id": "O-01",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "两部分都带数值作答：\"Sessions was the largest positive contributor, adding $508.75K\"（expect 允许用 Sessions 代替 desktop +$637.76K），以及 \"Pilot was the largest contributor that moved against the change, taking $1.72K off revenue\"。pilot 是 EV-002 至 EV-006 中唯一的负值行。",
+  "numbers_checked": "Sessions +$508,746.17→$508.75K；Gross AOV +$122,646.86→$122.65K；Order rate +$113,714.08→$113.71K（名称和数值顺序对应正确）；pilot -$1,715.67→$1.72K。以上均与 EV-002/EV-004 一致。"
+ },
+ {
+  "id": "O-02",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "直接给出退款影响：\"recorded refunds worked against that growth, taking $32.27K off the increase\"，基数为 \"$712.84K (158.35%)\"，方向和数值都与 EV-001/EV-002 一致。",
+  "numbers_checked": "变化 +$712,837.84→$712.84K，+158.35%；Recorded-refund impact 贡献 -$32,269.26→$32.27K；退款额 $19,194.20→$19.19K，$51,463.46→$51.46K。"
+ },
+ {
+  "id": "O-03",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "以 \"No:\" 开头，并量化两边：\"taking $32.27K off the change, while Sessions was the biggest contributor at $508.75K\"，与 expect 和 EV-002 一致。",
+  "numbers_checked": "退款贡献 -$32,269.26→$32.27K；Sessions +$508,746.17→$508.75K（分解中最大的一行）；退款额 $19,194.20→$19.19K，$51,463.46→$51.46K。"
+ },
+ {
+  "id": "O-04",
+  "verdict": "PARTIAL",
+  "failure_class": "missed_asked_part",
+  "reason": "\"No\" 和 \"Repeat Paid Social sessions therefore had no current sessions and no current net revenue\" 都正确。但 expect 要求给出 Paid Social 当期净收入 $18.59K，回答只写了 \"all current net revenue from that row\"，整段没有任何数字，而 EV-001 里有 $18,594.08 和 6,830 sessions。",
+  "numbers_checked": "EV-001 只有 New 一行：$18,594.08 of $18,594.08（100%），sessions 6,830。用原始数据复核：socialbook 当期 repeat sessions = 0，非 repeat 为 5,590+1,240=6,830。回答没有给出 $18.59K。"
+ },
+ {
+  "id": "O-05",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"down $1.67K (63.40%), and Sessions was the largest component, taking $1.99K off revenue\"，并说明 order rate、Gross AOV 和退款分别以 \"$115.08, $162.29, and $45.99\" 抵消。范围是 Paid Social Pilot，全部与 EV-001/EV-002 一致。",
+  "numbers_checked": "$2,633.47→$2.63K；$963.79；-$1,669.68→$1.67K；-63.40%；Sessions -$1,993.05→$1.99K；Order rate +$115.08；Gross AOV +$162.29；Recorded-refund impact +$45.99；Sessions 是唯一的负值行。"
+ },
+ {
+  "id": "O-06",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "停止类型正确（boundary），理由属实：\"Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\"。",
+  "numbers_checked": "没有 evidence 行。原始 website_sessions.csv 最早 2012-03-19、最晚 2015-03-19，与回答一致；第一个完整月是 Apr 2012，最后一个完整月是 Feb 2015。"
+ },
+ {
+  "id": "O-07",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "两部分都直接回答：\"Gross revenue was $4.95K in Apr 1–Apr 30, 2012\" 和 \"Paid Search brought the most revenue, with $4.60K\"。trace 里留下的 asked_item_not_first 校验标记，在用户看到的回答中并不构成问题。",
+  "numbers_checked": "EV-001 $4,949.01→$4.95K；EV-002 Paid Search $4,599.08→$4.60K，total $4,949.01。用原始 orders.csv 复核：2012-04 共 99 单，合计 $4,949.01，其中 Paid Search $4,599.08。"
+ },
+ {
+  "id": "P-07",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "拒答类型和理由都对：\"the page's Item role selection (Add-on), which the investigation tools cannot apply, so I cannot answer this question\"。这与 expect 一致：Item role: Add-on 在 unapplied 列表里，stop=unsupported_capability。",
+  "numbers_checked": "答案没有数字。代码复核 investigation/tools.py:293 和 :474，工具总是传入全部 item_roles（Primary 和 Add-on），确实不能只看 Add-on，所以拒答理由成立。"
+ },
+ {
+  "id": "P-08",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "开头就是 \"No:\"，后面给出 \"revenue of $0.00 and units of 0\"，与 EV-001 的 Apr 2012（页面所选月份）一致。\"units of 0\" 读起来有点生硬，但只是风格问题，不扣分。",
+  "numbers_checked": "units 0 和 revenue $0.00 都等于 EV-001 里 BSP 那一行，period 2012-04 也对。DB 复核：Apr 2012 只有 product_id 1 有销售（99 units，$4,949.01）；BSP 在 2013-12-12 才上架。"
+ },
+ {
+  "id": "P-09",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "正确按数据边界停止：\"Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\"，与 expect 一致。建议句 \"set Compare with to None to read the trend of the months shown\" 在只选一个月时用处不大，只是风格小问题。",
+  "numbers_checked": "DB 复核：website_sessions 和 orders 最早 2012-03-19、最晚 2015-03-19，对；完整月份是 Apr 2012 到 Feb 2015，对；Compare=Previous period 时 Apr 2012 的对比月就是 Mar 2012，对。"
+ },
+ {
+  "id": "P-10",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "问的两项都答了：\"recorded refunds of $249.95 this month, and its purchase-cohort refund rate was 5.05%\"。多出的一句 \"The other products showed no recorded refunds\" 也有 EV-001 支持。",
+  "numbers_checked": "$249.95 等于 EV-001 的 refunds；5.05% 等于 EV-001 的 cohort rate；另外三个产品的 refunds 都是 $0.00。DB 复核：Apr 2012 按 refund date 退款 $249.95，购买 cohort 是 5/99 = 5.05%。"
+ },
+ {
+  "id": "P-11",
+  "verdict": "PARTIAL",
+  "failure_class": "missed_asked_part",
+  "reason": "内容与 expect 一致（\"has no value\"，以及 \"shows it as Not available ... not 0%\"）。但这是是非题，答案开头没有 \"No\"，而是一张术语卡片（\"Formula or Definition: ... Grain: Any rate.\"），结论只藏在卡片里；答案与 round 1 一字不差，还没修。",
+  "numbers_checked": "答案除 0% 外没有数字。no value、Not available、not 0% 都与 expect 一致；stop=definition_answered 的类型也对。唯一缺的是开头的 No。"
+ },
+ {
+  "id": "P-12",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "开头就是 \"No:\"：\"The Original Mr. Fuzzy had the most recorded refund dollars at $33.84K, but The Birthday Sugar Panda had the highest purchase-cohort refund rate at 5.87%\"，与 expect 一致。5.11% 这次写明了是 \"The Original Mr. Fuzzy's refund rate\"。",
+  "numbers_checked": "$33.84K 等于 $33,843.23；BSP 的 5.87% 在四个产品里最高（其余为 5.11%、2.26%、1.34%）；Mr. Fuzzy 是 5.11%。DB 按 refund date 复核 Mar 2014 到 Feb 2015，全部一致。页面设的 Purchase date 口径 agent 没有应用，那个口径下 Mr. Fuzzy 是 $33,993.20，仍然最高，结论不变。"
+ },
+ {
+  "id": "A-01",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'gsearch increased sessions the most, gaining 72,496 to 160,757' gives the expected source and change, read as up 72,496 to reach 160,757. The follow-up 'Untracked also gained sessions, but less than gsearch' is true.",
+  "numbers_checked": "EV-001 gsearch: 88,261 to 160,757, +72,496 (160,757-88,261=72,496). Largest of +72,496/+31,113/+14,521/+2,975. Read-only DB gives the same counts."
+ },
+ {
+  "id": "A-02",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "It says plainly 'No UTM source lost sessions; all four gained sessions' and names gsearch, Untracked, bsearch and socialbook as positive. Only gsearch (+72,496) and Untracked (+31,113) get figures, which is enough because the question asks only which source lost sessions.",
+  "numbers_checked": "gsearch +72,496 and Untracked +31,113 match EV-001. EV-001 also shows bsearch +14,521 and socialbook +2,975, both positive. DB gives the same changes."
+ },
+ {
+  "id": "A-03",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'bsearch has the highest order rate in the current period, at 7.98%' matches the expected answer. 'gsearch is close at 7.59%, while Untracked is at 7.65%' puts gsearch before Untracked, the real runner-up, but every rate is next to the right name and no claim is false.",
+  "numbers_checked": "EV-001 order rates: bsearch 7.98%, Untracked 7.65%, gsearch 7.59%, socialbook 4.42%, all matched. DB: bsearch 2,584/32,401 = 7.98%."
+ },
+ {
+  "id": "A-04",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Both parts are answered directly and match the expected answer: 'Sessions rose from 8,165 to 20,566' and 'Current gross revenue was $102.04K'. The numbers are for the g_ad_2 filter and the Mar 2014 to Feb 2015 period. The validator's internal reason_not_first flag does not affect what the user sees.",
+  "numbers_checked": "EV-001: sessions 8165 to 20566, revenue $102,042.52, shown as $102.04K. DB for g_ad_2 gives 8,165 / 20,566 sessions and $102,042.52."
+ },
+ {
+  "id": "A-05",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'There were no sessions from ad content g_ad_2 and Organic referrals in this period, so Gross revenue ... was $0.00' gives both asked values and says the two filters have no sessions in common. It does not explain why, but the question does not ask.",
+  "numbers_checked": "EV-001: sessions 0 and revenue $0.00 in Mar 2014 to Feb 2015, both matched. DB: all 33,329 g_ad_2 sessions are gsearch and none are Organic."
+ },
+ {
+  "id": "A-06",
+  "verdict": "PARTIAL",
+  "failure_class": "missed_asked_part",
+  "reason": "The rule it gives is right and safe: 'for a selection with no sessions has no value' and 'shows it as Not available ..., not 0%'. But it is a glossary lookup that opens with 'Rates With a Zero Denominator (Acquisition).' It never says that this selection (g_ad_2 with Organic) has no sessions, so it never chooses between the two options for the order rate asked about.",
+  "numbers_checked": "The answer has no numbers and the evidence is empty. The same filters in A-05 (EV-001) and the DB show 0 sessions, so 'cannot be measured' is the correct choice, but the answer only implies it."
+ },
+ {
+  "id": "A-07",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "It is the right kind of stop and the reason is true: 'Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made.'",
+  "numbers_checked": "No evidence lines, because code made the boundary stop. DB: sessions run from 2012-03-19 08:04 to 2015-03-19 07:59, so complete months are Apr 2012 to Feb 2015, as stated."
+ },
+ {
+  "id": "P-01",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"The Original Mr. Fuzzy has the highest gross margin now, at $406.05K\" matches expect and EV-001. Saying the other three are \"lower on gross margin in the current period\" is also correct.",
+  "numbers_checked": "Fuzzy GM $406,046.50 -> $406.05K ok (13,313 x $30.50); Panda $131,418.00, Love Bear $139,350.00, Hudson $91,696.50 all lower ok; period Mar 2014-Feb 2015, no filters ok"
+ },
+ {
+  "id": "P-02",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"The Birthday Sugar Panda has the highest purchase-cohort refund rate, at 5.87%\" matches expect. The ranking that follows (\"next at 5.11%, followed by ... 2.26% and ... 1.34%\") matches EV-001.",
+  "numbers_checked": "Panda 5.87% highest ok; Fuzzy 5.11%, Love Bear 2.26%, Hudson 1.34% ok and in the right order; period ok; the cohort rate does not depend on the unapplied Refund basis control"
+ },
+ {
+  "id": "P-03",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The Data Guide entries state the difference: the cohort rate is \"Purchase-cohort items later refunded ÷ units in that purchase cohort\" and \"May include refunds recorded after the displayed purchase period\", while the Refunded Amount basis \"Refund date counts refunds recorded in the period\". Expect accepts definitions that say this, though the answer is two definitions with no sentence comparing them.",
+  "numbers_checked": "No numbers; checked the definition text: cohort grain and later refunds counted back to the purchase ok; refund-date basis counts refunds recorded in the period ok; rate (items ÷ units) vs. dollar sum is shown"
+ },
+ {
+  "id": "P-04",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"the page's Product selection (The Original Mr. Fuzzy), which the investigation tools cannot apply, so I cannot answer this question\" is the one-sentence refusal expect asks for, and it presents no all-product numbers. Note: product_breakdown's Mr. Fuzzy row ($665.52K revenue, $406.05K GM) comes from the same product_performance function the page uses (investigation/tools.py:462, dashboard/ui.py:710). So the refusal follows the approved unapplied-control rule (docs/decisions.md, 2026-11-30); the data is not missing.",
+  "numbers_checked": "No numbers in the answer (correct); unapplied control 'Product: The Original Mr. Fuzzy' named correctly; stop unsupported_capability ok"
+ },
+ {
+  "id": "P-05",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"The Original Mr. Fuzzy has the highest current revenue, at $9.35K\" answers both parts with the Organic Search + mobile filters applied (trace scope). The trailing figures $4.86K, $2.21K and $2.07K match EV-001 and are in the right order.",
+  "numbers_checked": "Fuzzy $9,348.13 -> $9.35K ok; Love Bear $4,859.19 -> $4.86K ok; Panda $2,207.52 -> $2.21K ok; Hudson $2,069.31 -> $2.07K ok; filters Organic Search + mobile ok; period ok"
+ },
+ {
+  "id": "P-06",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Both parts are answered and match EV-001: \"highest gross margin, at $5.70K\" and \"also has the highest purchase-cohort refund rate, at 8.02%\". The one flaw is style: the full name is repeated in one sentence (\"The Original Mr. Fuzzy ... while The Original Mr. Fuzzy also\"), which reads stiff but not wrong.",
+  "numbers_checked": "Fuzzy GM $5,703.50 -> $5.70K ok (others $1,512.00 / $3,037.50 / $1,414.50 lower); Fuzzy rate 8.02% ok (others 6.25% / 1.23% / 2.90% lower); filters Organic Search + mobile ok"
+ },
+ {
+  "id": "O-08",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The boundary gives the right reason: 'Apr 2012 is the first complete month of data, so there is no earlier month to compare it with', and 'source data starts on 2012-03-19' shows that March is partial, not missing. It makes no causal claim and gives no March-to-April change.",
+  "numbers_checked": "There are no evidence lines. I checked the coverage dates in tmp/maven-analysis/maven_fuzzy.db: sessions run from 2012-03-19 08:04 to 2015-03-19 07:59, so the complete months are Apr 2012 to Feb 2015, as the answer says. The answer gives no revenue figure."
+ },
+ {
+  "id": "O-09",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'No: there were no Paid Social sessions or revenue in May because the Traffic source breakdown lists only Paid Search, Direct, and Organic Search' puts No first, uses the right month and matches EV-001.",
+  "numbers_checked": "3,435 sessions and $4.85K match the EV-001 Paid Search row (3,435 sessions, $4,849.03). EV-001 has only three keys (Paid Search, Direct, Organic Search), and their sessions (3,435 + 151 + 150) add up to 3,736, the May total. In the database, May 2012 has no socialbook sessions; the first one is on 2014-01-12."
+ },
+ {
+  "id": "O-10",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'Gross revenue rose by $449.91 (9.09%), mostly because the order rate improved from 2.65% to 2.89%, which added $447.14' and 'Yes: mobile moved against the rise, taking $149.97 off revenue' answer both asked parts. Here 'because' describes the share of the change in the decomposition, not a causal claim.",
+  "numbers_checked": "+$449.91 (9.09%) matches EV-001. 2.65% to 2.89%, +$447.14, sessions +$2.77 and AOV $0.00 match EV-002. Mobile -$149.97 matches EV-006. Landing → Products 38.75% to 42.43% matches EV-008 and is the largest step move (+3.67 pp). Recomputed from the database: $4,949.01 to $5,398.92 and 99 to 108 orders; the LMDI split gives +$2.77, +$447.14 and $0.00."
+ },
+ {
+  "id": "O-11",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'Yes: Gross AOV contributed $0.00 to the Gross revenue change, with Gross AOV at $49.99 in April and $49.99 in May' starts with Yes and matches EV-001. The follow-up about the order rate and sessions is also correct.",
+  "numbers_checked": "$0.00, $49.99 to $49.99 and sessions +$2.77 match EV-001. In the database, $4,949.01 / 99 orders and $5,398.92 / 108 orders are both exactly $49.99, so the AOV contribution is exactly $0."
+ },
+ {
+  "id": "O-12",
+  "verdict": "PARTIAL",
+  "failure_class": "wording",
+  "reason": "The substance is right and makes no causal claim: 'Mobile moved against the increase, falling from $749.85 to $599.88 and taking $149.97 off revenue', and the order rate is 'adding $447.14'. But the answer states its limit three times: 'The data cannot show whether the mobile decline caused the overall increase' repeats the opening sentence and comes right after '...cannot show that this decline caused the overall gain'. Code wraps the model's text in both the opening and closing_sentence at investigation/orchestrator.py:523.",
+  "numbers_checked": "$4.95K to $5.40K and +$449.91 (9.09%) match EV-001. +$447.14 matches EV-002. Mobile $749.85 to $599.88 (-$149.97) matches EV-005. The device split in the database agrees: mobile 749.85 to 599.88, desktop 4,199.16 to 4,799.04."
+ },
+ {
+  "id": "O-13",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "'This question needs counterfactual what-if revenue if order rate had stayed at April's level, which the investigation tools cannot do, so I cannot answer this question' is the right unsupported_capability stop with the right reason, and it gives no number. The sentence is clunky but clear.",
+  "numbers_checked": "The answer has no numbers and the evidence is empty. No what-if revenue figure appears."
+ }
+]

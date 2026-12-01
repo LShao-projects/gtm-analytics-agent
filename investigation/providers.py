@@ -9,7 +9,8 @@ from typing import Literal, Optional, Protocol
 
 from pydantic import BaseModel
 
-from investigation.models import Claim
+from investigation.facts import BREAKDOWN_FIELDS
+from investigation.models import Ask, Claim
 from investigation.prompts import build_prompt, system_rules
 from investigation.tools import SUPPORTED_SEGMENT_DIMENSIONS, TOOL_NAMES
 
@@ -34,6 +35,10 @@ class ModelView:
 
 
 FOCUSES = ("revenue", "order_rate", "sessions", "aov", "refunds")
+# The parts of a revenue change a question may ask about, and the measures a breakdown row may be asked for.
+ASK_TERMS = ("Sessions", "Order rate", "Gross AOV", "Recorded-refund impact")
+ASK_MEASURES = tuple(sorted({name for _, _, _, fields in BREAKDOWN_FIELDS.values() for name in fields}))
+MAX_ASKS = 3
 
 
 @dataclass(frozen=True)
@@ -49,6 +54,10 @@ class ClassifyDecision:
     thought: str = ""
     asks_change: bool = True
     revenue_basis: str | None = None
+    # What the question asks for, in order; empty when the reading names nothing more specific than the change.
+    asks: tuple[Ask, ...] = ()
+    # Whether the question asks yes or no, so the answer starts with Yes or No.
+    yes_no: bool = False
 
 
 @dataclass(frozen=True)
@@ -129,6 +138,17 @@ class _ReadingOut(BaseModel):
     unanswerable_part: Optional[str] = None
     missing_kind: Optional[Literal["data", "method"]] = None
     missing_item: Optional[str] = None
+    asks: list[_AskOut] = []
+    yes_no: Optional[bool] = None
+
+
+class _AskOut(BaseModel):
+    """One thing the question asks for."""
+
+    item: Literal["change", "term", "against", "segment", "funnel_step", "product"]
+    term: Optional[Literal[ASK_TERMS]] = None  # type: ignore[valid-type]
+    dimension: Optional[Literal[SUPPORTED_SEGMENT_DIMENSIONS]] = None  # type: ignore[valid-type]
+    measure: Optional[Literal[ASK_MEASURES]] = None  # type: ignore[valid-type]
 
 
 class _CallOut(BaseModel):
@@ -260,6 +280,12 @@ class OpenAIClient:
             raise ProviderError(f"{type(error).__name__}: {str(error)[:300]}") from error
 
 
+def _asks(asks: list) -> tuple[Ask, ...]:
+    """The reading's asks, at most MAX_ASKS; a part of the change that names no term is dropped, since no row answers it."""
+    read = [Ask(ask.item, ask.term, ask.dimension, ask.measure) for ask in asks]
+    return tuple(ask for ask in read if ask.item != "term" or ask.term)[:MAX_ASKS]
+
+
 def _to_decision(step: BaseModel) -> Decision:
     if isinstance(step, _ReadingOut):
         return ClassifyDecision(
@@ -272,6 +298,8 @@ def _to_decision(step: BaseModel) -> Decision:
             step.thought,
             True if step.asks_change is None else step.asks_change,
             None if step.revenue_basis == "not_stated" else step.revenue_basis,
+            _asks(step.asks),
+            bool(step.yes_no),
         )
     if isinstance(step, _LookupOut):
         return LookupDecision(tuple(step.topics))

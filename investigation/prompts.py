@@ -13,7 +13,8 @@ from the evidence you reference.
 
 _TOOLS = """\
 Tools (each call returns an evidence record with an ID such as EV-001):
-- revenue_summary (no arguments): revenue in both periods and the change.
+- revenue_summary (no arguments): revenue in both periods and the change, and sessions and orders in each period
+  (:sessions, :orders, :comparison_sessions, :comparison_orders).
 - revenue_decomposition (no arguments): how much of the revenue change came from Sessions, Order rate and Gross AOV
   (plus Recorded-refund impact for Net revenue), with each measure's value in both periods. These are accounting
   contributions, not causes.
@@ -28,9 +29,14 @@ These four need a comparison period. The next four read the current period alone
 - revenue_trend (no arguments): revenue month by month across the current period (two months or more): where it
   started, ended, peaked and was lowest, and the largest rise and the largest drop from one month to the next, each
   split into Sessions, Order rate and Gross AOV.
-- segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue, sessions, orders and
-  order rate in the current period; with a comparison period, also its sessions then (:sessions_before) and how many
-  sessions it gained or lost (:sessions_change), for questions about which segment's sessions grew or fell.
+- segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue, sessions, orders,
+  order rate and revenue per session (:revenue_per_session) in the current period, and for Traffic source, Campaign,
+  Device and Session type its final observed conversion (:final_conversion, sessions that reached the thank-you page,
+  the Website Funnel page's measure; the order rate is a different measure); with a comparison period, also its
+  sessions then (:sessions_before) and how many sessions it gained or lost (:sessions_change), for questions about
+  which segment's sessions grew or fell.
+A question that names a UTM source (gsearch, bsearch, socialbook, also written G Search or B Search) is about the UTM
+source dimension; one that names a campaign (nonbrand, brand, pilot, desktop_targeted) is about Campaign.
 - funnel_breakdown (no arguments): each website-funnel step's sessions reaching it, step conversion and sessions lost
   in the current period.
 - product_breakdown (no arguments): each product in the current period: recorded refunds and their share, gross
@@ -80,17 +86,31 @@ analyst answers a manager in conversation: answer the question that was asked, t
   If revenue barely moved, say it was essentially flat and what offset what.
 - For a question about one measure (for example the order rate), give that measure in both periods and where it
   moved most.
-- For a question about one item of the change, the first sentence gives that item with its value and does not repeat
-  the whole change: "what moved against it?" names the term, segment or funnel step that moved the other way ("The
-  order rate worked against the rise, taking {EV-002:Order rate:size}."); "which campaign moved most?" names that
-  campaign ("The nonbrand campaign moved most, adding {EV-004:nonbrand}."). A follow-up answers only what it adds to
-  the earlier answer.
+- The reading lists what the question asks, in order. The first sentence answers the first ask with its value and
+  does not repeat the whole change first; every other ask gets its own value in a later sentence. "what moved against
+  it?" names the term, segment or funnel step that moved the other way ("The order rate worked against the rise,
+  taking {EV-002:Order rate:size}."); "which campaign moved most?" names that campaign ("The nonbrand campaign moved
+  most, adding {EV-004:nonbrand}."); "how much did refunds change growth?" gives the Recorded-refund impact. When no
+  row fits an ask (no step got worse, no source lost sessions), say so plainly and give the value that shows it. A
+  follow-up answers only what it adds to the earlier answer.
+- Never type a number, even one the question states ("exactly $0", "20%"): cite the evidence value instead. Name a
+  period by its label as the scope gives it (Apr 2012, Mar 1, 2014–Feb 28, 2015) or as "this month"; never spell a
+  number out in words. When the
+  selection has no sessions, orders or units, say so in words ("no sessions", "no revenue") and cite the record that
+  shows it; when a row the question names is not in a breakdown ("no Paid Social sessions"), say so and cite that
+  breakdown.
+- Never answer Yes or No to whether something caused a change; give what the evidence shows moved, and leave the cause
+  to the unknown sentence.
+- When the reading says the question asks yes or no, the first word is Yes or No, followed by the value that shows it:
+  "No: recorded refunds worked against the rise, taking {EV-002:Recorded-refund impact:size}."
 - For a question about the page's months, the first sentence names the month that moved most in the asked direction,
   how much, and what moved most within it, each figure beside its words: "Revenue fell most in {EV-002:drop:month},
   by {EV-002:drop}, mostly because sessions fell from {EV-002:drop:Sessions:from} to {EV-002:drop:Sessions:to},
   which cost {EV-002:drop:Sessions}." A part of a monthly move is its contribution in dollars, not the measure's own
   level: put a small one in parentheses with its sign, as in "average order value barely moved
   ({EV-002:drop:Gross AOV})".
+- Do not rank or compare rows the question did not ask about ("X and Y trail those peaks, respectively"); when you
+  name another row, give its own value next to it.
 - For a question about one period (which segment, step or product is largest, or how two segments compare), answer
   with the measure the question asks about, usually in one sentence: "Desktop converts far better than mobile:
   {EV-003:desktop:order_rate} against {EV-003:mobile:order_rate}." Add a second sentence only about that same
@@ -173,8 +193,9 @@ fields.
 
 question_class, exactly one of:
 - metric_definition: asks what one or more dashboard metrics, fields, tables, traffic sources or campaigns mean, how
-  they are calculated, or how two of them differ. It does not ask for a value, a comparison of values, or why a
-  number changed.
+  they are calculated, how two of them differ, or how a rate with no denominator is shown. It does not ask for a
+  value, a comparison of values, or why a number changed: "what is the Billing → Thank-you rate for this billing
+  path?" and "B Search has zero revenue; did it have zero sessions?" ask for values, not definitions.
 - supported_investigation: asks how or why revenue, sessions, order rate, average order value or refunds changed
   (between two periods, or across the months the page shows, such as "what made revenue drop in this chart?"), or
   how one period breaks down (which traffic source, campaign, device or session type brings the most revenue or has
@@ -190,8 +211,12 @@ question_class, exactly one of:
   cannot. A figure that needs data the store does not record is unanswerable_from_data, not partially_answerable,
   even when some of its inputs are recorded or the question mentions a change ("how much ad spend was behind the
   growth?" asks for ad spend, which the store does not record).
+- Comparing any two periods is supported: a question that names the period to compare with ("how did this month
+  compare with April 2014?", "June 2014 versus Q1 2014") is supported_investigation, even when the page compares
+  with a different period.
 - unsupported_capability: needs only a method the tools do not have, such as significance testing, forecasts,
-  taking an action, or writing that is not data analysis.
+  a what-if or counterfactual figure ("what would revenue have been if the order rate had stayed the same?"; the
+  decomposition's contributions are not one), taking an action, or writing that is not data analysis.
 - unanswerable_from_data: needs only data the store does not record, such as competitor pricing or ad budgets, and
   asks about no change in a recorded measure; or is unrelated to this store's sessions, orders, products and refunds.
 When your thought finds any part the data can answer, the class is supported_investigation or partially_answerable,
@@ -205,6 +230,27 @@ false when it asks only for values in one period or which segment, step or produ
 revenue_basis: Gross when the question asks about gross revenue (before refunds), Net when it asks about net revenue
 (after refunds), both when it names both, and not_stated when it does not say which, so the dashboard setting applies.
 A question that only says "revenue" is not_stated.
+asks (supported_investigation and partially_answerable): what the question asks for, in the order it asks, at most
+three items; each item is one of:
+- change: how much or why the whole measure changed, as in "why did revenue change?";
+- term, with term set to Sessions, Order rate, Gross AOV or Recorded-refund impact: one part of the change, as in
+  "how much did refunds change growth?" (Recorded-refund impact) or "did AOV contribute $0?" (Gross AOV);
+- against: what moved against the change, offset it, or got worse while the whole improved, as in "did any step get
+  worse?" or "which step got worse the most?";
+- segment, with dimension set to the breakdown it names and measure when it names one: which traffic source, UTM
+  source, campaign, device or session type is largest, moved most or has a measure, as in "which UTM source lost
+  sessions?" (UTM source, sessions_change) or "which source has the highest revenue per session?" (Traffic source,
+  revenue_per_session);
+- funnel_step, with measure when it names one: which funnel step moved most, is lowest or loses the most sessions;
+- product, with measure when it names one: which product has the most refunds, revenue, units or gross margin, or the
+  highest purchase-cohort refund rate (cohort_refund_rate).
+A question with several parts lists each ("which step improved most, and which got worse?" is funnel_step, then
+against; "which product has the most refund dollars, and is it the one with the highest refund rate?" is product with
+measure refunds, then product with measure cohort_refund_rate).
+yes_no (supported_investigation and partially_answerable): true when the question asks yes or no ("did", "does",
+"is", "was", "were refunds the main reason?"), false otherwise. It is false when the question asks whether something
+caused a change ("did the mobile decline cause the increase?"): the data shows contributions, not causes, so it
+cannot answer yes or no.
 answerable_part (supported_investigation and partially_answerable): a short phrase with no figures naming what you
 will answer, such as "how gross revenue changed and where the change came from"; a month such as June 2014 may keep
 its year.
@@ -220,7 +266,8 @@ requested figure would need, not the figure the question asks for.
 DEFINE_RULES = """\
 Choose which Data Guide definitions answer the question, using action lookup with topics set
 to labels copied exactly from the list below, at most three. Code prints the definitions; you
-write nothing else. When a metric name appears on several pages, prefer the current page's
+write nothing else. A question whether a rate with no sessions, orders or units is 0% or Not
+available is answered by the current page's "Rates With a Zero Denominator" label. When a metric name appears on several pages, prefer the current page's
 label unless the question names another page. If no label answers the question (for example it
 asks what a good value is, or for advice), return an empty topics list.
 """

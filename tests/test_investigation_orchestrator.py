@@ -145,6 +145,7 @@ def test_a_refusal_that_never_names_its_missing_item_is_a_failure(analytics_db):
     result, _ = _run(
         analytics_db,
         [ClassifyDecision("unsupported_capability"), ClassifyDecision("unsupported_capability", "data", "x")],
+        budgets=Budgets(max_repairs=1),
     )
 
     assert (result.status, result.stop_reason) == ("failure", "invalid_refusal")
@@ -233,7 +234,7 @@ def test_a_report_that_stays_invalid_is_withheld(analytics_db):
         "data_boundary",
         "Revenue fell by $1,234.",
     )
-    result, _ = _run(analytics_db, [CLASSIFY, SUMMARY, bad, bad])
+    result, _ = _run(analytics_db, [CLASSIFY, SUMMARY, bad, bad], budgets=Budgets(max_repairs=1))
 
     assert result.status == "failure"
     assert result.stop_reason == "validation_failure"
@@ -335,6 +336,7 @@ def test_labels_that_never_match_get_the_fixed_miss_text(analytics_db):
     result, _ = _run(
         analytics_db,
         [DEFINE, LookupDecision(("nope",)), LookupDecision(("still nope",))],
+        budgets=Budgets(max_repairs=1),
     )
 
     assert (result.status, result.stop_reason) == ("refusal", "no_matching_definition")
@@ -529,8 +531,6 @@ def test_thoughts_are_kept_in_the_trace_before_their_step(analytics_db):
         ("Revenue changed {EV-001:change}.\nIt was about twelve percent of sales, or 12 points.", "uncited_sentence"),
         ("Revenue rose {EV-001:size}, as visits added {EV-002:Sessions:size}, partly offset by the order rate "
          "({EV-002:Order rate}).", "label_not_named"),
-        ("Revenue rose {EV-001:size}, as sessions added {EV-002:Sessions:size}. The order rate offset part of it "
-         "({EV-002:Order rate}).", "several_sentences_in_one_item"),
         ("Revenue rose {EV-001:size}.\nSessions added {EV-002:Sessions:size}, partly offset by the order rate "
          "({EV-002:Order rate}).", "reason_not_first"),
         ("Revenue rose {EV-001:size}, mostly from more sessions {EV-002}.", "reason_not_first"),
@@ -587,7 +587,7 @@ def test_without_a_model_answer_code_writes_one_from_the_claims(analytics_db):
 
 def test_an_answer_that_fails_twice_is_replaced_by_code_when_the_claims_are_valid(analytics_db):
     bad = finish_with("Revenue fell about twelve percent because of weather.")
-    result, _ = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, bad, bad])
+    result, _ = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, bad, bad], budgets=Budgets(max_repairs=1))
 
     assert result.status == "report"
     assert _kinds(result).count("validation_rejected") == 2
@@ -1089,3 +1089,277 @@ def test_a_question_about_one_item_is_not_held_to_it_when_the_evidence_has_no_su
     assert "asked_item_not_first" not in {
         issue.code for issue in answer_issues(whole, scope, registry, question="Which device moved most?")
     }
+
+
+def test_the_reading_asks_decide_what_the_first_sentence_gives_and_what_the_answer_covers():
+    from investigation.models import Ask
+    from investigation.validator import answer_issues
+
+    scope, registry, decomposition, campaigns = _item_registry()
+
+    def codes(answer, asks, yes_no=False):
+        return {issue.code for issue in answer_issues(answer, scope, registry, asks=asks, yes_no=yes_no)}
+
+    against = f"The order rate worked against the rise, taking {{{decomposition}:Order rate:size}}."
+    sessions = f"Sessions added {{{decomposition}:Sessions:size}}."
+    assert "asked_item_not_first" not in codes(against, (Ask("term", term="Order rate"),))
+    assert "asked_item_not_first" in codes(sessions, (Ask("term", term="Order rate"),))
+    assert "reason_not_first" not in codes(against, (Ask("term", term="Order rate"),))
+    assert "asked_item_missing" in codes(against, (Ask("against"), Ask("term", term="Sessions")))
+    assert "asked_item_missing" not in codes(f"{against}\n{sessions}", (Ask("against"), Ask("term", term="Sessions")))
+    assert "yes_no_not_first" in codes(against, (Ask("against"),), yes_no=True)
+    assert "yes_no_not_first" not in codes(f"No: {against[0].lower()}{against[1:]}", (Ask("against"),), yes_no=True)
+    assert "asked_item_not_first" not in codes(f"The brand campaign fell ({{{campaigns}:brand}}).",
+                                                (Ask("segment", dimension="Campaign"),))
+
+
+def test_a_measure_named_in_an_ask_must_be_the_one_cited():
+    from investigation.context import resolve_scope
+    from investigation.models import Ask
+    from investigation.validator import answer_issues
+
+    scope = resolve_scope(QUESTION, revenue_basis="Gross")
+    registry = EvidenceRegistry()
+    products = registry.register("product_breakdown", scope, {"revenue_basis": "Gross", "total": 30.0, "products": [
+        {"product": "Bear", "refunds": 20.0, "share": 2 / 3, "revenue": 100.0, "units": 5, "gross_margin": 60.0,
+         "cohort_refund_rate": 0.02},
+        {"product": "Panda", "refunds": 10.0, "share": 1 / 3, "revenue": 50.0, "units": 2, "gross_margin": 30.0,
+         "cohort_refund_rate": 0.05},
+    ]}).evidence_id
+    asks = (Ask("product", measure="refunds"), Ask("product", measure="cohort_refund_rate"))
+
+    def codes(answer):
+        return {issue.code for issue in answer_issues(answer, scope, registry, asks=asks)}
+
+    refunds = f"Bear has the most refund dollars, {{{products}:Bear}}."
+    rate = f"Panda has the highest refund rate, {{{products}:Panda:cohort_refund_rate}}."
+    assert "asked_item_missing" in codes(refunds)
+    assert codes(f"{refunds}\n{rate}").isdisjoint({"asked_item_missing", "asked_item_not_first"})
+    assert "asked_item_not_first" in codes(f"{rate}\n{refunds}")
+
+
+def test_an_answer_that_fails_only_its_shape_checks_after_a_repair_is_kept_when_it_leads_with_a_figure(analytics_db):
+    from investigation.models import Ask
+
+    reading = ClassifyDecision("supported_investigation", revenue_basis="Gross", asks=(Ask("term", term="Order rate"),))
+    shape_only = ("Revenue rose {EV-001:size}, and sessions added {EV-002:Sessions:size} while the order rate worked "
+                  "against it.")
+    result, client = _run(analytics_db, [reading, SUMMARY, DECOMPOSITION, SEGMENT_BATCH, finish_with(shape_only),
+                                         finish_with(shape_only)])
+
+    assert "asked_item_not_first" in client.views[5].last_error
+    assert "answer_kept" in _kinds(result) and "answer_by_code" not in _kinds(result)
+    assert result.answer.startswith("Revenue rose")
+
+    no_figure = "Revenue rose because sessions grew while the order rate worked against it {EV-001}."
+    result, _ = _run(analytics_db, [reading, SUMMARY, DECOMPOSITION, SEGMENT_BATCH, finish_with(no_figure),
+                                    finish_with(no_figure)])
+    assert "answer_kept" not in _kinds(result) and "answer_by_code" in _kinds(result)
+
+
+def test_the_asks_add_the_calls_whose_rows_answer_them_first():
+    from investigation.context import resolve_scope
+    from investigation.models import Ask
+    from investigation.orchestrator import _needed_calls
+
+    compared = resolve_scope(QUESTION, revenue_basis="Gross")
+    one_period = resolve_scope("Which product sold most in May 2014?", revenue_basis="Gross", asks_change=False)
+    registry = EvidenceRegistry()
+
+    def first(asks, scope=compared, asks_change=True):
+        return _needed_calls("revenue", scope, registry, asks_change, asks)[0]
+
+    assert first((Ask("segment", dimension="UTM source", measure="sessions_change"),)) == (
+        "segment_breakdown", {"dimension": "UTM source"})
+    assert first((Ask("segment", dimension="Campaign"),)) == ("segment_contributions", {"dimension": "Campaign"})
+    assert first((Ask("product", measure="cohort_refund_rate"),)) == ("product_breakdown", {})
+    assert first((Ask("funnel_step"),)) == ("funnel_steps", {})
+    assert first((Ask("product"),), one_period, False) == ("product_breakdown", {})
+    assert _needed_calls("revenue", one_period, registry, False, ()) == []
+
+
+def test_the_reading_keeps_at_most_three_asks_and_drops_a_part_with_no_term():
+    from investigation.models import Ask
+    from investigation.providers import _ReadingOut, _to_decision
+
+    ask = {"item": "term", "term": None, "dimension": None, "measure": None}
+    reading = _to_decision(_ReadingOut.model_validate({
+        "question_class": "supported_investigation", "yes_no": True,
+        "asks": [ask, {**ask, "term": "Gross AOV"}, {**ask, "item": "against"}, {**ask, "item": "funnel_step"},
+                 {**ask, "item": "product", "measure": "units"}],
+    }))
+
+    assert reading.asks == (Ask("term", term="Gross AOV"), Ask("against"), Ask("funnel_step"))
+    assert reading.yes_no is True
+    assert _to_decision(_ReadingOut.model_validate({"question_class": "supported_investigation"})).asks == ()
+
+
+def test_a_sentence_that_says_no_row_fits_answers_the_ask_by_citing_the_breakdown():
+    from investigation.models import Ask
+    from investigation.validator import answer_issues
+
+    scope, registry, _, campaigns = _item_registry()
+    asks = (Ask("segment", dimension="Campaign"),)
+
+    def codes(answer):
+        return {issue.code for issue in answer_issues(answer, scope, registry, asks=asks)}
+
+    assert "asked_item_not_first" not in codes(f"No campaign lost revenue in this view {{{campaigns}}}.")
+    assert "asked_item_not_first" in codes(f"Campaigns moved in this view {{{campaigns}}}.")
+
+
+def test_an_ordinary_question_with_if_and_had_is_not_read_as_what_if():
+    from investigation.orchestrator import _COUNTERFACTUAL
+
+    assert not _COUNTERFACTUAL.search("Why did revenue drop even if sessions had been growing?")
+    assert not _COUNTERFACTUAL.search("Which source had the most sessions?")
+
+
+@pytest.mark.parametrize("question", [
+    "If the order rate had stayed at April's level, what would revenue have been?",
+    "What would gross revenue have been without the new campaign?",
+    "What if sessions had not grown?",
+])
+def test_a_what_if_question_is_refused_as_a_missing_method_even_when_read_as_answerable(analytics_db, question):
+    result, client = _run(analytics_db, [CLASSIFY], question=question)
+
+    assert (result.status, result.stop_reason, result.missing_kind) == ("refusal", "unsupported_capability", "method")
+    assert result.refusal == ("This question needs a counterfactual (what-if) estimate, which the investigation tools "
+                              "cannot do, so I cannot answer this question.")
+    assert len(client.views) == 1
+
+
+def test_a_missing_period_refusal_becomes_the_data_boundary_when_the_period_is_outside_the_data(analytics_db):
+    coverage = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+    april = DashboardContext("Website Funnel", DatePeriod.from_months("2012-04", "2012-04"), revenue_basis="Gross",
+                             coverage=coverage)
+    refusal = ClassifyDecision("unanswerable_from_data", "data", "comparison-period funnel data")
+
+    result, _ = _run(analytics_db, [refusal], question="Did the funnel improve?", context=april)
+    assert (result.status, result.stop_reason) == ("boundary", "comparison_before_coverage")
+    assert result.sentences[0].startswith("Apr 2012 is the first complete month of data")
+
+    ad_spend = ClassifyDecision("unanswerable_from_data", "data", "ad spend")
+    result, _ = _run(analytics_db, [ad_spend], question="How much did we spend on ads?", context=april)
+    assert result.status == "refusal"
+
+
+def test_a_definition_reading_of_a_question_about_the_selected_control_still_stops():
+    from investigation.orchestrator import _unapplied_control_asked
+
+    page = _page_with("Billing path: /billing-2")
+    assert _unapplied_control_asked("What is the Billing → Thank-you rate for this billing path?", page, True) == (
+        "Billing path", "/billing-2")
+    assert _unapplied_control_asked("What does billing path mean?", page, True) is None
+    assert _unapplied_control_asked("What does billing path mean?", page) == ("Billing path", "/billing-2")
+
+
+def test_a_measure_word_repeated_inside_a_funnel_step_reference_is_dropped():
+    from investigation.facts import tidy_references
+
+    scope = resolve_scope_for_tests()
+    registry = EvidenceRegistry()
+    steps = registry.register("funnel_steps", scope, {
+        "total_current": 0.05, "total_comparison": 0.06,
+        "steps": [{"transition": "Shipping → Billing", "current": 0.70, "comparison": 0.71}]}).evidence_id
+    breakdown = registry.register("product_breakdown", scope, {"revenue_basis": "Gross", "total": 1.0, "products": [
+        {"product": "Bear", "refunds": 1.0, "share": 1.0, "revenue": 5.0, "units": 1, "gross_margin": 2.0,
+         "cohort_refund_rate": 0.1}]}).evidence_id
+
+    assert tidy_references(f"Slipped from {{{steps}:Shipping → Billing:conversion:from}}.", registry) == (
+        f"Slipped from {{{steps}:Shipping → Billing:from}}.")
+    assert tidy_references(f"Bear: {{{breakdown}:Bear:revenue}}.", registry) == f"Bear: {{{breakdown}:Bear:revenue}}."
+    assert tidy_references(f"{{{steps}:Nope:conversion:from}}", registry) == f"{{{steps}:Nope:conversion:from}}"
+
+
+def resolve_scope_for_tests():
+    from investigation.context import resolve_scope
+
+    return resolve_scope(QUESTION, revenue_basis="Gross")
+
+
+def test_a_partly_answerable_answer_does_not_open_with_yes_or_no():
+    from investigation.orchestrator import _without_yes_or_no
+
+    assert _without_yes_or_no("No: gross revenue rose by {EV-001:size}.\nMore.") == (
+        "Gross revenue rose by {EV-001:size}.\nMore.")
+    assert _without_yes_or_no("Yes — mobile fell {EV-003:mobile}.") == "Mobile fell {EV-003:mobile}."
+    assert _without_yes_or_no("Nothing moved {EV-001}.") == "Nothing moved {EV-001}."
+
+
+def test_a_missing_method_refusal_about_a_comparison_becomes_the_data_boundary(analytics_db):
+    coverage = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+    april = DashboardContext("Website Funnel", DatePeriod.from_months("2012-04", "2012-04"), revenue_basis="Gross",
+                             coverage=coverage)
+    refusal = ClassifyDecision("unsupported_capability", "method", "funnel comparison over time")
+
+    result, _ = _run(analytics_db, [refusal], question="Did the funnel improve?", context=april)
+    assert (result.status, result.stop_reason) == ("boundary", "comparison_before_coverage")
+
+    forecast = ClassifyDecision("unsupported_capability", "method", "forecasting")
+    result, _ = _run(analytics_db, [forecast], question="Forecast revenue for next quarter.", context=april)
+    assert result.status == "refusal"
+
+
+def test_an_item_with_two_sentences_is_split_into_two_items_instead_of_sent_back(analytics_db):
+    two = ("Revenue rose {EV-001:size}, as sessions added {EV-002:Sessions:size}. The order rate offset part of it "
+           "({EV-002:Order rate}).")
+    result, client = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, SEGMENT_BATCH, finish_with(two)])
+
+    assert result.status == "report" and "validation_rejected" not in _kinds(result)
+    assert len(result.report.answer.splitlines()) == 2
+
+
+def test_a_full_stop_in_a_label_or_an_abbreviation_does_not_split_a_sentence():
+    from investigation.facts import one_sentence_per_item
+
+    scope = resolve_scope_for_tests()
+    registry = EvidenceRegistry()
+    registry.register("product_refunds", scope, {"revenue_basis": "Net", "products": [
+        {"product": "The Original Mr. Fuzzy", "current": 20.0, "comparison": 10.0}]})
+
+    assert one_sentence_per_item("The Original Mr. Fuzzy rose {EV-001:The Original Mr. Fuzzy}.", registry).count("\n") == 0
+    assert one_sentence_per_item("Mr. Fuzzy rose {EV-001:The Original Mr. Fuzzy}.", registry).count("\n") == 0
+    assert one_sentence_per_item("It rose {EV-001}. It fell {EV-001}.", registry) == "It rose {EV-001}.\nIt fell {EV-001}."
+
+
+def test_a_bare_reference_after_words_that_need_a_figure_is_sent_back():
+    from investigation.validator import answer_issues
+
+    scope, registry, decomposition, _ = _item_registry()
+
+    def codes(answer):
+        return {issue.code for issue in answer_issues(answer, scope, registry)}
+
+    assert "value_missing" in codes(f"Revenue was {{{decomposition}}}, and sessions rose.")
+    assert "value_missing" in codes(f"Sessions rose by {{{decomposition}}}.")
+    assert "value_missing" not in codes(f"Sessions added {{{decomposition}:Sessions:size}} {{{decomposition}}}.")
+    assert "value_missing" not in codes(f"Sessions drove the rise {{{decomposition}}}.")
+
+
+def test_a_refusal_of_a_comparison_the_question_names_becomes_an_investigation(analytics_db):
+    june = DashboardContext("Executive Overview", DatePeriod.from_months("2014-05", "2014-05"),
+                            DatePeriod.from_months("2014-04", "2014-04"), "Previous period", FilterSpec(), "Revenue",
+                            "Gross", coverage=DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19"))
+    refusal = ClassifyDecision("unsupported_capability", "method", "arbitrary period comparison to April 2014")
+
+    result, _ = _run(analytics_db, [refusal, SUMMARY, DECOMPOSITION, SEGMENT_BATCH, GOOD_FINISH],
+                     question="How did this month compare with April 2014?", context=june)
+    assert result.status == "report"
+    assert result.report.scope.comparison_period == DatePeriod.from_months("2014-04", "2014-04")
+
+    forecast = ClassifyDecision("unsupported_capability", "method", "forecasting next month")
+    result, _ = _run(analytics_db, [forecast], question="Forecast next month's revenue.", context=june)
+    assert result.status == "refusal"
+
+
+def test_a_partly_answerable_answer_that_repeats_the_limit_is_sent_back_once():
+    from investigation.validator import answer_issues
+
+    scope, registry, decomposition, _ = _item_registry()
+    fact = f"Sessions added {{{decomposition}:Sessions:size}}."
+    limit = f"Sessions added {{{decomposition}:Sessions:size}}, but the data cannot show that this caused the rise."
+
+    assert "limit_in_answer" not in {i.code for i in answer_issues(fact, scope, registry, partial=True)}
+    assert "limit_in_answer" in {i.code for i in answer_issues(limit, scope, registry, partial=True)}
+    assert "limit_in_answer" not in {i.code for i in answer_issues(limit, scope, registry)}

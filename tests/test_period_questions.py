@@ -340,3 +340,61 @@ def test_a_which_utm_source_question_must_name_a_utm_source_first():
     codes = lambda answer: {issue.code for issue in answer_issues(answer, scope, tools.registry, question=question)}
     assert "asked_item_not_first" in codes("Sessions rose across sources, led by search {EV-001}.")
     assert "asked_item_not_first" not in codes("gsearch gained the most sessions, {EV-001:gsearch:sessions_change}.")
+
+
+def test_a_segment_breakdown_gives_revenue_per_session_and_the_funnel_pages_final_conversion():
+    from dashboard.metrics import funnel_breakdown
+
+    scope = _latest_year(False)
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    rows = {row["segment"]: row for row in tools.segment_breakdown(scope, dimension="Campaign").as_dict()["segments"]}
+    funnel = funnel_breakdown(DEFAULT_DATABASE, FilterSpec(), scope.current_period, compare_by="Campaign")
+
+    for row in funnel.itertuples():
+        assert rows[row.segment]["final_conversion"] == pytest.approx(row.conversion_rate)
+    assert rows["brand"]["revenue_per_session"] == pytest.approx(rows["brand"]["revenue"] / rows["brand"]["sessions"])
+    assert rows["nonbrand"]["final_conversion"] != pytest.approx(rows["nonbrand"]["order_rate"], abs=1e-6)
+    utm = tools.segment_breakdown(scope, dimension="UTM source").as_dict()["segments"]
+    assert all(row["final_conversion"] is None for row in utm)
+
+
+def test_an_empty_selection_says_no_sessions_reached_the_funnel_instead_of_naming_a_step():
+    from investigation.facts import _render_period_fact
+
+    empty = resolve_scope("What are the current sessions?", DashboardContext(
+        "Acquisition", DatePeriod.from_months("2014-03", "2015-02"), None, "None",
+        FilterSpec(ad_contents=("g_ad_2",), referrer_types=("Organic",)), None, "Gross"), asks_change=False)
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    funnel = tools.funnel_breakdown(empty)
+
+    text = _render_period_fact(funnel, funnel.as_dict(), None)
+    assert text.startswith("No sessions") and "reached the website funnel" in text
+    assert "lost the most" not in text
+
+
+def test_a_current_period_breakdown_value_cannot_follow_from():
+    scope = _latest_year(True)
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    tools.segment_breakdown(scope, dimension="Device")
+
+    def codes(answer):
+        return {issue.code for issue in answer_issues(answer, scope, tools.registry)}
+
+    assert "current_value_as_start" in codes("Mobile revenue fell from {EV-001:mobile} this year.")
+    assert "current_value_as_start" not in codes("Mobile sessions grew from {EV-001:mobile:sessions_before}.")
+    assert "current_value_as_start" not in codes("Mobile brought {EV-001:mobile} this year.")
+
+
+def test_a_code_written_answer_for_an_empty_selection_says_there_were_no_sessions():
+    from investigation.facts import compose_answer, render_answer
+
+    empty = resolve_scope("What are the current sessions and revenue?", DashboardContext(
+        "Acquisition", DatePeriod.from_months("2014-03", "2015-02"), None, "None",
+        FilterSpec(ad_contents=("g_ad_2",), referrer_types=("Organic",)), None, "Gross"), asks_change=False)
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    summary = tools.revenue_summary(empty)
+    claims = (Claim("", "verified_fact", (summary.evidence_id,), "revenue_change"),)
+
+    answer = render_answer(compose_answer(claims, tools.registry), tools.registry)
+    assert answer.startswith("There were no sessions and no orders from ad content g_ad_2")
+    assert "Gross revenue" in answer and "$0.00" in answer

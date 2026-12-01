@@ -531,3 +531,50 @@ def test_parentheses_that_held_only_citations_are_dropped():
         "Revenue rose $80.00 (160.00%), mostly from new traffic [EV-001]."
     )
     assert render_answer("It cannot be split ({EV-001}).", registry) == "It cannot be split [EV-001]."
+
+
+def test_a_share_that_already_names_its_revenue_or_refunds_is_not_followed_by_them_again():
+    from investigation.facts import _REPEATED_SHARE
+
+    assert _REPEATED_SHARE.sub(r"\1", "made up 92.93% of Gross revenue of gross revenue, ahead") == (
+        "made up 92.93% of Gross revenue, ahead")
+    assert _REPEATED_SHARE.sub(r"\1", "60.00% of recorded refunds of the total recorded refunds") == (
+        "60.00% of recorded refunds")
+    assert _REPEATED_SHARE.sub(r"\1", "92.93% of Gross revenue of mobile visitors") == (
+        "92.93% of Gross revenue of mobile visitors")
+
+
+def test_a_code_written_answer_about_a_measure_that_did_not_move_says_it_stayed():
+    from investigation.facts import compose_answer
+
+    registry = EvidenceRegistry()
+    decomposition = _decomposition(registry, 10.0, [
+        _driver("Order rate", 10.0, 0.06, 0.05, "percent"), _driver("Gross AOV", 0.0, 49.99, 49.99, "currency")])
+    claims = (Claim("", "observed_contribution", (decomposition.evidence_id,), "primary_contributor"),)
+
+    answer = compose_answer(claims, registry, focus="aov")
+    assert answer.startswith(f"Average order value stayed at {{{decomposition.evidence_id}:Gross AOV:to}}")
+    assert "fell" not in answer.splitlines()[0]
+
+
+def test_a_measure_that_did_not_move_reads_at_its_value():
+    from investigation.facts import _SAME_VALUE
+
+    assert _SAME_VALUE.sub(r"at \1", "gross AOV was flat at $49.99 to $49.99, while") == "gross AOV was flat at $49.99, while"
+    assert _SAME_VALUE.sub(r"at \1", "stayed from 7.57% to 7.57%.") == "stayed at 7.57%."
+    assert _SAME_VALUE.sub(r"at \1", "rose from $49.99 to $49.999") == "rose from $49.99 to $49.999"
+    assert _SAME_VALUE.sub(r"at \1", "rose from $4.95K to $4.95M") == "rose from $4.95K to $4.95M"
+
+
+def test_a_unit_written_again_after_a_value_is_dropped():
+    from investigation.facts import _UNIT_TWICE
+
+    assert _UNIT_TWICE.sub(lambda m: m.group(1), "increased by 9.32 pp percentage points.") == "increased by 9.32 pp."
+    assert _UNIT_TWICE.sub(lambda m: m.group(1), "at 7.57% percent") == "at 7.57%"
+
+
+def test_a_share_in_parentheses_is_not_followed_by_its_whole_again():
+    from investigation.facts import _REPEATED_SHARE
+
+    assert _REPEATED_SHARE.sub(r"\1", "supplied (92.93% of Gross revenue) of gross revenue, ahead") == (
+        "supplied (92.93% of Gross revenue), ahead")

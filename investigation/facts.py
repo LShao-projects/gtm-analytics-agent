@@ -373,7 +373,8 @@ def render_claim(claim: Claim, registry: EvidenceRegistry) -> str:
 # no figure from it. Every rendered sentence ends with the records it cites, as in "[EV-002]".
 REFERENCE = re.compile(r"\{(EV-\d+)(?::([^{}]+))?\}")
 REFERENCE_FIELDS = {
-    "revenue_summary": ("change", "size", "current", "comparison"),
+    "revenue_summary": ("change", "size", "current", "comparison", "sessions", "orders", "comparison_sessions",
+                        "comparison_orders"),
     "rows": ("change", "size", "from", "to", "share"),
 }
 # A row's value in the comparison or the current period may also be named as the summary names them.
@@ -464,6 +465,12 @@ def _approx_signed(value: float) -> str:
 
 
 def _summary_value(payload: Mapping[str, object], field: str) -> str:
+    if field in ("sessions", "orders", "comparison_sessions", "comparison_orders"):
+        side, measure = ("comparison", field.split("_", 1)[1]) if field.startswith("comparison_") else ("current", field)
+        values = payload.get(side) or {}
+        if values.get(measure) is None:
+            raise FactError("no_comparison", "The revenue summary has no comparison period")
+        return approx(values[measure], "integer")
     if field in ("change", "size"):
         if payload["absolute_change"] is None:
             raise FactError("no_comparison", "The revenue summary has no comparison period")
@@ -507,6 +514,45 @@ def _row_value(record: EvidenceRecord, payload: Mapping[str, object], label: str
         change = f"{row.contribution * 100:+.2f} pp" if record.tool_name == "funnel_steps" else _approx_signed(row.contribution)
         return _unsigned(change) if field == "size" else change
     return approx(row.comparison if field == "from" else row.current, row.value_format)
+
+
+# A full stop inside these does not end a sentence.
+_ABBREVIATION = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|St|vs|e\.g|i\.e|etc)$", re.IGNORECASE)
+
+
+def one_sentence_per_item(text: str, registry: EvidenceRegistry) -> str:
+    """The answer with each item that holds several sentences split into one item per sentence. A full stop inside a
+    reference, a row label ("The Original Mr. Fuzzy") or an abbreviation does not end a sentence."""
+    labels = {label for record in registry.records for label in row_labels(record)}
+    items: list[str] = []
+    for line in text.splitlines():
+        protected = [match.span() for match in REFERENCE.finditer(line)]
+        for label in labels:
+            protected += [match.span() for match in re.finditer(re.escape(label), line, re.IGNORECASE)]
+        start = 0
+        for end in re.finditer(r"[.!?]\s+(?=[A-Z])", line):
+            if any(left <= end.start() < right for left, right in protected) or _ABBREVIATION.search(line[:end.start()]):
+                continue
+            items.append(line[start:end.start() + 1].strip())
+            start = end.end()
+        items.append(line[start:].strip())
+    return "\n".join(item for item in items if item)
+
+
+def tidy_references(text: str, registry: EvidenceRegistry) -> str:
+    """The answer with a measure word dropped from references that repeat it inside a row of a comparison record:
+    {EV-002:Shipping → Billing:conversion:from} is {EV-002:Shipping → Billing:from}, since a funnel step's row already
+    is its conversion. Other references are left as written."""
+    def tidy(match: re.Match[str]) -> str:
+        record = registry.get(match.group(1))
+        parts = [part.strip() for part in (match.group(2) or "").split(":")]
+        if (record is None or record.tool_name in PERIOD_TOOLS or record.tool_name == "revenue_summary"
+                or len(parts) != 3 or parts[2] not in REFERENCE_FIELDS["rows"]
+                or parts[0].casefold() not in {label.casefold() for label in row_labels(record)}):
+            return match.group(0)
+        return f"{{{match.group(1)}:{parts[0]}:{parts[2]}}}"
+
+    return REFERENCE.sub(tidy, text)
 
 
 def reference_value(record: EvidenceRecord, path: str | None) -> str:
@@ -603,7 +649,9 @@ _LEADS_INTO_FIGURE = frozenset("""
     rose rising rise rises fell falling fall falls grew growing grow dropped dropping drop contributed contributing
     contributes increased decreased jumped reached reaching totaling totalling generating generated explains explained
     loses lost losing gained gaining gain gains earned brought bringing saw had has accounting accounts worth slipped
-    climbed moved improved offset sold bought peaked ended started hit while
+    climbed moved improved offset sold bought peaked ended started hit while against moving improving declining
+    slipping climbing hitting behind above below near plus minus supplied supplying provided providing represented
+    representing accounted comprised making made
 """.split())
 
 
@@ -620,6 +668,15 @@ _REPEATED_WHOLE = re.compile(
     rf"((?:% of the|whole) [\w-]+(?: [\w-]+)*? {_CHANGE_WORD})\s+(?:of|in) (?:the|this|that) "
     rf"(?:[\w-]+ ){{0,2}}{_CHANGE_WORD}\b"
 )
+
+
+# A unit the value already carries, written again in words after it: "9.32 pp percentage points", "7.57% percent".
+_UNIT_TWICE = re.compile(r"(\bpp|%)\s+(?:percentage\s+points?|percent)\b", re.IGNORECASE)
+# A measure that did not move reads "at $49.99", not "from $49.99 to $49.99" or "at $49.99 to $49.99".
+_SAME_VALUE = re.compile(r"\b(?:from|at)\s+(\$?-?[\d,]+(?:\.\d+)?[KM%]?(?:\s?pp)?)\s+to\s+\1(?![\w%]|\.\d)")
+# A breakdown share already names its whole ("92.93% of Gross revenue"), so "of gross revenue" after it is dropped.
+_REPEATED_SHARE = re.compile(
+    r"(% of (?P<whole>(?:Gross|Net) revenue|recorded refunds)\)?)\s+of (?:the )?(?:total )?(?P=whole)\b", re.IGNORECASE)
 
 
 def _render_sentence(sentence: str, registry: EvidenceRegistry) -> str:
@@ -643,6 +700,9 @@ def _render_sentence(sentence: str, registry: EvidenceRegistry) -> str:
     # A share already says what it is a share of ("84.87% of the revenue rise"), so the model's own "of the rise" after
     # it is dropped.
     rendered = _REPEATED_WHOLE.sub(r"\1", rendered)
+    rendered = _REPEATED_SHARE.sub(r"\1", rendered)
+    rendered = _SAME_VALUE.sub(r"at \1", rendered)
+    rendered = _UNIT_TWICE.sub(lambda match: match.group(1), rendered)
     # A bare citation renders as nothing, so parentheses that held only citations are dropped.
     rendered = re.sub(r"\s*\(\s*(?:[,;]\s*)*\)", "", rendered)
     return re.sub(r"\s+([.,;:!?)])", r"\1", re.sub(r"\s{2,}", " ", rendered)).strip()
@@ -694,6 +754,9 @@ def _revenue_moved(summary: EvidenceRecord) -> str:
     payload = summary.as_dict()
     eid, change = summary.evidence_id, payload["absolute_change"]
     subject = _revenue_subject(summary, payload["revenue_basis"])
+    if (payload.get("current") or {}).get("sessions") == 0:
+        return (f"There were no sessions and no orders{filter_phrase(summary.scope.filters)} in this period, so "
+                f"{subject} was {{{eid}:current}}")
     if change is None:
         return f"{subject} was {{{eid}:current}}"
     if abs(change) < _NEGLIGIBLE:
@@ -849,11 +912,17 @@ def compose_answer(
         label, name = _FOCUS_ROWS[focus]
         row, eid = rows[label], decomposition.evidence_id
         added = row.contribution > 0
-        sentences.append(
-            f"{name}{filter_phrase(decomposition.scope.filters)} {'rose' if _rises(row) else 'fell'} from "
-            f"{{{eid}:{label}:from}} to {{{eid}:{label}:to}}, which "
-            f"{'added' if added else 'took'} {{{eid}:{label}:size}} {'to' if added else 'off'} revenue."
-        )
+        if row.current == row.comparison:
+            sentences.append(
+                f"{name}{filter_phrase(decomposition.scope.filters)} stayed at {{{eid}:{label}:to}}, so its "
+                f"contribution to the revenue change was {{{eid}:{label}:size}}."
+            )
+        else:
+            sentences.append(
+                f"{name}{filter_phrase(decomposition.scope.filters)} {'rose' if _rises(row) else 'fell'} from "
+                f"{{{eid}:{label}:from}} to {{{eid}:{label}:to}}, which "
+                f"{'added' if added else 'took'} {{{eid}:{label}:size}} {'to' if added else 'off'} revenue."
+            )
     elif decomposition is not None:
         sentences.append(_driver_sentence(summary, decomposition))
     elif summary is not None:
@@ -864,7 +933,8 @@ def compose_answer(
         sentences.append(_branch_sentence(branch))
     period = compose_period_answer(claims, registry, focus)
     if period:
-        sentences = period if decomposition is None else [*sentences, *period]
+        # A one-period answer keeps the revenue sentence the summary gives ("what was revenue, and which source…").
+        sentences = [*sentences, *period]
     sentences = [sentence for sentence in sentences if sentence]
     if not sentences:
         return ""
@@ -913,7 +983,8 @@ TREND_MOVES = ("rise", "drop")
 # The value a breakdown row shows by default, and the other values a reference may name.
 BREAKDOWN_FIELDS = {
     "segment_breakdown": ("segments", "segment", "revenue",
-                          ("revenue", "share", "sessions", "orders", "order_rate", "sessions_before", "sessions_change")),
+                          ("revenue", "share", "sessions", "orders", "order_rate", "revenue_per_session",
+                           "final_conversion", "sessions_before", "sessions_change")),
     "funnel_breakdown": ("steps", "transition", "lost", ("lost", "reached", "conversion")),
     "product_breakdown": ("products", "product", "refunds",
                           ("refunds", "share", "revenue", "units", "gross_margin", "cohort_refund_rate")),
@@ -922,12 +993,13 @@ _FIELD_FORMATS = {
     "revenue": "currency", "refunds": "currency", "sessions": "integer", "orders": "integer", "lost": "integer",
     "reached": "integer", "order_rate": "percent", "conversion": "percent", "sessions_before": "integer",
     "sessions_change": "signed_integer", "units": "integer", "gross_margin": "currency",
-    "cohort_refund_rate": "percent",
+    "cohort_refund_rate": "percent", "revenue_per_session": "currency", "final_conversion": "percent",
 }
 # How a field reads in an evidence line, where its name alone would be unclear.
 _FIELD_WORDS = {
     "sessions_before": "sessions in the comparison period", "sessions_change": "change in sessions",
     "revenue": "revenue", "gross_margin": "gross margin", "cohort_refund_rate": "purchase-cohort refund rate",
+    "revenue_per_session": "revenue per session", "final_conversion": "final observed conversion",
 }
 
 
@@ -1095,8 +1167,9 @@ def period_unsigned_path(path: str, tool_name: str) -> str:
 
 
 def _top(record: EvidenceRecord, payload: Mapping[str, object]) -> Mapping[str, object] | None:
+    """The row with the largest default value, or None when no row has one above zero (an empty selection)."""
     rows_key, _, default, _ = BREAKDOWN_FIELDS[record.tool_name]
-    rows = [row for row in payload[rows_key] if row.get(default) is not None]
+    rows = [row for row in payload[rows_key] if row.get(default) is not None and row[default] > 0]
     return max(rows, key=lambda row: row[default], default=None) if rows else None
 
 
@@ -1118,7 +1191,11 @@ def _render_period_fact(record: EvidenceRecord, payload: Mapping[str, object], k
         return text
     top = _top(record, payload)
     if top is None:
-        return f"{record.tool_name.replace('_', ' ').capitalize()} has no rows in {period}."
+        if record.tool_name == "segment_breakdown":
+            return f"No {payload['dimension']} segment brought any {subject} in {period}."
+        if record.tool_name == "funnel_breakdown":
+            return f"No sessions{filter_phrase(record.scope.filters)} reached the website funnel in {period}."
+        return f"No product had recorded refunds{filter_phrase(record.scope.filters)} in {period}."
     if record.tool_name == "segment_breakdown":
         return (f"{payload['dimension']} segment {top['segment']} brought the most {subject} in {period}: "
                 f"{_format(top['revenue'], 'currency')} of {_format(payload['total'], 'currency')}.")
@@ -1167,7 +1244,8 @@ def period_keys(record: EvidenceRecord) -> str:
     rows_key, label_key, default, fields = BREAKDOWN_FIELDS[record.tool_name]
     labels = ", ".join(str(row[label_key]) for row in record.as_dict()[rows_key])
     extra = ", ".join(":" + name for name in fields if name != default)
-    return f"Keys: {labels}. A plain reference gives the row's {default.replace('_', ' ')}; also {extra}."
+    total = (f" {{{eid}:total}} gives the total {default.replace('_', ' ')}." if "total" in record.as_dict() else "")
+    return f"Keys: {labels}. A plain reference gives the row's {default.replace('_', ' ')}; also {extra}.{total}"
 
 
 FACT_TEMPLATES = {

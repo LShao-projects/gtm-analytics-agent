@@ -9,6 +9,7 @@ from dashboard.data import query_df
 from dashboard.metrics import (
     PRODUCT_ROLE_VALUES,
     VALID_ORDER_SIZES,
+    funnel_breakdown as funnel_by_segment,
     funnel_summary,
     overview_drivers,
     overview_kpis,
@@ -34,6 +35,8 @@ CHANGE_TOOLS = ("revenue_decomposition", "segment_contributions", "funnel_steps"
 PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
 TOOL_NAMES = ("revenue_summary", *CHANGE_TOOLS, *PERIOD_TOOLS)
 # The one-period tool to use instead of a change tool when the scope has no comparison period.
+# The dimensions the Website Funnel page compares final observed conversion by (UTM source is not among them).
+FUNNEL_SEGMENT_DIMENSIONS = ("Device", "Traffic source", "Campaign", "Session type")
 PERIOD_ALTERNATIVE = {
     "revenue_decomposition": "revenue_trend",
     "segment_contributions": "segment_breakdown",
@@ -384,8 +387,10 @@ class InvestigationTools:
         )
 
     def segment_breakdown(self, scope: ResolvedScope, *, dimension: str = "Traffic source") -> EvidenceRecord:
-        """Each segment's revenue, share of revenue, sessions, orders and order rate in the current period; with a
-        comparison period, also its sessions then and how many sessions it gained or lost."""
+        """Each segment's revenue, share of revenue, sessions, orders, order rate and revenue per session in the current
+        period, and its final observed conversion (sessions that reached the thank-you page) for the dimensions the
+        Website Funnel page compares by; with a comparison period, also its sessions then and how many sessions it
+        gained or lost."""
         if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
             raise ToolInputError(f"Unsupported segment dimension: {dimension}")
         frame = overview_drivers(
@@ -399,6 +404,10 @@ class InvestigationTools:
                 revenue_basis=scope.revenue_basis,
             )
             before = {str(row.segment): int(row.sessions) for row in earlier.itertuples(index=False)}
+        reached: dict[str, float | None] = {}
+        if dimension in FUNNEL_SEGMENT_DIMENSIONS:
+            funnel = funnel_by_segment(self.database_path, scope.filters, scope.current_period, compare_by=dimension)
+            reached = {str(row.segment): _clean_value(row.conversion_rate) for row in funnel.itertuples(index=False)}
         total = float(frame["revenue"].sum()) if len(frame) else 0.0
         segments = sorted(
             (
@@ -409,6 +418,8 @@ class InvestigationTools:
                     "sessions": int(row.sessions),
                     "orders": int(row.orders),
                     "order_rate": int(row.orders) / int(row.sessions) if int(row.sessions) else None,
+                    "revenue_per_session": float(row.revenue) / int(row.sessions) if int(row.sessions) else None,
+                    "final_conversion": reached.get(str(row.segment)),
                     "sessions_before": before.get(str(row.segment), 0) if scope.comparison_period else None,
                     "sessions_change": int(row.sessions) - before.get(str(row.segment), 0)
                     if scope.comparison_period else None,

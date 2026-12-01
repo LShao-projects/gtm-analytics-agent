@@ -164,6 +164,7 @@ MASKED_AD_CONTEXT = {
 
 METRIC_GUIDES = {
     "Executive Overview": (
+        ("Rates With a Zero Denominator", "Shown as Not available, not 0%: a rate whose denominator is zero, such as Order Rate with no sessions or Gross AOV with no orders, has no value.", "Any rate", "The dashboard shows it as Not available (an empty cell in tables), not 0%: 0% would mean the rate was observed and was zero."),
         ("Revenue", "Gross: SUM(orders.price_usd). Net: gross revenue minus refund events in the selected period.", "Order / refund event", "The selected basis is used consistently in the KPI, trend, and contribution views."),
         ("Orders", "Count of orders placed in the selected period.", "Order", "Order time owns the period."),
         ("Sessions", "Count of website sessions started in the selected period.", "Session", "Counts visits, not unique users."),
@@ -178,6 +179,7 @@ METRIC_GUIDES = {
         ("Contribution Detail", "Current, comparison, absolute delta, and share of total delta by the selected dimension.", "Session / order / refund event", "Each fact grain is aggregated before display to avoid duplication."),
     ),
     "Acquisition": (
+        ("Rates With a Zero Denominator", "Shown as Not available, not 0%: Order Rate, Revenue per Session or Gross Margin per Session for a selection with no sessions has no value.", "Any rate", "The dashboard shows it as Not available (an empty cell in tables), not 0%: 0% would mean the rate was observed and was zero."),
         ("Sessions", "Count of sessions in the selected acquisition segment.", "Session", "Segment attributes come from website_sessions."),
         ("Orders", "Count of orders recorded in the selected period, attributed to their original session segment.", "Order event attributed to session", "Supports multiple orders per session and orders occurring after the session month."),
         ("Order Rate", "Event-period order events ÷ event-period session events.", "Order event / session event", "A descriptive yield ratio, not a purchasing-session conversion rate or controlled experiment."),
@@ -187,6 +189,7 @@ METRIC_GUIDES = {
         ("Traffic-Source Detail", "Current-period Sessions, Orders, Revenue, Gross Margin, Order Rate, Revenue per Session, and Margin per Session by derived traffic source.", "Derived traffic-source segment", "This table adds a multi-metric view rather than repeating the single metric selected in the charts."),
     ),
     "Website Funnel": (
+        ("Rates With a Zero Denominator", "Shown as Not available, not 0%: Conversion Rate, Step Conversion or Total Conversion for a cohort or stage with no sessions has no value.", "Any rate", "The dashboard shows it as Not available (an empty cell in tables), not 0%: 0% would mean the rate was observed and was zero."),
         ("Sessions", "COUNT of website_sessions rows whose session start is in the selected period and whose session attributes match the active filters.", "One website_session_id", "Counts visits, not unique people. With all landing pages selected, this is the Landing-cohort denominator."),
         ("Observed Thank-You Sessions", "COUNT of cohort sessions whose website_pageviews show the selected ordered path ending at /thank-you-for-your-order.", "One website_session_id and its ordered pageviews", "This counts observed session paths, not orders table rows."),
         ("Conversion Rate", "Observed thank-you sessions ÷ Landing-cohort sessions.", "Session cohort", "The numerator and denominator reconcile to the two funnel KPI cards."),
@@ -198,10 +201,11 @@ METRIC_GUIDES = {
         ("Funnel Detail", "One row per ordered stage with stage reach, adjacent-step conversion, total conversion, drop-off, and comparison-period total conversion.", "Session cohort by ordered funnel stage", "The table preserves stage-level denominators and does not repeat the segment breakdown."),
     ),
     "Products & Refunds": (
+        ("Rates With a Zero Denominator", "Shown as Not available, not 0%: Purchase-Cohort Refund Rate, Refund Event Ratio or Add-On Unit Share for a selection with no units sold has no value.", "Any rate", "The dashboard shows it as Not available (an empty cell in tables), not 0%: 0% would mean the rate was observed and was zero."),
         ("Revenue", "SUM(order_items.price_usd) for selected items.", "Order item", "Item grain avoids duplicating multi-item orders."),
         ("Units Sold", "Count of selected order-item rows.", "Order item", "Each row represents one sold item in current data."),
         ("Gross Margin", "Selected item revenue − selected item COGS.", "Order item", "Not company net profit."),
-        ("Refunded Amount", "SUM(order_item_refunds.refund_amount_usd).", "Refund event", "Attributed back to the original order and session."),
+        ("Refunded Amount", "SUM(order_item_refunds.refund_amount_usd).", "Refund event", "Dated by the Refund basis control: Refund date counts refunds recorded in the period; Purchase date counts refunds, recorded at any time, of items bought in the period. Attributed back to the original order and session."),
         ("Purchase-Cohort Refund Rate (Purchase Date)", "Purchase-cohort items later refunded ÷ units in that purchase cohort.", "Order item cohort", "May include refunds recorded after the displayed purchase period."),
         ("Refund Event Ratio (Refund Date)", "Refund events in the period ÷ items purchased in the same calendar period.", "Refund event / item", "The numerator and denominator are different event populations."),
         ("Add-On Unit Share", "Selected add-on units ÷ selected units.", "Order item", "This is a unit-mix share, not the share of orders containing an add-on."),

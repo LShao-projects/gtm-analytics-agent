@@ -96,6 +96,24 @@ class ResolvedScope:
     note: str = ""
 
 
+AskItem = Literal["change", "term", "against", "segment", "funnel_step", "product"]
+
+
+@dataclass(frozen=True)
+class Ask:
+    """One thing a question asks for, as the reading names it; code finds the evidence rows that answer it.
+
+    "change" is the whole change; "term" one part of it (Sessions, Order rate, Gross AOV, Recorded-refund impact);
+    "against" what moved the other way; "segment", "funnel_step" and "product" which row of that kind, with the measure
+    the question names when it names one.
+    """
+
+    item: AskItem
+    term: str | None = None
+    dimension: str | None = None
+    measure: str | None = None
+
+
 @dataclass(frozen=True)
 class ClarificationRequest:
     """A single missing or conflicting scope field that blocks safe resolution."""

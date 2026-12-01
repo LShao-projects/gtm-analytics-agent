@@ -263,7 +263,9 @@ EVIDENCE_METHODS = {
     "revenue_trend": "Revenue month by month across the current period. Each month's change is its revenue minus the "
     "month before; the largest rise and drop are split into sessions, order rate and AOV with the Shapley value.",
     "segment_breakdown": "Each segment's revenue in the current period and its share of the total. Order rate = orders ÷ "
-    "sessions. Change in sessions = current-period sessions minus comparison-period sessions.",
+    "sessions. Revenue per session = revenue ÷ sessions. Final observed conversion = sessions that reached the "
+    "thank-you page ÷ sessions, as on the Website Funnel page. Change in sessions = current-period sessions minus "
+    "comparison-period sessions.",
     "funnel_breakdown": "Sessions lost = sessions that reached the step minus those that reached the next one. Step "
     "conversion = sessions that reach the next step ÷ sessions at this step.",
     "product_breakdown": "Each product's recorded refunds in the current period, dated when the refund was recorded, "
@@ -326,13 +328,20 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                         format_value(row["sessions"], "integer"),
                         f"{row['sessions_change']:+,}" if row.get("sessions_change") is not None else "",
                         format_value(row["order_rate"], "percent") if row["order_rate"] is not None else "",
+                        format_value(row["final_conversion"], "percent") if row.get("final_conversion") is not None
+                        else "",
+                        format_value(row["revenue_per_session"], "currency")
+                        if row.get("revenue_per_session") is not None else "",
                     )
                     for row in payload["segments"]
                 ],
-                columns=["Segment", "Revenue", "Share", "Sessions", "Change in sessions", "Order rate"],
+                columns=["Segment", "Revenue", "Share", "Sessions", "Change in sessions", "Order rate",
+                         "Final observed conversion", "Revenue per session"],
             )
-            if all(row.get("sessions_change") is None for row in payload["segments"]):
-                frame = frame.drop(columns="Change in sessions")
+            for column, key in (("Change in sessions", "sessions_change"), ("Final observed conversion", "final_conversion"),
+                                ("Revenue per session", "revenue_per_session")):
+                if all(row.get(key) is None for row in payload["segments"]):
+                    frame = frame.drop(columns=column)
         elif record.tool_name == "funnel_breakdown":
             frame = pd.DataFrame(
                 [

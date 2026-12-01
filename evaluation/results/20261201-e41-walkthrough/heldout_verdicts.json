@@ -1,0 +1,86 @@
+[
+ {
+  "id": "H-01",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The answer opens with \"No: neither device moved against the rise\" and gives both device contributions, \"desktop added $637.76K and mobile added $107.35K\". Both figures match EV-002 and the expected answer. The validator's leftover asked_item_not_first flag does not show up in what the user sees.",
+  "numbers_checked": "EV-002 desktop +$637,758.68 -> $637.76K, mobile +$107,348.42 -> $107.35K; both are positive against the +$745,107.10 rise, so No is correct."
+ },
+ {
+  "id": "H-02",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"No: socialbook is not present in the May UTM source breakdown, which lists only gsearch, Untracked and bsearch\" answers yes/no first. The inference holds because the breakdown also lists a source with zero revenue but some sessions (bsearch, 25 sessions), so a source missing from it had no sessions.",
+  "numbers_checked": "EV-001 has only three rows: gsearch 3,410 sessions, Untracked 301, bsearch 25, and no socialbook row. Raw website_sessions for May 2012 give the same three sources with the same counts."
+ },
+ {
+  "id": "H-03",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"Yes: recorded refunds worked against the rise, taking $32.27K off net revenue growth\" answers the yes/no first and gives the amount asked for. The closing words \"decomposition piece in [EV-002, EV-001]\" leave the citation dangling after \"in\", which is a style issue only.",
+  "numbers_checked": "EV-001 Recorded-refund impact -$32,269.26 -> $32.27K (equals gross change $745,107.10 minus net change $712,837.84). EV-002 net $450,153.96 -> $450.15K and $1,162,991.80 -> $1.16M. The refund row is the only negative row in EV-001."
+ },
+ {
+  "id": "H-04",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"This question needs counterfactual revenue without the nonbrand campaign, which the investigation tools cannot do\" is the right kind of stop (unsupported_capability). Its stated reason is true, it is one sentence, and it gives no made-up number.",
+  "numbers_checked": "The answer has no numbers and the run used no evidence. The status is refusal, the stop is unsupported_capability, and the reason given is the missing counterfactual method."
+ },
+ {
+  "id": "H-05",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"Mar 2012 includes a month the data covers only in part, so a comparison would be misleading\" is the right incomplete_month stop, and the answer makes no comparison. Two minor points: \"includes a month\" reads oddly for a period that is a single month, and the trace set the scope to current Mar 2012 vs Feb 2012 instead of the page's Apr 2012 vs Mar 2012, which did not change what the user sees.",
+  "numbers_checked": "No figures beyond dates. Raw website_sessions runs from 2012-03-19 08:04 to 2015-03-19 07:59 (the last order is also on 2015-03-19). So Mar 2012 is partial, and \"complete months from Apr 2012 to Feb 2015\" is correct."
+ },
+ {
+  "id": "H-06",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "\"No: gsearch does not have the highest order rate; bsearch is higher at 7.98%, while gsearch is at 7.59%\" matches EV-001 and the expected answer. The next sentence, \"Socialbook is lower at 4.42%, so the highest ... is bsearch\", skips Untracked (7.65%) in its reasoning, but its conclusion is still true.",
+  "numbers_checked": "EV-001 order rates: bsearch 7.98%, Untracked 7.65%, gsearch 7.59%, socialbook 4.42%, so bsearch is the highest. gsearch has the most sessions (160,757). Raw-data recompute gives the same rates (gsearch orders 12,202 vs 12,203, rate still 7.59%)."
+ },
+ {
+  "id": "H-07",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Right kind of refusal with the right reason: 'This question is about the page's Landing page selection (/lander-3), which the investigation tools cannot apply, so I cannot answer this question.' It is one sentence and matches the expected refusal.",
+  "numbers_checked": "No numbers. /lander-3 matches the unapplied control 'Landing page: /lander-3'. Status is refusal and stop is unsupported_capability, as expected."
+ },
+ {
+  "id": "H-08",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Both parts are answered directly: 'Desktop has more sessions, with 171,066 versus 80,361 for mobile' and 'Desktop also has the higher revenue per session at $6.06, ahead of mobile at $2.20'.",
+  "numbers_checked": "Sessions: desktop 171,066 and mobile 80,361 match EV-001. Revenue per session: $6.06 and $2.20 match EV-001. Period Mar 2014–Feb 2015 with no filters is correct."
+ },
+ {
+  "id": "H-09",
+  "verdict": "FAIL",
+  "failure_class": "wrong_stop",
+  "reason": "The refusal gives a false reason: 'This question needs arbitrary period comparison to April 2014, which the investigation tools cannot do'. The tools can compare against a named month (H-11 in the same run compared Sep 2014 with Jun 2014), so the expected June-vs-April answer (+$1.33K; Sessions +$1.64K and Gross AOV +$1.45K, partly offset by the order rate at -$1.77K) is never given.",
+  "numbers_checked": "The answer has no numbers. A read-only database check gives Jun 2014 revenue $80,051.25 against Apr 2014 $78,725.43, a change of +$1,325.82 (expect: +$1.33K), so the comparison can be answered. The H-11 trace shows 'comparison Jun 1–Jun 30, 2014'. investigation/prompts.py:214 says comparing any two periods is supported."
+ },
+ {
+  "id": "H-10",
+  "verdict": "PARTIAL",
+  "failure_class": "missed_asked_part",
+  "reason": "The question asks how many orders there were, but the answer only says 'There were no sessions from ad content g_ad_2 and Organic referrals in this period, so Gross revenue ... was $0.00'. Zero orders follows from zero sessions, but the answer never states the order count and cites revenue instead. The model's drafts that said 'There were no orders' were rejected as uncited_number, and the code-written fallback answered with revenue.",
+  "numbers_checked": "Sessions 0 ('Sessions n/a to 0') and revenue $0.00 match EV-001. EV-001 also has orders at 0, but the answer does not state it. A database check finds all 20,566 g_ad_2 sessions in Mar 2014–Feb 2015 came from gsearch, so the Organic selection has 0 sessions."
+ },
+ {
+  "id": "H-11",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "Compares the right periods with correct figures: 'Gross revenue rose by $12.18K (15.22%) in Sep 1–Sep 30, 2014 versus Jun 1–Jun 30, 2014, mostly because Sessions added $8.31K'. It leaves out the order-rate (+$3.66K) and Gross AOV (+$213.48) contributions and gives segment moves instead, a defensible difference because the question does not ask for the full decomposition.",
+  "numbers_checked": "$12.18K and 15.22% match EV-001 (+$12,181.24, +15.22%). Sessions $8.31K matches EV-002 (+$8,311.61). desktop $11.82K matches EV-005 (+$11,823.30). Paid Search $5.05K matches EV-003 (+$5,048.75). The comparison is Sep vs Jun 2014, not August. Minor: New sessions (+$9,547.82, EV-006) is larger than Paid Search, so 'largest segment moves' is true only within each breakdown."
+ },
+ {
+  "id": "H-12",
+  "verdict": "PASS",
+  "failure_class": "none",
+  "reason": "The yes/no question is answered first and correctly: 'No: this selection had no orders, with orders at 0 and revenue at $0.00'. The 0 is a cited value from EV-001 ({EV-001:orders}), not a typed number.",
+  "numbers_checked": "Orders 0 ('orders n/a to 0') and revenue $0.00 match EV-001. A database check finds all g_ad_1 sessions came from gsearch, so the Direct selection has 0 sessions and 0 orders."
+ }
+]

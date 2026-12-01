@@ -476,7 +476,7 @@
      }
     ],
     "status": "report",
-    "answer": "Gross revenue from mobile devices rose $3.95K (37.92%), mostly because more visitors bought: the order rate went from 2.86% to 3.81%, which added $3.50K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$3.90K), the nonbrand campaign (+$3.78K) and mobile devices (+$3.95K) [EV-003, EV-004, EV-005]. In the purchase path, the Landing → Products step moved most in percentage points in the same direction as overall conversion (44.02% to 51.59%) [EV-007]."
+    "answer": "Gross revenue on mobile rose $3.95K (37.92%) from $10.42K to $14.37K, mostly because the order rate improved from 2.86% to 3.81%, which added $3.50K to revenue; gross AOV also added $528.84, while sessions slipped slightly and took $76.14 off [EV-001, EV-002]. The biggest segment lift came from Paid Search traffic (+$3.90K) and the nonbrand campaign (+$3.78K); mobile itself moved the full change (+$3.95K) [EV-003, EV-004, EV-005]. The Landing → Products funnel step improved the most, from 44.02% to 51.59% (7.57 pp) [EV-007]."
    }
   ],
   "source": "evaluation/results/20261130-145325-agent-all, run 1"
@@ -633,7 +633,7 @@
      }
     ],
     "status": "report",
-    "answer": "The order rate rose from 3.74% to 4.38%, and the biggest funnel lift was Billing → Thank-you, which increased from 43.93% to 53.25% and lifted overall conversion by 9.32 pp [EV-001, EV-002]. Other funnel steps moved little or fell, so the increase was concentrated at the end of the purchase path rather than earlier in the flow [EV-002]."
+    "answer": "The order rate rose from 3.74% to 4.38%, and that was the main driver of the revenue increase, adding $2.04K to gross revenue [EV-001]. The biggest funnel improvement was the Billing → Thank-you step, which increased by 9.32 pp [EV-002]. The earlier steps were either down slightly or changed only a little [EV-002]."
    }
   ],
   "source": "evaluation/results/20261130-151737-agent-final_test, run 1"
@@ -1059,7 +1059,7 @@
      }
     ],
     "status": "report",
-    "answer": "Net revenue from mobile devices rose $2.89K (24.26%), mostly because refunds fell: recorded refunds went from $1.87K to $211.95, which added $1.66K [EV-001, EV-002]. By segment, the largest moves in that direction were Paid Search traffic (+$2.38K), the nonbrand campaign (+$1.51K) and mobile devices (+$2.89K) [EV-003, EV-004, EV-005]. Refunds changed most for The Original Mr. Fuzzy ($1.75K to $0.00) [EV-007]."
+    "answer": "Net revenue on mobile rose $2.89K (24.26%), mostly because recorded refunds fell from $1.87K to $211.95, which added $1.66K; sessions also helped, while gross AOV slipped and took $74.65 off the rise [EV-001, EV-002]. The largest segment moves were Paid Search traffic (+$2.38K), nonbrand campaigns (+$1.51K), and New sessions (+$1.90K); the refund drop was driven by The Original Mr. Fuzzy recorded refunds falling to zero [EV-003, EV-004, EV-006, EV-007]."
    }
   ],
   "source": "evaluation/results/20261130-145325-agent-all, run 1"

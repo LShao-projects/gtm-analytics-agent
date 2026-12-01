@@ -36,7 +36,9 @@ from investigation.facts import (
     render_answer,
     render_claim,
     render_fact,
+    one_sentence_per_item,
     share_text,
+    tidy_references,
 )
 from investigation.models import (
     Claim,
@@ -46,7 +48,7 @@ from investigation.models import (
     ResolvedScope,
 )
 from investigation.context import (
-    TIME_CLARIFICATION, boundary_reason, boundary_sentence, counts_back, resolve_scope, without_dates,
+    TIME_CLARIFICATION, boundary_reason, boundary_sentence, counts_back, names_a_period, resolve_scope, without_dates,
 )
 from investigation.providers import (
     FOCUSES,
@@ -65,7 +67,9 @@ from investigation.tools import (
     ToolInputError,
     UnsupportedToolError,
 )
-from investigation.validator import ValidationIssue, answer_issues, validate_report
+from investigation.validator import (
+    SHAPE_CODES, ValidationIssue, answer_issues, leads_with_a_value, validate_report,
+)
 
 
 # What the agent supports, kept in the structured refusal result; the answer itself does not list it.
@@ -99,6 +103,19 @@ REFUSAL_TEXT = {
     "data": "This question needs {}, which the dashboard data does not contain, so I cannot answer this question.",
     "method": "This question needs {}, which the investigation tools cannot do, so I cannot answer this question.",
 }
+# Words that refer to what the reader selected on the page ("this billing path", "the selected product").
+_SELECTION = re.compile(r"\b(?:this|that|these|selected|chosen|current)\s+(?:\w+\s+){0,2}"
+                        r"(?:page|path|product|role|items?|size|landing|billing|cohort)", re.IGNORECASE)
+# A question about what would have happened under other conditions.
+_COUNTERFACTUAL = re.compile(
+    r"\bwould\b[^?.]*\bhave\s+been\b|\bwould\s+(?:revenue|sales|it|orders|sessions|conversion)\s+have\b"
+    r"|\bwhat\s+if\b|假如|如果[^?？]*会",
+    re.IGNORECASE,
+)
+# Words in a stated missing item that mean the missing thing is a period's data, which code checks against coverage.
+_PERIOD_WORDS = re.compile(
+    r"\b(?:compar\w*|period|month|earlier|previous|prior|before|baseline|january|february|march|april|may|june|july|"
+    r"august|september|october|november|december|20\d\d)\b", re.IGNORECASE)
 UNAPPLIED_TEXT = (
     "This question is about the page's {} selection ({}), which the investigation tools cannot apply, so I cannot "
     "answer this question."
@@ -141,7 +158,7 @@ class Budgets:
     max_no_new_evidence: int = 2
     max_iterations: int = 12
     max_seconds: float = 90.0
-    max_repairs: int = 1
+    max_repairs: int = 2
 
 
 @dataclass(frozen=True)
@@ -242,7 +259,13 @@ def describe_evidence(record: EvidenceRecord) -> str:
         return f"{record.evidence_id} ({record.tool_name}): unavailable. {UNAVAILABLE_DECOMPOSITION} Keys: none."
     if record.tool_name == "revenue_summary":
         claim = Claim("", "verified_fact", (record.evidence_id,), "revenue_change")
-        return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}"
+        counts = ""
+        current, earlier = payload.get("current") or {}, payload.get("comparison") or {}
+        if current.get("sessions") is not None:
+            counts = (f" Sessions {earlier.get('sessions', 'n/a')} to {current['sessions']}; orders "
+                      f"{earlier.get('orders', 'n/a')} to {current.get('orders')}. Keys: change, size, current, "
+                      "comparison, sessions, orders, comparison_sessions, comparison_orders.")
+        return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}{counts}"
     if record.tool_name in PERIOD_TOOLS:
         claim = Claim("", "verified_fact", (record.evidence_id,), "period_fact")
         dimension = f", {payload['dimension']}" if "dimension" in payload else ""
@@ -368,7 +391,7 @@ def investigate(
     reading = decision
     # A question about a page control the tools cannot apply stops here, whatever the reading says is missing:
     # the data has the figures, but not for what the reader selected.
-    asked_control = _unapplied_control_asked(question, context) if question_class != "metric_definition" else None
+    asked_control = _unapplied_control_asked(question, context, selection_only=question_class == "metric_definition")
     if asked_control:
         label, value = asked_control
         add("refusal", f"unapplied control: {label}: {value}")
@@ -384,6 +407,36 @@ def investigate(
             missing_item=f"applying the page's {label} selection",
             reading=reading,
         )
+    if question_class in INVESTIGATION_CLASSES and _COUNTERFACTUAL.search(question):
+        # A what-if figure ("what would revenue have been if…") needs a counterfactual model; the decomposition's
+        # contributions are not one, so the question is refused instead of answered from them.
+        question_class = "unsupported_capability"
+        reading = replace(reading, question_class=question_class, missing_kind="method",
+                          missing_item="a counterfactual (what-if) estimate")
+        add("classify", f"{question_class} (code: the question asks what would have happened)")
+    period_refusal = _PERIOD_WORDS.search(reading.missing_item or "") or (
+        question_class == "unanswerable_from_data" and names_a_period(question))
+    if question_class in REFUSAL_KINDS and context is not None and context.coverage is not None and period_refusal:
+        # A refusal that says a period's data is missing is checked against the data's coverage: when the period the
+        # question needs falls outside it, the boundary says so with the months, instead of "the data does not
+        # contain" them.
+        probe = resolve_scope(question, context, asks_change=True, revenue_basis=reading.revenue_basis)
+        outside = boundary_reason(probe, context.coverage) if isinstance(probe, ResolvedScope) else None
+        if outside:
+            add("boundary", outside)
+            return result("boundary", outside, question_class,
+                          sentences=(boundary_sentence(outside, context.coverage, probe),))
+    if (question_class in REFUSAL_KINDS and context is not None and _PERIOD_WORDS.search(reading.missing_item or "")):
+        # "How did this month compare with April 2014?" names the comparison itself, which the tools can do: a refusal
+        # that blames the comparison is replaced by the investigation when code reads both periods from the question
+        # and the page and they are inside the data.
+        probe = resolve_scope(question, context, asks_change=True, revenue_basis=reading.revenue_basis)
+        if (isinstance(probe, ResolvedScope) and probe.comparison_period_source == "question"
+                and boundary_reason(probe, context.coverage) is None):
+            question_class = "supported_investigation"
+            reading = replace(reading, question_class=question_class, missing_kind=None, missing_item=None,
+                              asks_change=True)
+            add("classify", f"{question_class} (code: the question names the periods to compare)")
     if question_class == "unsupported_capability" and counts_back(question):
         # "What happened last week?" asks about a past the agent can read once the reader names its months.
         add("clarification", TIME_CLARIFICATION.field)
@@ -445,8 +498,10 @@ def investigate(
 
     def answer_problems(answer: str) -> list[ValidationIssue]:
         if question_class == PARTIAL:
-            return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus, question)
-        return answer_issues(answer, scope, registry, focus=focus, question=question)
+            return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus, question,
+                                 reading.asks, partial=True)
+        return answer_issues(answer, scope, registry, focus=focus, question=question, asks=reading.asks,
+                             yes_no=reading.yes_no)
 
     opening = (
         f"I can show {reading.answerable_part.strip().rstrip('.;:,')}, "
@@ -459,6 +514,10 @@ def investigate(
         report: InvestigationReport, reason: str, why_code: str = "", with_limit: bool = False
     ) -> InvestigationResult:
         sentences = tuple(render_claim(claim, registry) for claim in report.claims)
+        if report.answer and question_class == PARTIAL:
+            # A partly answerable question cannot be answered yes or no: a leading "No:" after "I can show …, but not
+            # whether …" reads as an answer to the part the data cannot show.
+            report = replace(report, answer=_without_yes_or_no(report.answer))
         if report.answer:
             answer = render_answer(
                 "\n".join([opening, report.answer, closing_sentence(report.claims)]) if opening else report.answer,
@@ -492,7 +551,7 @@ def investigate(
         nonlocal tool_calls
         added: list[str] = []
         while tool_calls < budgets.max_tool_calls:
-            needed = _needed_calls(focus, scope, registry, reading.asks_change)
+            needed = _needed_calls(focus, scope, registry, reading.asks_change, reading.asks)
             if not needed:
                 break
             tool, arguments = needed[0]
@@ -585,6 +644,8 @@ def investigate(
                     "answer that uses all the evidence."
                 )
                 continue
+            decision = replace(
+                decision, answer=one_sentence_per_item(tidy_references(decision.answer, registry), registry))
             answer, closing = _closing_limit(decision.answer)
             if closing is not None:
                 add("limit_moved", f"code moved the closing sentence without evidence to the unknown claim: {closing}")
@@ -607,6 +668,14 @@ def investigate(
             rejected = f" | answer: {decision.answer}" if decision.answer else ""
             add("validation_rejected", "; ".join(sorted({issue.code for issue in issues})) + rejected)
             if repairs >= budgets.max_repairs:
+                if (not claim_issues and all(issue.code in SHAPE_CODES for issue in issues)
+                        and leads_with_a_value(decision.answer)):
+                    # What the answer leads with is a matter of shape: the model's answer stands, since one written by
+                    # code would answer the question's asks no better.
+                    add("answer_kept", "the model's answer is kept although it still fails: "
+                        + "; ".join(sorted({issue.code for issue in issues})))
+                    add("finish", decision.stop_reason)
+                    return _report_result(report, decision.stop_reason)
                 if not claim_issues:
                     add("finish", decision.stop_reason)
                     return _report_result(
@@ -669,13 +738,21 @@ def _follow_up_scope(
     )
 
 
-def _unapplied_control_asked(question: str, context: DashboardContext | None) -> tuple[str, str] | None:
+def _unapplied_control_asked(
+    question: str, context: DashboardContext | None, selection_only: bool = False
+) -> tuple[str, str] | None:
     """The page control the tools cannot apply that the question is about, as (label, selection), or None.
 
     Answering such a question from the unfiltered data would describe something other than what the reader selected,
     so it stops instead. A question that does not mention the control is answered, with the control listed as not
-    applied.
+    applied. With `selection_only` (a question read as a definition), only a question about the selection itself
+    counts ("this billing path", the selected value), since "what does billing path mean?" needs no filter.
     """
+    if selection_only and not _SELECTION.search(question):
+        names = [part.strip() for control in (context.unapplied_controls if context else ())
+                 for part in control.partition(": ")[2].split(" (")[0].split(",") if len(part.strip()) > 3]
+        if not any(name.lower() in question.lower() for name in names):
+            return None
     for control in context.unapplied_controls if context else ():
         label, _, value = control.partition(": ")
         value = value.split(" (")[0]
@@ -721,10 +798,29 @@ def _reading_problem(decision: ClassifyDecision) -> str | None:
     return None
 
 
+def _without_yes_or_no(answer: str) -> str:
+    """The answer with a leading Yes or No (and the punctuation after it) removed from its first sentence."""
+    first, _, rest = answer.partition("\n")
+    trimmed = re.sub(r"^\s*(?:yes|no)\b[\s,:;—–-]*", "", first, flags=re.IGNORECASE)
+    if trimmed != first and trimmed:
+        trimmed = trimmed[0].upper() + trimmed[1:]
+    return "\n".join(part for part in (trimmed, rest) if part)
+
+
+def _ask_text(ask) -> str:
+    """One ask in words, for the model and the trace."""
+    detail = [part for part in (ask.term, ask.dimension, ask.measure and ask.measure.replace("_", " ")) if part]
+    return ask.item.replace("_", " ") + (f" ({', '.join(detail)})" if detail else "")
+
+
 def _reading_summary(reading: ClassifyDecision) -> str:
     """The reading the investigation works from, stated for the model and the trace."""
     focus = reading.focus if reading.focus in FOCUSES else "revenue"
     parts = [f"question class {reading.question_class}", f"focus {focus}"]
+    if reading.asks:
+        parts.append("asks, in order: " + ", ".join(_ask_text(ask) for ask in reading.asks))
+    if reading.yes_no:
+        parts.append("asks yes or no")
     if reading.answerable_part:
         parts.append(f"answer: {reading.answerable_part}")
     if reading.question_class == PARTIAL:
@@ -772,31 +868,50 @@ def _dominant_branch(registry) -> str | None:
     return None
 
 
-def _needed_calls(
-    focus: str, scope: ResolvedScope, registry, asks_change: bool = True
-) -> list[tuple[str, dict[str, object]]]:
-    """The calls the reading's focus needs that the evidence does not have yet, in the order they run.
+def _ask_calls(asks, scope: ResolvedScope, asks_change: bool) -> list[tuple[str, str | None]]:
+    """The calls whose rows answer the reading's asks: a change tool when the question asks about a change between two
+    periods, otherwise the one-period breakdown that lists the measure asked about."""
+    compared = scope.comparison_period is not None
+    wanted: list[tuple[str, str | None]] = []
+    for ask in asks:
+        if ask.item in ("term", "against") and compared:
+            wanted.append(("revenue_decomposition", None))
+        elif ask.item == "segment" and ask.dimension:
+            change = compared and asks_change and ask.measure in (None, "revenue", "share")
+            wanted.append(("segment_contributions" if change else "segment_breakdown", ask.dimension))
+        elif ask.item == "funnel_step":
+            change = compared and asks_change and ask.measure in (None, "conversion")
+            wanted.append(("funnel_steps" if change else "funnel_breakdown", None))
+        elif ask.item == "product":
+            change = compared and asks_change and ask.measure in (None, "refunds", "share")
+            wanted.append(("product_refunds" if change else "product_breakdown", None))
+    return wanted
 
-    A question about a change needs the decomposition. A revenue question also needs the summary, the four segment
-    breakdowns and the branch of the term that moved most; an order-rate or refunds question needs its own branch.
-    A question about a change on a page with no comparison period reads the trend of the page's months. A question
-    about one period needs nothing extra.
+
+def _needed_calls(
+    focus: str, scope: ResolvedScope, registry, asks_change: bool = True, asks=()
+) -> list[tuple[str, dict[str, object]]]:
+    """The calls the reading needs that the evidence does not have yet, in the order they run.
+
+    First the calls whose rows answer what the question asks for (its asks). Then, for a question about a change, the
+    decomposition; a revenue question also needs the summary, the four segment breakdowns and the branch of the term
+    that moved most; an order-rate or refunds question needs its own branch. A question about a change on a page with
+    no comparison period reads the trend of the page's months.
     """
+    wanted = _ask_calls(asks, scope, asks_change)
     if scope.comparison_period is None:
-        called = {record.tool_name for record in registry.records}
-        if asks_change and scope.current_period.month_count > 1 and "revenue_trend" not in called:
-            return [("revenue_trend", {})]
-        return []
-    called = {(record.tool_name, record.as_dict().get("dimension")) for record in registry.records}
-    if focus == "revenue":
-        wanted = [("revenue_summary", None), ("revenue_decomposition", None),
-                  *(("segment_contributions", dimension) for dimension in REVENUE_DIMENSIONS),
-                  (_dominant_branch(registry), None)]
+        if asks_change and scope.current_period.month_count > 1:
+            wanted.append(("revenue_trend", None))
+    elif focus == "revenue":
+        wanted += [("revenue_summary", None), ("revenue_decomposition", None),
+                   *(("segment_contributions", dimension) for dimension in REVENUE_DIMENSIONS),
+                   (_dominant_branch(registry), None)]
     else:
-        wanted = [("revenue_decomposition", None), (FOCUS_BRANCH.get(focus), None)]
+        wanted += [("revenue_decomposition", None), (FOCUS_BRANCH.get(focus), None)]
+    called = {(record.tool_name, record.as_dict().get("dimension")) for record in registry.records}
     return [
         (tool, {"dimension": dimension} if dimension else {})
-        for tool, dimension in wanted
+        for tool, dimension in dict.fromkeys(wanted)
         if tool and (tool, dimension) not in called
     ]
 

@@ -6,13 +6,16 @@ import math
 import re
 
 from investigation.evidence import EvidenceRecord, EvidenceRegistry
+from dashboard.labels import display_label
 from investigation.facts import (
+    BREAKDOWN_FIELDS,
     FACT_TEMPLATES,
     PERIOD_TOOLS,
     REFERENCE,
     ROW_FIELD_ALIASES,
     FactError,
     _branch_rows,
+    branch_primary,
     answer_sentences,
     named_label,
     period_rows,
@@ -22,7 +25,7 @@ from investigation.facts import (
     row_shares,
     split_reference,
 )
-from investigation.models import FACT_LEVELS, Claim, InvestigationReport, ResolvedScope
+from investigation.models import FACT_LEVELS, Ask, Claim, InvestigationReport, ResolvedScope
 
 
 _NUMBER = re.compile(r"\d")
@@ -367,6 +370,13 @@ def _names(words: str, label: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(_words(label))}(?!\w)", words) is not None
 
 
+# Other words that name a decomposition term, as the code-written answers themselves name it.
+_TERM_NAMES = {
+    "recorded-refund impact": ("recorded refunds", "recorded refund"),
+    "gross aov": ("average order value", "aov", "order value"),
+}
+
+
 def _unnamed_rows(sentence: str, registry: EvidenceRegistry) -> list[str]:
     """Labels of the rows a sentence cites by reference without naming them in its own words."""
     prose = _words(REFERENCE.sub(" ", sentence))
@@ -376,7 +386,11 @@ def _unnamed_rows(sentence: str, registry: EvidenceRegistry) -> list[str]:
         if record is None or not match.group(2):
             continue
         label = named_label(record, match.group(2))
-        if label and label not in missing and not _names(prose, label):
+        if not label or label in missing:
+            continue
+        names = (label, display_label(label),
+                 *(_TERM_NAMES.get(label.casefold(), ()) if record.tool_name == "revenue_decomposition" else ()))
+        if not any(_names(prose, name) for name in names):
             missing.append(label)
     return missing
 
@@ -405,10 +419,9 @@ def _asked_term(decomposition: EvidenceRecord, focus: str) -> str | None:
     return max(shares, key=shares.get) if shares else None
 
 
-# A question that asks for one item of the investigation, which its first sentence must then give: what moved against
-# the change, or which segment of one breakdown moved most.
-# Only words that name the opposite direction whichever way the change went: "what hurt revenue?" asks for the main
-# driver of a drop, so it is not among them.
+# When the reading of a question names no asks, its words still show two: what moved against the change, or which
+# segment of one breakdown moved most. Only words that name the opposite direction whichever way the change went count:
+# "what hurt revenue?" asks for the main driver of a drop, so it is not among them.
 _AGAINST = re.compile(r"\bagainst\b|\boffset\w*|\bopposite\b|反向|抵消", re.IGNORECASE)
 _WHICH_SEGMENT = (
     ("UTM source", re.compile(r"\bwhich\s+utm\s+sources?\b|哪个\s*utm", re.IGNORECASE)),
@@ -418,17 +431,54 @@ _WHICH_SEGMENT = (
     ("Device", re.compile(r"\bwhich\s+(?:\w+\s+)?devices?\b|哪个设备|哪种设备", re.IGNORECASE)),
     ("Session type", re.compile(r"\bwhich\s+(?:\w+\s+)?session\s+types?\b|new\s+or\s+repeat", re.IGNORECASE)),
 )
+# Checks of what the answer leads with and covers. The model gets one repair for them; after it, its answer stands
+# instead of one code writes, because a code-written answer covers the asks no better.
+SHAPE_CODES = frozenset({"reason_not_first", "asked_item_not_first", "asked_item_missing", "yes_no_not_first",
+                         "limit_in_answer"})
+# A sentence that says what the data cannot show; in a partly answerable answer code already says it, before and after.
+_STATES_LIMIT = re.compile(
+    r"\b(?:cannot|can't|can not|could not|does not|doesn't|do not|don't)\s+(?:show|tell|prove|say|establish|determine|"
+    r"confirm|attribute)\b", re.IGNORECASE)
+# Which tools' rows answer each kind of ask, and the measures only a one-period breakdown gives (a change tool's rows
+# give the change in revenue or refunds).
+_ASK_TOOLS = {
+    "segment": ("segment_contributions", "segment_breakdown"),
+    "funnel_step": ("funnel_steps", "funnel_breakdown"),
+    "product": ("product_refunds", "product_breakdown"),
+}
+_BREAKDOWN_ONLY = {
+    "segment": frozenset({"sessions", "orders", "order_rate", "revenue_per_session", "final_conversion",
+                          "sessions_before", "sessions_change"}),
+    "funnel_step": frozenset({"lost", "reached"}),
+    "product": frozenset({"revenue", "units", "gross_margin", "cohort_refund_rate"}),
+}
+
+
+def leads_with_a_value(answer: str) -> bool:
+    """Whether the answer's first sentence gives at least one figure from the evidence; an answer whose shape checks
+    still fail is kept only then, since one that states no figure up front answers nothing a code-written one does not."""
+    sentences = answer_sentences(answer)
+    return bool(sentences) and re.search(_VALUE, sentences[0]) is not None
 
 
 def asked_item(question: str) -> tuple[str, str | None] | None:
-    """("against", None) when the question asks what moved against the change, ("segment", dimension) when it asks which
-    segment of one breakdown moved most, and None when it asks about the change as a whole."""
+    """("against", None) when the question's words ask what moved against the change, ("segment", dimension) when they
+    ask which segment of one breakdown moved most, and None otherwise."""
     if _AGAINST.search(question):
         return "against", None
     for dimension, pattern in _WHICH_SEGMENT:
         if pattern.search(question):
             return "segment", dimension
     return None
+
+
+def question_asks(question: str) -> tuple[Ask, ...]:
+    """The asks the question's words show, for a reading that names none."""
+    item = asked_item(question)
+    if item is None:
+        return ()
+    kind, dimension = item
+    return (Ask("against"),) if kind == "against" else (Ask("segment", dimension=dimension),)
 
 
 def _against_rows(registry: EvidenceRegistry) -> list[tuple[str, str]]:
@@ -450,33 +500,125 @@ def _against_rows(registry: EvidenceRegistry) -> list[tuple[str, str]]:
     return rows
 
 
-def _segment_rows(registry: EvidenceRegistry, dimension: str) -> list[tuple[str, str]]:
-    """(evidence id, row label) for every segment of one breakdown, of the change or of the current period."""
-    rows = []
+AskRow = tuple[str, str, "frozenset[str] | None"]
+
+
+def ask_rows(ask: Ask, registry: EvidenceRegistry) -> list[AskRow]:
+    """(evidence id, row label, reference fields) for every evidence row that answers `ask`; fields is None when any
+    value of the row answers it. The whole change ("change") has no rows of its own."""
+    if ask.item == "against":
+        return [(evidence_id, label, None) for evidence_id, label in _against_rows(registry)]
+    rows: list[AskRow] = []
     for record in registry.records:
         payload = record.as_dict()
-        if payload.get("dimension") != dimension:
+        if ask.item == "change" or payload.get("available") is False:
             continue
-        if record.tool_name == "segment_contributions":
-            rows += [(record.evidence_id, label) for label in row_shares(record)]
-        elif record.tool_name == "segment_breakdown":
-            rows += [(record.evidence_id, str(row["segment"])) for row in payload["segments"]]
+        if ask.item == "term":
+            if record.tool_name == "revenue_decomposition":
+                rows += [(record.evidence_id, label, None) for label in row_labels(record)
+                         if label.casefold() == (ask.term or "").casefold()]
+            continue
+        if record.tool_name not in _ASK_TOOLS[ask.item]:
+            continue
+        if ask.item == "segment" and ask.dimension and payload.get("dimension") != ask.dimension:
+            continue
+        fields = None
+        if record.tool_name in BREAKDOWN_FIELDS and ask.measure:
+            _, _, default, measures = BREAKDOWN_FIELDS[record.tool_name]
+            if ask.measure not in measures:
+                continue
+            fields = frozenset({ask.measure, *(("", "value") if ask.measure == default else ())})
+        elif ask.measure in _BREAKDOWN_ONLY[ask.item]:
+            continue
+        rows += [(record.evidence_id, label, fields) for label in row_labels(record)]
     return rows
 
 
-def _asked_item_issue(sentence: str, item: tuple[str, str | None], registry: EvidenceRegistry) -> ValidationIssue | None:
-    """An issue when the first sentence does not give a value of a row the question asks for, or None."""
-    kind, dimension = item
-    rows = _against_rows(registry) if kind == "against" else _segment_rows(registry, dimension or "")
-    if not rows or any(_gives_value(sentence, evidence_id, label) for evidence_id, label in rows):
-        return None
-    examples = ", ".join(f"{{{evidence_id}:{label}}}" for evidence_id, label in rows[:4])
-    asked = "what moved against the change" if kind == "against" else f"which {dimension.lower()} moved most"
-    return ValidationIssue(
-        "asked_item_not_first",
-        f"The question asks {asked}, so the first sentence answers that with its value, such as {examples}; do not "
-        "repeat the whole change first.",
+# Words that say a row is absent or did not move, as in "No UTM source lost sessions" or "there was no Paid Social".
+_ABSENT = re.compile(r"\b(?:no|none|not|never|neither|nor|without)\b|n't\b", re.IGNORECASE)
+
+
+def _cites(sentence: str, rows: list[AskRow], registry: EvidenceRegistry) -> bool:
+    """Whether a sentence gives a value of one of `rows` (a reference to the row, with a field the row allows), or says
+    that no row fits while citing the record that lists them (an absent row has no value to give)."""
+    wanted = {(evidence_id, label.casefold()): fields for evidence_id, label, fields in rows}
+    for match in REFERENCE.finditer(sentence):
+        record = registry.get(match.group(1))
+        if record is None or not match.group(2):
+            continue
+        row, field = split_reference(match.group(2), record.tool_name)
+        fields = wanted.get((match.group(1), row.casefold()), frozenset())
+        if fields is None or field in fields:
+            return True
+    records = {evidence_id for evidence_id, _, _ in rows}
+    return bool(_ABSENT.search(REFERENCE.sub(" ", sentence))) and any(
+        match.group(1) in records for match in REFERENCE.finditer(sentence)
     )
+
+
+def _ask_words(ask: Ask) -> str:
+    measure = f" by {ask.measure.replace('_', ' ')}" if ask.measure else ""
+    if ask.item == "term":
+        return f"how much {ask.term} added to or took from the change"
+    if ask.item == "against":
+        return "what moved against the change"
+    if ask.item == "segment":
+        return f"which {ask.dimension or 'segment'} stands out{measure}"
+    if ask.item == "funnel_step":
+        return f"which funnel step stands out{measure}"
+    return f"which product stands out{measure}"
+
+
+def _examples(rows: list[AskRow], ask: Ask) -> str:
+    def reference(evidence_id: str, label: str, fields) -> str:
+        field = ask.measure if fields and ask.measure else ""
+        return f"{{{evidence_id}:{label}{':' + field if field else ''}}}"
+
+    return ", ".join(reference(*row) for row in rows[:4])
+
+
+def _ask_issues(sentences: list[str], asks: tuple[Ask, ...], registry: EvidenceRegistry) -> list[ValidationIssue]:
+    """Issues when the first sentence does not give a value for the first ask, or no sentence gives one for a later ask;
+    an ask with no evidence row is not held to it."""
+    issues = []
+    first = asks[0]
+    rows = ask_rows(first, registry)
+    if first.item != "change" and rows and not _cites(sentences[0], rows, registry):
+        issues.append(ValidationIssue(
+            "asked_item_not_first",
+            f"The question asks {_ask_words(first)}, so the first sentence answers that with its value, such as "
+            f"{_examples(rows, first)}; do not repeat the whole change first.",
+        ))
+    missing = []
+    for ask in asks[1:]:
+        rows = ask_rows(ask, registry)
+        if rows and not any(_cites(sentence, rows, registry) for sentence in sentences):
+            missing.append(f"{_ask_words(ask)} (such as {_examples(rows, ask)})")
+    if missing:
+        issues.append(ValidationIssue(
+            "asked_item_missing",
+            f"The question also asks {'; and '.join(missing)}: give each its value in the answer.",
+        ))
+    return issues
+
+
+def _primary_rows(registry: EvidenceRegistry) -> list[tuple[str, str]]:
+    """(evidence id, row label) for the row that moved most with the change in each segment, funnel or product record:
+    naming one of these first also answers "why", as the decomposition term that moved most does."""
+    rows = []
+    for record in registry.records:
+        payload = record.as_dict()
+        if payload.get("available") is False:
+            continue
+        if record.tool_name == "funnel_steps":
+            primary = branch_primary(record, payload)
+            if primary is not None:
+                rows.append((record.evidence_id, primary.label))
+        elif record.tool_name in ("segment_contributions", "product_refunds"):
+            shares = row_shares(record)
+            if shares:
+                rows.append((record.evidence_id, max(shares, key=shares.get)))
+    return rows
 
 
 def _gives_value(sentence: str, evidence_id: str, term: str) -> bool:
@@ -486,6 +628,16 @@ def _gives_value(sentence: str, evidence_id: str, term: str) -> bool:
         if match.group(1) == evidence_id and parts[0] and parts[0].casefold() == term.casefold():
             return True
     return False
+
+
+# A bare reference right after words that lead into a figure ("revenue was {EV-001}") renders as "revenue was".
+_BARE_AFTER_LEAD_IN = re.compile(
+    r"\b(?:was|were|is|are|at|of|to|by|from|totaled|totalled|totaling|totalling|reached|about|around|roughly|nearly)"
+    r"\s+\{EV-\d+\}", re.IGNORECASE)
+# A breakdown of the current period alone; "from" before one of its values presents a current value as a start.
+_ONE_PERIOD_BREAKDOWNS = frozenset({"segment_breakdown", "funnel_breakdown", "product_breakdown"})
+_FROM_REFERENCE = re.compile(r"\bfrom\s+\{(EV-\d+):([^{}]+)\}", re.IGNORECASE)
+_YES_OR_NO = re.compile(r"\W*(?:yes|no)\b", re.IGNORECASE)
 
 
 # Two value references with only spaces between them, or one after the sentence's closing punctuation. Bare citations
@@ -525,11 +677,15 @@ def answer_issues(
     max_sentences: int | None = None,
     focus: str = "revenue",
     question: str = "",
+    asks: tuple[Ask, ...] = (),
+    yes_no: bool = False,
+    partial: bool = False,
 ) -> list[ValidationIssue]:
     """Structural checks only: references resolve, every number is a reference, every item is one sentence that cites
-    evidence and names in words each row it cites, the first sentence cites the decomposition when the question compares
-    two periods, a decomposition term beyond the whole change comes with what offset it, no number repeats, and the
-    answer is short. Whether the wording matches the evidence is judged by meaning elsewhere."""
+    evidence and names in words each row it cites, the first sentence answers the first thing the question asks (its
+    asks, or the change and what moved most) and every other ask gets a value, a yes-or-no question starts with Yes or
+    No, a decomposition term beyond the whole change comes with what offset it, no number repeats, and the answer is
+    short. Whether the wording matches the evidence is judged by meaning elsewhere."""
     issues: list[ValidationIssue] = []
     try:
         render_answer(answer, registry)
@@ -580,6 +736,24 @@ def answer_issues(
                 "{EV-002:Order rate:from} to {EV-002:Order rate:to}.",
             )
         )
+    bare = list(dict.fromkeys(match.group(0) for match in _BARE_AFTER_LEAD_IN.finditer(answer)))
+    if bare:
+        issues.append(ValidationIssue(
+            "value_missing",
+            f"{', '.join(bare)}: a bare reference such as {{EV-001}} shows no value, so the words before it lead into "
+            "nothing; cite the value itself, such as {EV-001:current} or {EV-002:total}.",
+        ))
+    late = list(dict.fromkeys(
+        match.group(0) for match in _FROM_REFERENCE.finditer(answer)
+        if _tool(registry, match.group(1)) in _ONE_PERIOD_BREAKDOWNS
+        and split_reference(match.group(2), _tool(registry, match.group(1)))[1] != "sessions_before"
+    ))
+    if late:
+        issues.append(ValidationIssue(
+            "current_value_as_start",
+            f"{', '.join(late)} is a current-period value from a one-period breakdown, so it cannot follow 'from': give "
+            "the earlier value from a record that compares the two periods (its :from value), or drop 'from'.",
+        ))
     if any(_several_sentences(sentence, registry) for sentence in sentences):
         issues.append(ValidationIssue("several_sentences_in_one_item", "Write exactly one sentence per item of the answer."))
     decomposition = next(
@@ -588,13 +762,24 @@ def answer_issues(
         None,
     )
     term = _asked_term(decomposition, focus) if decomposition is not None else None
-    item = asked_item(question) if scope.comparison_period is not None else None
-    item_issue = _asked_item_issue(sentences[0], item, registry) if sentences and item else None
-    if item_issue is not None:
-        issues.append(item_issue)
-    elif item is None and sentences and scope.comparison_period is not None and term is not None and not _gives_value(
-        sentences[0], decomposition.evidence_id, term
-    ):
+    asked = tuple(asks) or question_asks(question)
+    if sentences and asked:
+        issues.extend(_ask_issues(sentences, asked, registry))
+    if partial and any(_STATES_LIMIT.search(REFERENCE.sub(" ", sentence)) for sentence in sentences):
+        issues.append(ValidationIssue(
+            "limit_in_answer",
+            "Code already says what the question's other part cannot be answered with, before and after your facts; "
+            "write only the facts the evidence shows, with no sentence or clause about what the data cannot show.",
+        ))
+    if yes_no and sentences and not _YES_OR_NO.match(REFERENCE.sub(" ", sentences[0])):
+        issues.append(ValidationIssue(
+            "yes_no_not_first",
+            "The question asks yes or no: start the first sentence with Yes or No, then give the value that shows it.",
+        ))
+    leads_with_change = not asked or asked[0].item == "change"
+    if (leads_with_change and sentences and scope.comparison_period is not None and term is not None
+            and not _gives_value(sentences[0], decomposition.evidence_id, term)
+            and not any(_gives_value(sentences[0], evidence_id, label) for evidence_id, label in _primary_rows(registry))):
         issues.append(
             ValidationIssue(
                 "reason_not_first",

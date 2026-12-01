@@ -86,6 +86,10 @@ def example_context(example: dict, page: str, coverage) -> DashboardContext:
     )
 
 
+# The recorded runs allowed one repair of the answer; a replay keeps that budget so it stops where the run did.
+RECORDED_REPAIRS = 1
+
+
 def replay(example: dict, page: str, path: str | Path, metadata) -> list[tuple[str, InvestigationResult, DashboardContext]]:
     """Each turn of the example, replayed in order; a second turn is a follow-up to the first."""
     context = example_context(example, page, data_coverage(metadata))
@@ -94,7 +98,8 @@ def replay(example: dict, page: str, path: str | Path, metadata) -> list[tuple[s
         client = ScriptedClient([_decision(step) for step in turn["decisions"]])
         client.name = "example replay (recorded gpt-5.4-mini run)"
         tools = InvestigationTools(path, EvidenceRegistry())
-        result = investigate(turn["question"], tools, client, context=context, previous=previous, budgets=Budgets())
+        result = investigate(turn["question"], tools, client, context=context, previous=previous,
+                             budgets=Budgets(max_repairs=RECORDED_REPAIRS))
         turns.append((turn["question"], result, context))
         previous = PreviousTurn(turn["question"], result)
     return turns

@@ -210,6 +210,20 @@ _LOOKS_AHEAD = re.compile(r"\b(?:next|coming|forecast\w*|predict\w*|project(?:ed
                           re.IGNORECASE)
 
 
+# A period named after "compared with", "versus" or "than" is the comparison, not the period asked about.
+_COMPARED_TO = re.compile(
+    r"\b(?:(?:compared?|comparing)\s+(?:it\s+|this\s+|that\s+|these\s+|them\s+)?(?:with|to|against)|versus|vs\.?|than)"
+    r"\s+(?:the\s+)?(?:month\s+of\s+|quarter\s+of\s+)?"
+    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|q[1-4]\b|20\d\d)",
+    re.IGNORECASE,
+)
+
+
+def names_a_period(question: str) -> bool:
+    """Whether the question names a month, quarter or year the agent can read."""
+    return bool(_named_periods(" ".join(question.split())))
+
+
 def counts_back(question: str) -> bool:
     """Whether the question names a time counted back from today, and nothing ahead of it, so it asks about a past
     period the reader can name in months."""
@@ -277,6 +291,12 @@ def resolve_scope(
         comparison_period, current_period = sorted(named, key=lambda period: period.start)
         current_source = "question"
         comparison_source = "question"
+    elif (len(named) == 1 and context is not None and context.current_period is not None
+          and _COMPARED_TO.search(normalized_question)):
+        # "How did this compare with March 2012?": the named period is what the page's period is compared with.
+        current_period, current_source = context.current_period, "dashboard"
+        comparison_period, comparison_source = named[0], "question"
+        requires_comparison = True
     elif len(named) == 1:
         current_period = named[0]
         current_source = "question"
@@ -325,6 +345,11 @@ def resolve_scope(
         if requires_comparison and comparison_period is None and current_period.month_count > 1:
             # With no comparison period, a change across the page's months is read from their trend.
             requires_comparison = False
+        elif (requires_comparison and comparison_period is None and coverage is not None
+              and previous_period(current_period).start.strftime("%Y-%m") < coverage.first_month):
+            # The page's one month is the first month of data: the month before it is what a comparison would need,
+            # and the boundary check says it is not in the data, instead of asking which comparison to use.
+            comparison_period, comparison_source = previous_period(current_period), "default"
 
     if requires_comparison and comparison_period is None:
         return ClarificationRequest(
@@ -409,7 +434,12 @@ def boundary_sentence(reason: str, coverage: DataCoverage, scope: ResolvedScope 
     if scope is None:
         return f"{_BOUNDARY_TEXT[reason]} {covered}"
     current = span(scope.current_period)
-    if reason == "comparison_before_coverage" and scope.comparison_period is not None:
+    if (reason == "comparison_before_coverage" and scope.comparison_period is not None
+            and scope.comparison_period_source == "default" and scope.current_period_source == "dashboard"
+            and scope.current_period.month_count == 1):
+        text = (f"{current} is the first complete month of data, so there is no earlier month to compare it with. "
+                f"Choose a later month to see how it changed.")
+    elif reason == "comparison_before_coverage" and scope.comparison_period is not None:
         text = (f"{current} would be compared with {span(scope.comparison_period)}, which is before the first complete "
                 f"month of data ({_month_label(coverage.first_month)}), so no comparison is made. Choose a later "
                 f"period, or set Compare with to None to read the trend of the months shown.")

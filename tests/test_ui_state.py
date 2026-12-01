@@ -93,6 +93,17 @@ def test_report_numbers_use_two_decimal_places_and_integer_counts():
     assert display.loc[0, "Revenue per Session"] == 4.88
 
 
+def test_a_rate_with_no_sessions_in_one_period_shows_blank_instead_of_failing():
+    frame = pd.DataFrame(
+        {"step_conversion": pd.Series([0.5, pd.NA], dtype="object"), "drop_off": pd.Series([3, pd.NA], dtype="object")}
+    )
+
+    display = _format_detail_table(frame)
+
+    assert display.loc[0, "Step Conversion (%)"] == 50.0 and pd.isna(display.loc[1, "Step Conversion (%)"])
+    assert display.loc[0, "Drop Off"] == 3 and pd.isna(display.loc[1, "Drop Off"])
+
+
 def test_metric_help_explains_business_formula_and_exact_comparison_window():
     current = DatePeriod.from_months("2014-06", "2014-06")
     prior = DatePeriod.from_months("2014-05", "2014-05")

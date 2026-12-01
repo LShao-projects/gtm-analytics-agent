@@ -92,6 +92,8 @@ class ResolvedScope:
     revenue_basis_source: ScopeSource
     current_period_source: ScopeSource
     comparison_period_source: ScopeSource | None
+    # How code changed the periods the question asked for, in words for the reader ("" when it changed nothing).
+    note: str = ""
 
 
 @dataclass(frozen=True)

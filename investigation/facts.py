@@ -595,6 +595,33 @@ def _unsigned_path(record: EvidenceRecord, path: str | None) -> str | None:
     return path
 
 
+# Words a figure can follow directly ("rose by $8.94K", "the $8.94K drop", "added $8.94K"). After any other word, such
+# as a row label or a measure ("gross margin $5.70K"), the figure is put in parentheses with its sign.
+_LEADS_INTO_FIGURE = frozenset("""
+    to from of by at for in on with and or versus vs than about around nearly roughly almost only just over under up down
+    back between a an the was were is are be being been added adding add adds took taking take takes cost costs costing
+    rose rising rise rises fell falling fall falls grew growing grow dropped dropping drop contributed contributing
+    contributes increased decreased jumped reached reaching totaling totalling generating generated explains explained
+    loses lost losing gained gaining gain gains earned brought bringing saw had has accounting accounts worth slipped
+    climbed moved improved offset sold bought peaked ended started hit while
+""".split())
+
+
+def _follows_a_word(before: str) -> bool:
+    """Whether the text before a figure ends in a word that cannot lead into it, so the figure needs parentheses."""
+    tail = re.search(r"([\w'’.-]+)\s*$", before)
+    if tail is None or not before.rstrip() or before.rstrip()[-1] in "([{:,;—–-+$":
+        return False
+    return tail.group(1).casefold().rstrip(".") not in _LEADS_INTO_FIGURE
+
+
+_CHANGE_WORD = r"(?:rise|drop|increase|decrease|decline|change|growth|fall|gain|jump|move)s?"
+_REPEATED_WHOLE = re.compile(
+    rf"((?:% of the|whole) [\w-]+(?: [\w-]+)*? {_CHANGE_WORD})\s+(?:of|in) (?:the|this|that) "
+    rf"(?:[\w-]+ ){{0,2}}{_CHANGE_WORD}\b"
+)
+
+
 def _render_sentence(sentence: str, registry: EvidenceRegistry) -> str:
     # Parentheses are counted outside the references, so a label with parentheses does not change the depth.
     masked = REFERENCE.sub(lambda match: "_" * len(match.group(0)), sentence)
@@ -605,9 +632,17 @@ def _render_sentence(sentence: str, registry: EvidenceRegistry) -> str:
             raise FactError("unknown_evidence_reference", f"Unknown evidence: {match.group(1)}")
         before = masked[: match.start()]
         in_parentheses = before.count("(") > before.count(")")
-        return reference_value(record, match.group(2) if in_parentheses else _unsigned_path(record, match.group(2)))
+        if in_parentheses:
+            return reference_value(record, match.group(2))
+        if match.group(2) and not before.rstrip().endswith("_") and _follows_a_word(before):
+            # A value that carries its own parentheses ("$8.94K (12.00%)") reads as "$8.94K, 12.00%" inside them.
+            return "(" + re.sub(r" \((.*)\)$", r", \1", reference_value(record, match.group(2))) + ")"
+        return reference_value(record, _unsigned_path(record, match.group(2)))
 
     rendered = REFERENCE.sub(value, sentence)
+    # A share already says what it is a share of ("84.87% of the revenue rise"), so the model's own "of the rise" after
+    # it is dropped.
+    rendered = _REPEATED_WHOLE.sub(r"\1", rendered)
     # A bare citation renders as nothing, so parentheses that held only citations are dropped.
     rendered = re.sub(r"\s*\(\s*(?:[,;]\s*)*\)", "", rendered)
     return re.sub(r"\s+([.,;:!?)])", r"\1", re.sub(r"\s{2,}", " ", rendered)).strip()
@@ -877,20 +912,39 @@ TREND_POINTS = ("first", "last", "peak", "low", "rise", "drop")
 TREND_MOVES = ("rise", "drop")
 # The value a breakdown row shows by default, and the other values a reference may name.
 BREAKDOWN_FIELDS = {
-    "segment_breakdown": ("segments", "segment", "revenue", ("revenue", "share", "sessions", "orders", "order_rate")),
+    "segment_breakdown": ("segments", "segment", "revenue",
+                          ("revenue", "share", "sessions", "orders", "order_rate", "sessions_before", "sessions_change")),
     "funnel_breakdown": ("steps", "transition", "lost", ("lost", "reached", "conversion")),
-    "product_breakdown": ("products", "product", "refunds", ("refunds", "share")),
+    "product_breakdown": ("products", "product", "refunds",
+                          ("refunds", "share", "revenue", "units", "gross_margin", "cohort_refund_rate")),
 }
 _FIELD_FORMATS = {
     "revenue": "currency", "refunds": "currency", "sessions": "integer", "orders": "integer", "lost": "integer",
-    "reached": "integer", "order_rate": "percent", "conversion": "percent",
+    "reached": "integer", "order_rate": "percent", "conversion": "percent", "sessions_before": "integer",
+    "sessions_change": "signed_integer", "units": "integer", "gross_margin": "currency",
+    "cohort_refund_rate": "percent",
 }
+# How a field reads in an evidence line, where its name alone would be unclear.
+_FIELD_WORDS = {
+    "sessions_before": "sessions in the comparison period", "sessions_change": "change in sessions",
+    "revenue": "revenue", "gross_margin": "gross margin", "cohort_refund_rate": "purchase-cohort refund rate",
+}
+
+
+def _field_value(value: object, name: str, exact: bool = False) -> str:
+    """A breakdown field's value, rounded as the dashboard shows it or exact for an evidence line; a change in
+    sessions carries its sign."""
+    if _FIELD_FORMATS[name] == "signed_integer":
+        return f"{int(value):+,}"
+    return (_format if exact else approx)(value, _FIELD_FORMATS[name])
 # The last part of a reference that names which value it shows, rather than which row, for each tool.
 _CHANGE_FIELDS = frozenset({"change", "size", "from", "to", "share", "current", "comparison"})
 VALUE_FIELDS = {
     "revenue_trend": _CHANGE_FIELDS | {"month", "previous_month", "value"},
     **{tool: frozenset({"value", *fields}) for tool, (_, _, _, fields) in BREAKDOWN_FIELDS.items()},
 }
+# A segment's change in sessions outside parentheses is shown without its sign; code asks for it, the model does not.
+VALUE_FIELDS["segment_breakdown"] |= {"sessions_change_size"}
 
 
 def split_reference(path: str, tool_name: str = "") -> tuple[str, str]:
@@ -999,14 +1053,22 @@ def _breakdown_value(record: EvidenceRecord, payload: Mapping[str, object], row:
     name = field or default
     if name == "value":
         name = default
+    if name == "sessions_change_size" and record.tool_name == "segment_breakdown":
+        if item.get("sessions_change") is None:
+            raise FactError("no_value", f"{record.evidence_id} has no sessions change for {row!r}; the scope has no "
+                                        "comparison period")
+        return f"{abs(int(item['sessions_change'])):,}"
     if name not in fields:
         raise FactError("unknown_reference_field", f"{record.evidence_id} rows take {', '.join(':' + f for f in fields)}")
+    if item.get(name) is None:
+        raise FactError("no_value", f"{record.evidence_id} has no {name.replace('_', ' ')} for {row!r}"
+                        + ("; the scope has no comparison period" if name.startswith("sessions_") else ""))
     if name == "share":
         if item["share"] is None:
             raise FactError("no_share", f"{record.evidence_id} has no total to share")
         whole = "recorded refunds" if record.tool_name == "product_breakdown" else f"{payload['revenue_basis']} revenue"
         return f"{_percent(float(item['share']))} of {whole}"
-    return approx(item[name], _FIELD_FORMATS[name])
+    return _field_value(item[name], name)
 
 
 def period_reference_value(record: EvidenceRecord, path: str) -> str:
@@ -1019,7 +1081,10 @@ def period_reference_value(record: EvidenceRecord, path: str) -> str:
 
 
 def period_unsigned_path(path: str, tool_name: str) -> str:
-    """A trend move or its part outside parentheses shows its size without a sign."""
+    """A trend move or its part, or a segment's change in sessions, outside parentheses shows its size without a sign."""
+    if tool_name == "segment_breakdown":
+        row, field = split_reference(path, tool_name)
+        return f"{row}:sessions_change_size" if field == "sessions_change" else path
     if tool_name != "revenue_trend":
         return path
     row, field = split_reference(path, tool_name)
@@ -1082,7 +1147,8 @@ def period_rows(record: EvidenceRecord) -> list[str]:
     rows_key, label_key, _, fields = BREAKDOWN_FIELDS[record.tool_name]
     return [
         f"{row[label_key]} " + ", ".join(
-            f"{name.replace('_', ' ')} " + (_percent(row[name]) if name == "share" else _format(row[name], _FIELD_FORMATS[name]))
+            f"{_FIELD_WORDS.get(name, name.replace('_', ' '))} "
+            + (_percent(row[name]) if name == "share" else _field_value(row[name], name, exact=True))
             for name in fields if row.get(name) is not None)
         for row in payload[rows_key]
     ]

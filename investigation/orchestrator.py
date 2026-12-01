@@ -6,14 +6,16 @@ reading and run a bounded loop of thought and tool calls (one step may list seve
 accepted, code adds any evidence the question's focus still needs and asks the model to finish again with it. The
 model writes a short answer, whose numbers code fills in from the evidence, and one sentence on what the data cannot
 show; code records the facts behind the answer from the evidence, checks the answer's structure, and stops
-deliberately. Apart from reading dates written in a fixed format (June 2014, 2014-06), no step matches words in the
-question or the answer.
+deliberately. Apart from reading the months, quarters and years a question names (June 2014, 2014-06, Q1 2014, 2013)
+and noticing time words it cannot turn into whole months (last month, a week), no step matches words in the question
+or the answer.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import json
+import re
 import time
 from typing import Callable, Literal
 
@@ -43,7 +45,9 @@ from investigation.models import (
     InvestigationReport,
     ResolvedScope,
 )
-from investigation.context import boundary_reason, boundary_sentence, resolve_scope, without_dates
+from investigation.context import (
+    TIME_CLARIFICATION, boundary_reason, boundary_sentence, counts_back, resolve_scope, without_dates,
+)
 from investigation.providers import (
     FOCUSES,
     ClassifyDecision,
@@ -94,6 +98,19 @@ INVESTIGATION_CLASSES = frozenset({"supported_investigation", PARTIAL})
 REFUSAL_TEXT = {
     "data": "This question needs {}, which the dashboard data does not contain, so I cannot answer this question.",
     "method": "This question needs {}, which the investigation tools cannot do, so I cannot answer this question.",
+}
+UNAPPLIED_TEXT = (
+    "This question is about the page's {} selection ({}), which the investigation tools cannot apply, so I cannot "
+    "answer this question."
+)
+# Words that show a question is about a page control the tools cannot apply, by the control's label.
+UNAPPLIED_WORDS = {
+    "Landing page": r"landing[- ]page|\blander",
+    "Product-detail page": r"product[- ]detail|product page|detail page",
+    "Billing path": r"\bbilling",
+    "Product": r"\b(?:selected|this|that|chosen) product\b",
+    "Item role": r"item role|\badd-?ons?\b|primary (?:item|product)|cross-sell",
+    "Order size": r"order size|multi-item|single-item",
 }
 STOP_TEXT = {
     "timeout": "The investigation reached its time limit.",
@@ -203,6 +220,7 @@ def _scope_summary(scope: ResolvedScope) -> str:
     return (
         f"{scope.revenue_basis} revenue, current {scope.current_period.label}, "
         f"comparison {comparison}, filters {', '.join(active) or 'none'}"
+        + (f". Note for the reader, shown under your answer: {scope.note}" if scope.note else "")
     )
 
 
@@ -348,6 +366,28 @@ def investigate(
     else:
         return failure("invalid_refusal" if question_class in REFUSAL_KINDS else "invalid_reading", question_class)
     reading = decision
+    # A question about a page control the tools cannot apply stops here, whatever the reading says is missing:
+    # the data has the figures, but not for what the reader selected.
+    asked_control = _unapplied_control_asked(question, context) if question_class != "metric_definition" else None
+    if asked_control:
+        label, value = asked_control
+        add("refusal", f"unapplied control: {label}: {value}")
+        reason = UNAPPLIED_TEXT.format(label, value)
+        return result(
+            "refusal",
+            "unsupported_capability",
+            "unsupported_capability",
+            refusal=reason,
+            refusal_reason=reason,
+            refusal_scope=SUPPORTED_ITEMS,
+            missing_kind="method",
+            missing_item=f"applying the page's {label} selection",
+            reading=reading,
+        )
+    if question_class == "unsupported_capability" and counts_back(question):
+        # "What happened last week?" asks about a past the agent can read once the reader names its months.
+        add("clarification", TIME_CLARIFICATION.field)
+        return result("clarification", "needs_clarification", question_class, clarification=TIME_CLARIFICATION)
     if question_class in REFUSAL_KINDS:
         kind, item = reading.missing_kind, (reading.missing_item or "").strip()
         add("refusal", f"missing {kind}: {item}")
@@ -386,7 +426,7 @@ def investigate(
     boundary = boundary_reason(scope, coverage)
     if boundary:
         add("boundary", boundary)
-        return result("boundary", boundary, question_class, sentences=(boundary_sentence(boundary, coverage),))
+        return result("boundary", boundary, question_class, sentences=(boundary_sentence(boundary, coverage, scope),))
 
     def stopped(reason: str) -> InvestigationResult:
         add("stop", reason)
@@ -405,8 +445,8 @@ def investigate(
 
     def answer_problems(answer: str) -> list[ValidationIssue]:
         if question_class == PARTIAL:
-            return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus)
-        return answer_issues(answer, scope, registry, focus=focus)
+            return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus, question)
+        return answer_issues(answer, scope, registry, focus=focus, question=question)
 
     opening = (
         f"I can show {reading.answerable_part.strip().rstrip('.;:,')}, "
@@ -590,8 +630,9 @@ def _follow_up_scope(
     """Resolve a follow-up against the earlier scope, so only a period or basis it names itself changes.
 
     A follow-up that leaves something unresolved (both bases, a new month with no comparison that fits) gets its own
-    clarifying question instead of the earlier scope. The earlier comparison carries over only when the follow-up asks
-    about a change and the current period stays the same.
+    clarifying question instead of the earlier scope. A follow-up that names no period keeps the earlier comparison, so
+    "which campaign moved most?" keeps reading the change the thread is about; one that names the same period carries
+    it over only when it asks about a change.
     """
     as_page = DashboardContext(
         page=context.page if context else "Investigation",
@@ -613,7 +654,7 @@ def _follow_up_scope(
     comparison, comparison_source = resolved.comparison_period, resolved.comparison_period_source
     if (
         comparison is None
-        and reading.asks_change
+        and (reading.asks_change or resolved.current_period_source != "question")
         and resolved.current_period == earlier.current_period
         and earlier.comparison_period
     ):
@@ -626,6 +667,27 @@ def _follow_up_scope(
         current_period_source=source(resolved.current_period_source),
         comparison_period_source=source(comparison_source) if comparison_source else None,
     )
+
+
+def _unapplied_control_asked(question: str, context: DashboardContext | None) -> tuple[str, str] | None:
+    """The page control the tools cannot apply that the question is about, as (label, selection), or None.
+
+    Answering such a question from the unfiltered data would describe something other than what the reader selected,
+    so it stops instead. A question that does not mention the control is answered, with the control listed as not
+    applied.
+    """
+    for control in context.unapplied_controls if context else ():
+        label, _, value = control.partition(": ")
+        value = value.split(" (")[0]
+        words = UNAPPLIED_WORDS.get(label)
+        names = [name.strip() for name in value.split(",") if len(name.strip()) > 3]
+        # Readers shorten a long name to its last two words ("Mr. Fuzzy" for "The Original Mr. Fuzzy").
+        names += [" ".join(name.split()[-2:]) for name in names if len(name.split()) > 2]
+        if (words and re.search(words, question, re.IGNORECASE)) or any(
+            name.lower() in question.lower() for name in names
+        ):
+            return label, value
+    return None
 
 
 def _refusal_problem(decision: ClassifyDecision) -> str | None:

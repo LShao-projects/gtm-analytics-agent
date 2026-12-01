@@ -280,3 +280,63 @@ def test_the_panel_says_which_page_controls_the_agent_does_not_apply_before_a_qu
     app = AppTest.from_function(page, args=(str(DEFAULT_DATABASE),), default_timeout=30).run()
     assert not app.exception
     assert "Not applied by the agent: Landing page: /lander-2." in [caption.value for caption in app.caption]
+
+
+def _latest_year(comparison: bool):
+    period = DatePeriod.from_months("2014-03", "2015-02")
+    context = DashboardContext(
+        "Acquisition", period, DatePeriod.from_months("2013-03", "2014-02") if comparison else None,
+        "Previous period" if comparison else "None", FilterSpec(), None, "Gross",
+    )
+    return resolve_scope("Which product sold most?", context, asks_change=comparison)
+
+
+def test_a_product_breakdown_gives_revenue_units_margin_and_cohort_refund_rate():
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    record = tools.product_breakdown(_latest_year(False))
+    row = next(row for row in record.as_dict()["products"] if row["product"] == "The Original Mr. Fuzzy")
+
+    assert (row["units"], round(row["revenue"], 2), round(row["gross_margin"], 2)) == (13313, 665516.87, 406046.5)
+    assert round(row["cohort_refund_rate"], 6) == 0.051078
+    answer = ("Mr. Fuzzy brought the most revenue, {EV-001:The Original Mr. Fuzzy:revenue}, with a gross margin of "
+              "{EV-001:The Original Mr. Fuzzy:gross_margin} and a purchase-cohort refund rate of "
+              "{EV-001:The Original Mr. Fuzzy:cohort_refund_rate}.")
+    assert render_answer(answer, tools.registry) == (
+        "Mr. Fuzzy brought the most revenue, $665.52K, with a gross margin of $406.05K and a purchase-cohort refund "
+        "rate of 5.11% [EV-001]."
+    )
+
+
+def test_a_segment_breakdown_with_a_comparison_gives_each_segments_change_in_sessions():
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    tools.segment_breakdown(_latest_year(True), dimension="UTM source")
+
+    assert render_answer("gsearch gained the most sessions, {EV-001:gsearch:sessions_change}, up from "
+                         "{EV-001:gsearch:sessions_before}.", tools.registry) == (
+        "gsearch gained the most sessions, 72,496, up from 88,261 [EV-001]."
+    )
+    assert render_answer("gsearch moved most ({EV-001:gsearch:sessions_change}).", tools.registry) == (
+        "gsearch moved most (+72,496) [EV-001]."
+    )
+
+
+def test_a_change_in_sessions_cannot_be_cited_without_a_comparison_period():
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    tools.segment_breakdown(_latest_year(False), dimension="UTM source")
+
+    with pytest.raises(FactError, match="no comparison period"):
+        render_answer("gsearch gained {EV-001:gsearch:sessions_change}.", tools.registry)
+
+
+def test_a_which_utm_source_question_must_name_a_utm_source_first():
+    from investigation.validator import asked_item
+
+    scope = _latest_year(True)
+    tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
+    tools.segment_breakdown(scope, dimension="UTM source")
+    question = "Which UTM source increased sessions the most?"
+
+    assert asked_item(question) == ("segment", "UTM source")
+    codes = lambda answer: {issue.code for issue in answer_issues(answer, scope, tools.registry, question=question)}
+    assert "asked_item_not_first" in codes("Sessions rose across sources, led by search {EV-001}.")
+    assert "asked_item_not_first" not in codes("gsearch gained the most sessions, {EV-001:gsearch:sessions_change}.")

@@ -384,13 +384,21 @@ class InvestigationTools:
         )
 
     def segment_breakdown(self, scope: ResolvedScope, *, dimension: str = "Traffic source") -> EvidenceRecord:
-        """Each segment's revenue, share of revenue, sessions, orders and order rate in the current period."""
+        """Each segment's revenue, share of revenue, sessions, orders and order rate in the current period; with a
+        comparison period, also its sessions then and how many sessions it gained or lost."""
         if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
             raise ToolInputError(f"Unsupported segment dimension: {dimension}")
         frame = overview_drivers(
             self.database_path, scope.filters, scope.current_period, dimension=dimension,
             revenue_basis=scope.revenue_basis,
         )
+        before: dict[str, int] = {}
+        if scope.comparison_period is not None:
+            earlier = overview_drivers(
+                self.database_path, scope.filters, scope.comparison_period, dimension=dimension,
+                revenue_basis=scope.revenue_basis,
+            )
+            before = {str(row.segment): int(row.sessions) for row in earlier.itertuples(index=False)}
         total = float(frame["revenue"].sum()) if len(frame) else 0.0
         segments = sorted(
             (
@@ -401,6 +409,9 @@ class InvestigationTools:
                     "sessions": int(row.sessions),
                     "orders": int(row.orders),
                     "order_rate": int(row.orders) / int(row.sessions) if int(row.sessions) else None,
+                    "sessions_before": before.get(str(row.segment), 0) if scope.comparison_period else None,
+                    "sessions_change": int(row.sessions) - before.get(str(row.segment), 0)
+                    if scope.comparison_period else None,
                 }
                 for row in frame.itertuples(index=False)
             ),
@@ -438,26 +449,40 @@ class InvestigationTools:
         )
 
     def product_breakdown(self, scope: ResolvedScope) -> EvidenceRecord:
-        """Recorded refunds by product in the current period, dated when the refund was recorded."""
+        """Each product in the current period: recorded refunds (dated when the refund was recorded) and their share,
+        gross product revenue, units sold, gross margin, and the purchase-cohort refund rate (items bought in the
+        period that were later refunded)."""
         products = self._products()
-        frame = product_performance(
-            self.database_path,
-            scope.filters,
-            scope.current_period,
-            products=products,
-            item_roles=tuple(PRODUCT_ROLE_VALUES),
-            order_sizes=tuple(sorted(VALID_ORDER_SIZES)),
-            date_basis="Refund date",
-        )
-        refunds = {str(row.product): float(row.refunded_amount) for row in frame.itertuples()}
+
+        def performance(basis: str):
+            return product_performance(
+                self.database_path,
+                scope.filters,
+                scope.current_period,
+                products=products,
+                item_roles=tuple(PRODUCT_ROLE_VALUES),
+                order_sizes=tuple(sorted(VALID_ORDER_SIZES)),
+                date_basis=basis,
+            )
+
+        by_refund_date = {str(row.product): row for row in performance("Refund date").itertuples()}
+        cohort = {str(row.product): _clean_value(row.refund_rate) for row in performance("Purchase date").itertuples()}
+        refunds = {name: float(row.refunded_amount) for name, row in by_refund_date.items()}
         total = sum(refunds.values())
-        rows = sorted(
-            (
-                {"product": name, "refunds": refunds.get(name, 0.0), "share": refunds.get(name, 0.0) / total if total else None}
-                for name in products
-            ),
-            key=lambda row: (-row["refunds"], row["product"]),
-        )
+
+        def product_row(name: str) -> dict[str, object]:
+            row = by_refund_date.get(name)
+            return {
+                "product": name,
+                "refunds": refunds.get(name, 0.0),
+                "share": refunds.get(name, 0.0) / total if total else None,
+                "revenue": float(row.revenue) if row is not None else 0.0,
+                "units": int(row.units) if row is not None else 0,
+                "gross_margin": float(row.gross_margin) if row is not None else 0.0,
+                "cohort_refund_rate": cohort.get(name),
+            }
+
+        rows = sorted((product_row(name) for name in products), key=lambda row: (-row["refunds"], row["product"]))
         return self.registry.register(
             "product_breakdown",
             scope,

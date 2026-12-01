@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -221,3 +222,85 @@ def test_boundary_reason_follows_the_reporting_months(question, reason):
 def test_without_coverage_there_is_no_boundary_check():
     scope = resolve_scope("Why did gross revenue change from May 2016 to June 2016?", revenue_basis="Gross")
     assert boundary_reason(scope, None) is None
+
+
+QUARTER_PAGE = dict(page="Executive Overview", current_period=DatePeriod.from_months("2014-03", "2015-02"),
+                    comparison_mode="None", revenue_basis="Gross")
+
+
+def _resolved(question, asks_change=True):
+    from investigation.models import DataCoverage
+
+    coverage = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+    return resolve_scope(question, DashboardContext(**QUARTER_PAGE, coverage=coverage), asks_change=asks_change,
+                         revenue_basis="Gross")
+
+
+def _months(period):
+    return None if period is None else (period.start.strftime("%Y-%m"), (period.end - timedelta(days=1)).strftime("%Y-%m"))
+
+
+@pytest.mark.parametrize(
+    "question, asks_change, current, comparison",
+    [
+        ("Why did revenue change in Q1 2014?", True, ("2014-01", "2014-03"), ("2013-10", "2013-12")),
+        ("2014年第一季度收入为什么变了", True, ("2014-01", "2014-03"), ("2013-10", "2013-12")),
+        ("How did revenue in the second quarter of 2013 compare with 2013 Q1?", True, ("2013-04", "2013-06"),
+         ("2013-01", "2013-03")),
+        ("How did revenue change from 2013 to 2014?", True, ("2014-01", "2014-12"), ("2013-01", "2013-12")),
+        ("Which month in 2013 had the highest revenue?", False, ("2013-01", "2013-12"), None),
+        ("Which month in 2012 had the most revenue?", False, ("2012-04", "2012-12"), None),
+        ("How did revenue change in 2013?", True, ("2013-01", "2013-12"), None),
+        ("Why did gross revenue change between May and June 2014?", True, ("2014-06", "2014-06"), ("2014-05", "2014-05")),
+        ("Why was June 2014 revenue lower than May?", True, ("2014-06", "2014-06"), ("2014-05", "2014-05")),
+        ("Why may revenue fall in June 2014?", True, ("2014-06", "2014-06"), ("2014-05", "2014-05")),
+        ("How did revenue change this quarter, and why?", True, ("2014-03", "2015-02"), None),
+    ],
+)
+def test_a_named_month_quarter_or_year_sets_the_periods(question, asks_change, current, comparison):
+    scope = _resolved(question, asks_change)
+    assert isinstance(scope, ResolvedScope), scope
+    assert (_months(scope.current_period), _months(scope.comparison_period)) == (current, comparison)
+
+
+@pytest.mark.parametrize("question", [
+    "What happened last month?", "Why did revenue fall over the past 3 months?",
+    "Why did revenue change in the first week of December 2014?", "Why did revenue change in Q3?",
+    "Which week had the most orders?",
+])
+def test_a_time_the_agent_cannot_read_as_whole_months_is_asked_about(question):
+    asked = _resolved(question)
+    assert isinstance(asked, ClarificationRequest) and asked.field == "current_period"
+    assert "Q1 2014" in asked.question
+
+
+def test_more_than_two_named_periods_are_asked_about():
+    asked = _resolved("Compare June, July and August 2014")
+    assert isinstance(asked, ClarificationRequest) and asked.question == "Which two periods should I compare?"
+
+
+@pytest.mark.parametrize(
+    "question, asks_change, note",
+    [
+        ("Which month in 2012 had the most revenue?", False,
+         "The data covers complete months from Apr 2012 to Feb 2015, so Jan–Dec 2012 is read as Apr–Dec 2012."),
+        ("Why did revenue change in Q2 2012?", True,
+         "The data starts in Apr 2012, so there is no complete Jan–Mar 2012 to compare Apr–Jun 2012 with; this reads "
+         "the monthly trend within Apr–Jun 2012 instead."),
+        ("What made revenue jump in August 2012?", True, "Aug 2012 is compared with Jul 2012, the month before it."),
+        ("Why did revenue change from May 2014 to June 2014?", True, ""),
+    ],
+)
+def test_a_period_changed_from_what_the_question_asked_is_explained(question, asks_change, note):
+    assert _resolved(question, asks_change).note == note
+
+
+def test_a_comparison_before_the_data_names_both_periods():
+    from investigation.context import boundary_sentence
+    from investigation.models import DataCoverage
+
+    coverage = DataCoverage("2012-04", "2015-02", "2012-03-19", "2015-03-19")
+    scope = _resolved("Why did revenue change in April 2012?")
+    assert boundary_reason(scope, coverage) == "comparison_before_coverage"
+    assert boundary_sentence("comparison_before_coverage", coverage, scope).startswith(
+        "Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012)")

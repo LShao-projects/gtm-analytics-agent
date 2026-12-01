@@ -695,6 +695,22 @@ def test_a_code_written_one_measure_answer_names_the_filters(analytics_db):
     assert result.answer.startswith("Sessions from desktop devices ")
 
 
+def test_a_follow_up_that_names_no_period_keeps_the_earlier_comparison_even_when_read_as_one_period(analytics_db):
+    earlier, _ = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, GOOD_FINISH])
+    lookup = ClassifyDecision("supported_investigation", asks_change=False)
+    result, _ = _run(
+        analytics_db,
+        [lookup, SUMMARY, DECOMPOSITION, GOOD_FINISH],
+        question="What was behind it?",
+        previous=PreviousTurn(QUESTION, earlier),
+    )
+
+    scope = result.report.scope
+    assert scope.current_period == DatePeriod.from_months("2014-05", "2014-05")
+    assert scope.comparison_period == DatePeriod.from_months("2014-04", "2014-04")
+    assert (scope.requires_comparison, scope.comparison_period_source) == (True, "previous")
+
+
 def test_a_one_period_follow_up_about_the_same_month_does_not_inherit_the_comparison(analytics_db):
     earlier, _ = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, GOOD_FINISH])
     lookup = ClassifyDecision("supported_investigation", asks_change=False)
@@ -926,3 +942,150 @@ def test_period_order_is_checked_by_reference_order_only():
     assert _reversed_periods("It fell from {EV-002:Order rate:to} to {EV-002:Order rate:from}.")
     assert not _reversed_periods("It fell from {EV-002:Order rate:from} to {EV-002:Order rate:to}.")
     assert not _reversed_periods("Sessions reached {EV-002:Sessions:to}, and the order rate began at {EV-002:Order rate:from}.")
+
+
+def _page_with(*unapplied):
+    return DashboardContext(
+        "Website Funnel", DatePeriod.from_months("2014-05", "2014-05"), DatePeriod.from_months("2014-04", "2014-04"),
+        "Previous period", FilterSpec(), "Revenue", "Gross", unapplied_controls=unapplied,
+    )
+
+
+@pytest.mark.parametrize(
+    "question, unapplied, label",
+    [
+        ("Where did this landing page get weaker?", ("Landing page: /lander-2",), "Landing page"),
+        ("Why did revenue for the selected product change?", ("Product: The Original Mr. Fuzzy",), "Product"),
+        ("Why did Mr. Fuzzy revenue change?", ("Product: The Original Mr. Fuzzy",), "Product"),
+        ("How did the add-on items do?", ("Item role: Add-on items",), "Item role"),
+    ],
+)
+def test_a_question_about_a_control_the_tools_cannot_apply_stops_and_names_it(analytics_db, question, unapplied, label):
+    result, client = _run(analytics_db, [CLASSIFY], question=question, context=_page_with(*unapplied))
+
+    value = unapplied[0].partition(": ")[2]
+    assert (result.status, result.stop_reason, result.missing_kind) == ("refusal", "unsupported_capability", "method")
+    assert result.refusal == (
+        f"This question is about the page's {label} selection ({value}), which the investigation tools cannot apply, "
+        "so I cannot answer this question."
+    )
+    assert result.evidence == () and len(client.views) == 1
+
+
+def test_a_question_that_does_not_mention_the_unapplied_control_is_still_answered(analytics_db):
+    result, _ = _run(
+        analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, GOOD_FINISH], context=_page_with("Landing page: /lander-2")
+    )
+
+    assert result.status == "report"
+
+
+def test_a_landing_page_question_with_no_landing_page_selected_is_answered(analytics_db):
+    result, _ = _run(
+        analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, GOOD_FINISH], question="Why did landing page revenue change?",
+        context=_page_with(),
+    )
+
+    assert result.status == "report"
+
+
+@pytest.mark.parametrize("question", ["What happened in the funnel last week?", "上周 funnel 发生了什么？"])
+def test_a_past_time_the_reader_can_name_in_months_is_asked_back_instead_of_refused(analytics_db, question):
+    result, _ = _run(analytics_db, [ClassifyDecision("unsupported_capability", "method", "weekly trends")],
+                     question=question)
+
+    assert (result.status, result.stop_reason) == ("clarification", "needs_clarification")
+    assert result.clarification.field == "current_period"
+
+
+@pytest.mark.parametrize(
+    "question, decision",
+    [
+        ("Forecast revenue for the next three months.", ClassifyDecision("unsupported_capability", "method", "forecasting")),
+        ("Predict next quarter's revenue from the last 12 months.",
+         ClassifyDecision("unsupported_capability", "method", "forecasting")),
+        ("How much ad spend did we have last month?", ClassifyDecision("unanswerable_from_data", "data", "ad spend")),
+    ],
+)
+def test_a_forecast_or_missing_data_with_a_past_time_is_still_refused(analytics_db, question, decision):
+    result, _ = _run(analytics_db, [decision], question=question)
+
+    assert result.status == "refusal"
+
+
+def test_a_control_question_the_reading_calls_missing_data_still_names_the_control(analytics_db):
+    reading = ClassifyDecision("unanswerable_from_data", "data", "selected product revenue by period")
+    result, _ = _run(analytics_db, [reading], question="Why did the selected product's revenue change?",
+                     context=_page_with("Product: The Original Mr. Fuzzy"))
+
+    assert (result.stop_reason, result.missing_kind) == ("unsupported_capability", "method")
+    assert result.refusal.startswith("This question is about the page's Product selection (The Original Mr. Fuzzy)")
+
+
+def _item_registry():
+    from investigation.context import resolve_scope
+
+    scope = resolve_scope(QUESTION, revenue_basis="Gross")
+    registry = EvidenceRegistry()
+    decomposition = registry.register("revenue_decomposition", scope, {
+        "revenue_basis": "Gross", "observed_change": 100.0, "available": True, "drivers": [
+            {"driver": "Sessions", "contribution": 120.0, "current": 3, "comparison": 2, "value_format": "integer"},
+            {"driver": "Order rate", "contribution": -20.0, "current": 0.4, "comparison": 0.5, "value_format": "percent"},
+        ]}).evidence_id
+    segment = {"segment": "", "current": 0.0, "comparison": 0.0, "absolute_delta": 0.0, "share_of_total_delta": None}
+    campaigns = registry.register("segment_contributions", scope, {
+        "revenue_basis": "Gross", "dimension": "Campaign", "observed_change": 100.0, "contribution_sum": 100.0,
+        "reconciliation_error": 0.0, "segments": [
+            {**segment, "segment": "nonbrand", "current": 180.0, "comparison": 60.0, "absolute_delta": 120.0},
+            {**segment, "segment": "brand", "current": 30.0, "comparison": 50.0, "absolute_delta": -20.0},
+        ]}).evidence_id
+    return scope, registry, decomposition, campaigns
+
+
+@pytest.mark.parametrize(
+    "question, item",
+    [
+        ("Which recorded contribution moved against the change?", ("against", None)),
+        ("What offset the increase?", ("against", None)),
+        ("哪一项是反向的？", ("against", None)),
+        ("Which campaign moved most?", ("segment", "Campaign")),
+        ("Which traffic source grew the most?", ("segment", "Traffic source")),
+        ("Which device drove it?", ("segment", "Device")),
+        ("Why did revenue change?", None),
+        ("What hurt revenue?", None),
+    ],
+)
+def test_the_item_a_question_asks_for_is_read_from_its_words(question, item):
+    from investigation.validator import asked_item
+
+    assert asked_item(question) == item
+
+
+def test_a_question_about_one_item_must_answer_it_first_instead_of_the_whole_change():
+    from investigation.validator import answer_issues
+
+    scope, registry, decomposition, campaigns = _item_registry()
+
+    def codes(answer, question):
+        return {issue.code for issue in answer_issues(answer, scope, registry, question=question)}
+
+    whole = f"Revenue rose {{{decomposition}:Sessions:size}} as sessions grew, offset by the order rate."
+    against = f"The order rate moved against the rise, taking {{{decomposition}:Order rate:size}}."
+    campaign = f"The nonbrand campaign moved most, adding {{{campaigns}:nonbrand}}."
+    assert "asked_item_not_first" in codes(whole, "Which contribution moved against the change?")
+    assert "asked_item_not_first" not in codes(against, "Which contribution moved against the change?")
+    assert "reason_not_first" not in codes(against, "Which contribution moved against the change?")
+    assert "asked_item_not_first" in codes(whole, "Which campaign moved most?")
+    assert "asked_item_not_first" not in codes(campaign, "Which campaign moved most?")
+    assert "asked_item_not_first" not in codes(whole, "Why did revenue change?")
+
+
+def test_a_question_about_one_item_is_not_held_to_it_when_the_evidence_has_no_such_row():
+    from investigation.validator import answer_issues
+
+    scope, registry, decomposition, _ = _item_registry()
+    whole = f"Revenue rose {{{decomposition}:Sessions:size}} as sessions grew."
+
+    assert "asked_item_not_first" not in {
+        issue.code for issue in answer_issues(whole, scope, registry, question="Which device moved most?")
+    }

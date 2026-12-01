@@ -933,11 +933,12 @@ def _format_detail_table(
     renamed = {}
     for column in display.columns:
         if column in percent_columns:
-            display[column] = (display[column] * 100).round(2)
+            # A rate with no denominator in one period is pd.NA, which leaves the column as object dtype.
+            display[column] = (pd.to_numeric(display[column], errors="coerce") * 100).round(2)
             suffix = "pp" if column == "absolute_delta" else "%"
             renamed[column] = f"{_title_case(column)} ({suffix})"
         elif column in integer_columns:
-            display[column] = display[column].round(0).astype("Int64")
+            display[column] = pd.to_numeric(display[column], errors="coerce").round(0).astype("Int64")
             renamed[column] = _title_case(column)
         elif pd.api.types.is_numeric_dtype(display[column]):
             display[column] = display[column].round(2)

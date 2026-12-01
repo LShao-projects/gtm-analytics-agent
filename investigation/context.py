@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import re
 
 from dashboard.data import DatabaseMetadata, core_end, reporting_months
+from dashboard.filters import comparison_period as _comparison_period
 from dashboard.models import DatePeriod, FilterSpec
 from investigation.models import (
     ClarificationRequest,
@@ -53,35 +54,126 @@ _EXPLICIT_MONTH_PATTERNS = (
 )
 
 
-def without_dates(text: str) -> str:
-    """`text` with every month written in a fixed format (June 2014, 2014-06) taken out."""
+_YEAR = r"(?P<year>20\d{2})"
+_QUARTER_WORDS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4,
+                  "一": 1, "二": 2, "三": 3, "四": 4}
+_QUARTER_PATTERNS = (
+    re.compile(rf"\bQ(?P<quarter>[1-4])\s*(?:of\s+|,\s*)?{_YEAR}\b", re.IGNORECASE),
+    re.compile(rf"\b{_YEAR}\s*Q(?P<quarter>[1-4])\b", re.IGNORECASE),
+    re.compile(rf"\b(?P<quarter>first|second|third|fourth|1st|2nd|3rd|4th)\s+quarter\s+(?:of\s+)?{_YEAR}\b",
+               re.IGNORECASE),
+    re.compile(rf"{_YEAR}\s*年\s*第?\s*(?P<quarter>[一二三四1-4])\s*季度?"),
+)
+_YEAR_PATTERN = re.compile(r"(?<![\d-])(?P<year>20\d{2})(?![\d-])")
+_BARE_MONTH = re.compile(rf"\b(?P<month>{_MONTH_NAME_PATTERN})\b\.?", re.IGNORECASE)
+# Month names that are also common words count only when written with a capital letter.
+_WORD_MONTHS = {"may", "march"}
+# Time words the agent cannot turn into whole months; a question using one is asked which months it means.
+# "This month", "this quarter" and "these months" mean the period the page shows, so they are not among them.
+# A time counted back from today ("last week", "上周"): the reader means a past period the agent asks about, even when
+# the question would otherwise be refused for its grain. A time counted forward ("next three months") is not among them.
+_COUNTED_BACK = re.compile(
+    r"\b(?:last|previous|past|prior|recent)\s+(?:\d+\s+|few\s+|couple\s+of\s+|two\s+|three\s+|six\s+"
+    r"|twelve\s+)?(?:days?|weeks?|months?|quarters?|years?)\b"
+    r"|\b(?:yesterday|today|this\s+week)\b"
+    r"|上周|上个?星期|上个?月|上季度|上一季度|去年|昨天|今天|本周|这周|最近|近期|过去",
+    re.IGNORECASE,
+)
+_UNREADABLE_TIME = re.compile(
+    r"\b(?:last|previous|past|prior|next|coming|recent)\s+(?:\d+\s+|few\s+|couple\s+of\s+|two\s+|three\s+|six\s+"
+    r"|twelve\s+)?(?:days?|weeks?|months?|quarters?|years?)\b"
+    r"|\b(?:yesterday|today|daily|weekly|weekends?|weeks?|days?)\b"
+    r"|\b(?:ytd|mtd|year[- ]to[- ]date|month[- ]to[- ]date)\b"
+    r"|(?<!20\d\d\s)(?<!20\d\d)\bQ[1-4]\b(?!\s*(?:of\s+|,\s*)?20\d{2})",
+    re.IGNORECASE,
+)
+
+
+def _mask(text: str, start: int, end: int) -> str:
+    return text[:start] + " " * (end - start) + text[end:]
+
+
+def _named_periods(question: str) -> tuple[DatePeriod, ...]:
+    """The periods a question names, in the order it names them: months (June 2014, 2014-06), quarters (Q1 2014),
+    whole years (2013), and months without a year that share the one year the question writes (May and June 2014)."""
+    found: list[tuple[int, DatePeriod]] = []
+    text = question
+    years: set[int] = set()
     for pattern in _EXPLICIT_MONTH_PATTERNS:
+        for match in pattern.finditer(question):
+            token = match.group("month").lower().rstrip(".")
+            month = _MONTHS[token] if token in _MONTHS else int(token)
+            year = int(match.group("year"))
+            years.add(year)
+            found.append((match.start(), _month_period(datetime(year, month, 1))))
+            text = _mask(text, match.start(), match.end())
+    for pattern in _QUARTER_PATTERNS:
+        for match in pattern.finditer(text):
+            quarter = match.group("quarter").lower()
+            number = _QUARTER_WORDS.get(quarter) or int(quarter)
+            year = int(match.group("year"))
+            years.add(year)
+            first = f"{year}-{3 * number - 2:02d}"
+            found.append((match.start(), DatePeriod.from_months(first, f"{year}-{3 * number:02d}")))
+            text = _mask(text, match.start(), match.end())
+    standalone = list(_YEAR_PATTERN.finditer(text))
+    bare = [
+        match for match in _BARE_MONTH.finditer(text)
+        if match.group("month").lower() not in _WORD_MONTHS or match.group("month")[0].isupper()
+    ]
+    shared = years | {int(match.group("year")) for match in standalone}
+    if bare and len(shared) == 1:
+        year = shared.pop()
+        for match in bare:
+            token = match.group("month").lower().rstrip(".")
+            found.append((match.start(), _month_period(datetime(year, _MONTHS[token], 1))))
+        standalone = [] if not years else standalone
+    for match in standalone:
+        year = match.group("year")
+        found.append((match.start(), DatePeriod.from_months(f"{year}-01", f"{year}-12")))
+    ordered: list[DatePeriod] = []
+    for _, period in sorted(found, key=lambda item: item[0]):
+        if period not in ordered:
+            ordered.append(period)
+    return tuple(ordered)
+
+
+def without_dates(text: str) -> str:
+    """`text` with every month, quarter and year written in a fixed format (June 2014, Q1 2014, 2013) taken out."""
+    for pattern in (*_EXPLICIT_MONTH_PATTERNS, *_QUARTER_PATTERNS, _YEAR_PATTERN):
         text = pattern.sub(" ", text)
     return text
 
 
-def _explicit_months(question: str) -> tuple[datetime, ...]:
-    matches: list[tuple[int, datetime]] = []
-    for pattern in _EXPLICIT_MONTH_PATTERNS:
-        for match in pattern.finditer(question):
-            month_token = match.group("month").lower().rstrip(".")
-            month = (
-                _MONTHS[month_token]
-                if month_token in _MONTHS
-                else int(month_token)
-            )
-            matches.append((match.start(), datetime(int(match.group("year")), month, 1)))
-
-    ordered: list[datetime] = []
-    for _, value in sorted(matches):
-        if value not in ordered:
-            ordered.append(value)
-    return tuple(ordered)
+def _clipped(period: DatePeriod, coverage: DataCoverage | None) -> DatePeriod:
+    """A named quarter or year cut to the complete months the data covers, when it only partly overlaps them."""
+    if coverage is None or period.month_count == 1:
+        return period
+    first = max(period.start, datetime.strptime(coverage.first_month, "%Y-%m"))
+    last_month = min((period.end - timedelta(days=1)).strftime("%Y-%m"), coverage.last_month)
+    if first.strftime("%Y-%m") > last_month:
+        return period
+    return DatePeriod.from_months(first.strftime("%Y-%m"), last_month)
 
 
 def _month_period(value: datetime) -> DatePeriod:
     month = value.strftime("%Y-%m")
     return DatePeriod.from_months(month, month)
+
+
+def span(period: DatePeriod) -> str:
+    """A period in months, as a reader names it: "Apr 2012", "Apr–Dec 2012" or "Dec 2014–Feb 2015"."""
+    first, last = period.start, period.end - timedelta(days=1)
+    if (first.year, first.month) == (last.year, last.month):
+        return first.strftime("%b %Y")
+    if first.year == last.year:
+        return f"{first:%b}–{last:%b %Y}"
+    return f"{first:%b %Y}–{last:%b %Y}"
+
+
+def previous_period(period: DatePeriod) -> DatePeriod:
+    """The period of the same length that ends where `period` starts."""
+    return _comparison_period(period, "Previous period")
 
 
 def _period_key(period: DatePeriod) -> tuple[datetime, datetime]:
@@ -114,6 +206,24 @@ def _revenue_basis(
     )
 
 
+_LOOKS_AHEAD = re.compile(r"\b(?:next|coming|forecast\w*|predict\w*|project(?:ed|ion)?|will)\b|预测|未来|下个?月|明年",
+                          re.IGNORECASE)
+
+
+def counts_back(question: str) -> bool:
+    """Whether the question names a time counted back from today, and nothing ahead of it, so it asks about a past
+    period the reader can name in months."""
+    return bool(_COUNTED_BACK.search(question)) and not _LOOKS_AHEAD.search(question)
+
+
+TIME_CLARIFICATION = ClarificationRequest(
+    field="current_period",
+    question="Which months should I use? I read whole months, quarters and years, such as June 2014, Q1 2014 or 2013.",
+    reason="The question names a time the agent cannot turn into whole months (a week, a day, or a period counted "
+           "back from today).",
+)
+
+
 def resolve_scope(
     question: str,
     context: DashboardContext | None = None,
@@ -140,13 +250,22 @@ def resolve_scope(
     if basis_error is not None:
         return basis_error
 
-    explicit_months = _explicit_months(normalized_question)
-    requires_comparison = asks_change or len(explicit_months) == 2
-    if len(explicit_months) > 2:
+    if _UNREADABLE_TIME.search(normalized_question) or counts_back(normalized_question):
+        return TIME_CLARIFICATION
+    coverage = context.coverage if context is not None else None
+    asked = _named_periods(normalized_question)
+    named = tuple(_clipped(period, coverage) for period in asked)
+    notes = [
+        f"The data covers complete months from {_month_label(coverage.first_month)} to "
+        f"{_month_label(coverage.last_month)}, so {span(before)} is read as {span(after)}."
+        for before, after in zip(asked, named) if before != after
+    ]
+    requires_comparison = asks_change or len(named) == 2
+    if len(named) > 2:
         return ClarificationRequest(
             field="current_period",
-            question="Which two months should I compare?",
-            reason="The question names more than two distinct months.",
+            question="Which two periods should I compare?",
+            reason="The question names more than two distinct periods.",
         )
 
     current_period: DatePeriod | None
@@ -154,14 +273,12 @@ def resolve_scope(
     current_source: ScopeSource
     comparison_source: ScopeSource | None
 
-    if len(explicit_months) == 2:
-        comparison_month, current_month = sorted(explicit_months)
-        comparison_period = _month_period(comparison_month)
-        current_period = _month_period(current_month)
+    if len(named) == 2:
+        comparison_period, current_period = sorted(named, key=lambda period: period.start)
         current_source = "question"
         comparison_source = "question"
-    elif len(explicit_months) == 1:
-        current_period = _month_period(explicit_months[0])
+    elif len(named) == 1:
+        current_period = named[0]
         current_source = "question"
         comparison_period = None
         comparison_source = None
@@ -175,9 +292,23 @@ def resolve_scope(
                 comparison_period = context.comparison_period
                 comparison_source = "dashboard"
             else:
-                # A change in a named month is read as a change from the month before it.
-                comparison_period = _month_period(current_period.start - timedelta(days=1))
+                # A change in a named period is read as a change from the period of the same length before it; when
+                # that period starts before the data does, a period of several months is read from its own trend.
+                comparison_period = previous_period(current_period)
                 comparison_source = "default"
+                if (current_period.month_count > 1 and coverage is not None
+                        and comparison_period.start.strftime("%Y-%m") < coverage.first_month):
+                    notes.append(
+                        f"The data starts in {_month_label(coverage.first_month)}, so there is no complete "
+                        f"{span(comparison_period)} to compare {span(current_period)} with; this reads the monthly "
+                        f"trend within {span(current_period)} instead."
+                    )
+                    comparison_period, comparison_source, requires_comparison = None, None, False
+                elif comparison_period.start.strftime("%Y-%m") >= (coverage.first_month if coverage else ""):
+                    notes.append(
+                        f"{span(current_period)} is compared with {span(comparison_period)}, the "
+                        f"{'month' if current_period.month_count == 1 else 'period of the same length'} before it."
+                    )
     else:
         if context is None or context.current_period is None:
             return ClarificationRequest(
@@ -216,6 +347,7 @@ def resolve_scope(
         revenue_basis_source=basis_source,
         current_period_source=current_source,
         comparison_period_source=comparison_source,
+        note=" ".join(notes),
     )
 
 
@@ -265,12 +397,24 @@ def boundary_reason(scope: ResolvedScope, coverage: DataCoverage | None) -> str 
     return None
 
 
-def boundary_sentence(reason: str, coverage: DataCoverage) -> str:
-    def label(month: str) -> str:
-        return datetime.strptime(month, "%Y-%m").strftime("%b %Y")
+def _month_label(month: str) -> str:
+    return datetime.strptime(month, "%Y-%m").strftime("%b %Y")
 
-    return (
-        f"{_BOUNDARY_TEXT[reason]} The data covers complete months from {label(coverage.first_month)} "
-        f"to {label(coverage.last_month)}; source data starts on {coverage.source_start} and core data "
-        f"ends on {coverage.core_end}."
-    )
+
+def boundary_sentence(reason: str, coverage: DataCoverage, scope: ResolvedScope | None = None) -> str:
+    """Why the question cannot be answered for the periods it asks about, naming them, and what the data covers."""
+    covered = (f"The data covers complete months from {_month_label(coverage.first_month)} to "
+               f"{_month_label(coverage.last_month)}; source data starts on {coverage.source_start} and core data "
+               f"ends on {coverage.core_end}.")
+    if scope is None:
+        return f"{_BOUNDARY_TEXT[reason]} {covered}"
+    current = span(scope.current_period)
+    if reason == "comparison_before_coverage" and scope.comparison_period is not None:
+        text = (f"{current} would be compared with {span(scope.comparison_period)}, which is before the first complete "
+                f"month of data ({_month_label(coverage.first_month)}), so no comparison is made. Choose a later "
+                f"period, or set Compare with to None to read the trend of the months shown.")
+    elif reason == "incomplete_month":
+        text = (f"{current} includes a month the data covers only in part, so a comparison would be misleading.")
+    else:
+        text = f"{current} is outside the data, so there is nothing to compare."
+    return f"{text} {covered}"

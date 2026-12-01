@@ -12,6 +12,7 @@ from investigation.facts import (
     REFERENCE,
     ROW_FIELD_ALIASES,
     FactError,
+    _branch_rows,
     answer_sentences,
     named_label,
     period_rows,
@@ -161,11 +162,14 @@ def _period_tokens(scope: ResolvedScope) -> tuple[str, ...]:
         for index in range(first, first + period.month_count):
             year, zero_based_month = divmod(index, 12)
             month = zero_based_month + 1
+            quarter = (month - 1) // 3 + 1
             tokens.update(
                 {
                     f"{month_name[month]} {year}",
                     f"{month_abbr[month]} {year}",
                     f"{year}-{month:02d}",
+                    f"Q{quarter} {year}",
+                    f"{year} Q{quarter}",
                     str(year),
                 }
             )
@@ -401,6 +405,80 @@ def _asked_term(decomposition: EvidenceRecord, focus: str) -> str | None:
     return max(shares, key=shares.get) if shares else None
 
 
+# A question that asks for one item of the investigation, which its first sentence must then give: what moved against
+# the change, or which segment of one breakdown moved most.
+# Only words that name the opposite direction whichever way the change went: "what hurt revenue?" asks for the main
+# driver of a drop, so it is not among them.
+_AGAINST = re.compile(r"\bagainst\b|\boffset\w*|\bopposite\b|反向|抵消", re.IGNORECASE)
+_WHICH_SEGMENT = (
+    ("UTM source", re.compile(r"\bwhich\s+utm\s+sources?\b|哪个\s*utm", re.IGNORECASE)),
+    ("Campaign", re.compile(r"\bwhich\s+(?:\w+\s+)?campaigns?\b|哪个\s*campaign|哪个活动", re.IGNORECASE)),
+    ("Traffic source", re.compile(r"\bwhich\s+(?:\w+\s+)?(?:traffic\s+)?(?:sources?|channels?)\b|哪个渠道|哪个来源",
+                                  re.IGNORECASE)),
+    ("Device", re.compile(r"\bwhich\s+(?:\w+\s+)?devices?\b|哪个设备|哪种设备", re.IGNORECASE)),
+    ("Session type", re.compile(r"\bwhich\s+(?:\w+\s+)?session\s+types?\b|new\s+or\s+repeat", re.IGNORECASE)),
+)
+
+
+def asked_item(question: str) -> tuple[str, str | None] | None:
+    """("against", None) when the question asks what moved against the change, ("segment", dimension) when it asks which
+    segment of one breakdown moved most, and None when it asks about the change as a whole."""
+    if _AGAINST.search(question):
+        return "against", None
+    for dimension, pattern in _WHICH_SEGMENT:
+        if pattern.search(question):
+            return "segment", dimension
+    return None
+
+
+def _against_rows(registry: EvidenceRegistry) -> list[tuple[str, str]]:
+    """(evidence id, row label) for every recorded row that moved against its record's change."""
+    rows = []
+    for record in registry.records:
+        payload = record.as_dict()
+        if payload.get("available") is False:
+            continue
+        if record.tool_name == "funnel_steps":
+            now, before = payload.get("total_current"), payload.get("total_comparison")
+            if now is None or before is None or now == before:
+                continue
+            direction = 1 if now > before else -1
+            rows += [(record.evidence_id, row.label) for row in _branch_rows(record, payload)
+                     if row.contribution * direction < 0]
+        else:
+            rows += [(record.evidence_id, label) for label, share in row_shares(record).items() if share < 0]
+    return rows
+
+
+def _segment_rows(registry: EvidenceRegistry, dimension: str) -> list[tuple[str, str]]:
+    """(evidence id, row label) for every segment of one breakdown, of the change or of the current period."""
+    rows = []
+    for record in registry.records:
+        payload = record.as_dict()
+        if payload.get("dimension") != dimension:
+            continue
+        if record.tool_name == "segment_contributions":
+            rows += [(record.evidence_id, label) for label in row_shares(record)]
+        elif record.tool_name == "segment_breakdown":
+            rows += [(record.evidence_id, str(row["segment"])) for row in payload["segments"]]
+    return rows
+
+
+def _asked_item_issue(sentence: str, item: tuple[str, str | None], registry: EvidenceRegistry) -> ValidationIssue | None:
+    """An issue when the first sentence does not give a value of a row the question asks for, or None."""
+    kind, dimension = item
+    rows = _against_rows(registry) if kind == "against" else _segment_rows(registry, dimension or "")
+    if not rows or any(_gives_value(sentence, evidence_id, label) for evidence_id, label in rows):
+        return None
+    examples = ", ".join(f"{{{evidence_id}:{label}}}" for evidence_id, label in rows[:4])
+    asked = "what moved against the change" if kind == "against" else f"which {dimension.lower()} moved most"
+    return ValidationIssue(
+        "asked_item_not_first",
+        f"The question asks {asked}, so the first sentence answers that with its value, such as {examples}; do not "
+        "repeat the whole change first.",
+    )
+
+
 def _gives_value(sentence: str, evidence_id: str, term: str) -> bool:
     """Whether a sentence cites a value of `term` from `evidence_id` (an amount, share or a period value)."""
     for match in REFERENCE.finditer(sentence):
@@ -446,6 +524,7 @@ def answer_issues(
     max_words: int | None = None,
     max_sentences: int | None = None,
     focus: str = "revenue",
+    question: str = "",
 ) -> list[ValidationIssue]:
     """Structural checks only: references resolve, every number is a reference, every item is one sentence that cites
     evidence and names in words each row it cites, the first sentence cites the decomposition when the question compares
@@ -509,7 +588,11 @@ def answer_issues(
         None,
     )
     term = _asked_term(decomposition, focus) if decomposition is not None else None
-    if sentences and scope.comparison_period is not None and term is not None and not _gives_value(
+    item = asked_item(question) if scope.comparison_period is not None else None
+    item_issue = _asked_item_issue(sentences[0], item, registry) if sentences and item else None
+    if item_issue is not None:
+        issues.append(item_issue)
+    elif item is None and sentences and scope.comparison_period is not None and term is not None and not _gives_value(
         sentences[0], decomposition.evidence_id, term
     ):
         issues.append(

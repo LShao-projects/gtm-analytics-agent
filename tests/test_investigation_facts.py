@@ -348,6 +348,21 @@ def test_branch_facts_name_the_step_or_product_that_moved_most(analytics_db):
     )
 
 
+@pytest.mark.parametrize(
+    "written, shown",
+    [
+        ("84.87% of the revenue rise of the rise", "84.87% of the revenue rise"),
+        ("84.87% of the revenue rise in this increase", "84.87% of the revenue rise"),
+        ("more than the whole revenue drop of the drop", "more than the whole revenue drop"),
+        ("84.87% of the revenue rise, of which", "84.87% of the revenue rise, of which"),
+    ],
+)
+def test_a_share_that_already_names_its_whole_is_not_followed_by_it_again(written, shown):
+    from investigation.facts import _REPEATED_WHOLE
+
+    assert _REPEATED_WHOLE.sub(r"\1", written) == shown
+
+
 def test_answer_references_fill_signed_unsigned_share_and_period_values():
     registry = EvidenceRegistry()
     summary = registry.register("revenue_summary", _scope(), {
@@ -364,7 +379,13 @@ def test_answer_references_fill_signed_unsigned_share_and_period_values():
     assert (summary.evidence_id, decomposition.evidence_id, funnel.evidence_id) == ("EV-001", "EV-002", "EV-003")
     assert render_answer(text, registry) == (
         "Revenue fell $100.00 (10.00%) to $900.00, mostly from order rate (-$80.00, 6.00% to 5.00%); "
-        "Cart → Shipping 5.00 pp [EV-001, EV-002, EV-003]."
+        "Cart → Shipping (-5.00 pp) [EV-001, EV-002, EV-003]."
+    )
+    assert render_answer("Cart → Shipping fell by {EV-003:Cart → Shipping}.", registry) == (
+        "Cart → Shipping fell by 5.00 pp [EV-003]."
+    )
+    assert render_answer("Revenue fell by much less {EV-001:size}, the {EV-001:size} drop.", registry) == (
+        "Revenue fell by much less ($100.00, 10.00%), the $100.00 (10.00%) drop [EV-001]."
     )
     with pytest.raises(FactError, match="lists no 'Visitors'"):
         render_answer("{EV-002:Visitors}", registry)

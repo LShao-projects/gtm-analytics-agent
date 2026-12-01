@@ -263,11 +263,12 @@ EVIDENCE_METHODS = {
     "revenue_trend": "Revenue month by month across the current period. Each month's change is its revenue minus the "
     "month before; the largest rise and drop are split into sessions, order rate and AOV with the Shapley value.",
     "segment_breakdown": "Each segment's revenue in the current period and its share of the total. Order rate = orders ÷ "
-    "sessions.",
+    "sessions. Change in sessions = current-period sessions minus comparison-period sessions.",
     "funnel_breakdown": "Sessions lost = sessions that reached the step minus those that reached the next one. Step "
     "conversion = sessions that reach the next step ÷ sessions at this step.",
     "product_breakdown": "Each product's recorded refunds in the current period, dated when the refund was recorded, "
-    "and its share of all refunds.",
+    "and its share of all refunds; its gross revenue, units and gross margin (revenue minus COGS); and its "
+    "purchase-cohort refund rate = items bought in the period that were later refunded ÷ items bought.",
 }
 
 
@@ -323,12 +324,15 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                         format_value(row["revenue"], "currency"),
                         format_value(row["share"], "percent") if row["share"] is not None else "",
                         format_value(row["sessions"], "integer"),
+                        f"{row['sessions_change']:+,}" if row.get("sessions_change") is not None else "",
                         format_value(row["order_rate"], "percent") if row["order_rate"] is not None else "",
                     )
                     for row in payload["segments"]
                 ],
-                columns=["Segment", "Revenue", "Share", "Sessions", "Order rate"],
+                columns=["Segment", "Revenue", "Share", "Sessions", "Change in sessions", "Order rate"],
             )
+            if all(row.get("sessions_change") is None for row in payload["segments"]):
+                frame = frame.drop(columns="Change in sessions")
         elif record.tool_name == "funnel_breakdown":
             frame = pd.DataFrame(
                 [
@@ -347,12 +351,17 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                 [
                     (
                         row["product"],
+                        format_value(row.get("revenue"), "currency"),
+                        format_value(row.get("units"), "integer"),
+                        format_value(row.get("gross_margin"), "currency"),
                         format_value(row["refunds"], "currency"),
                         format_value(row["share"], "percent") if row["share"] is not None else "",
+                        format_value(row.get("cohort_refund_rate"), "percent"),
                     )
                     for row in payload["products"]
                 ],
-                columns=["Product", "Recorded refunds", "Share"],
+                columns=["Product", "Revenue", "Units", "Gross margin", "Recorded refunds", "Share of refunds",
+                         "Purchase-cohort refund rate"],
             )
         elif record.tool_name == "funnel_steps":
             frame = pd.DataFrame(
@@ -489,6 +498,8 @@ def _render_answer(result: InvestigationResult) -> None:
             st.caption(_plain(f"{issue.code}: {issue.message}"))
     else:
         st.markdown(_with_badges(_plain(result.answer)))
+        if result.report is not None and result.report.scope.note:
+            st.caption(_plain(f"Period: {result.report.scope.note}"))
 
 
 def _render_details(result: InvestigationResult, position: int) -> None:

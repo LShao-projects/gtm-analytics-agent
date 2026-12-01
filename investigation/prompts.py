@@ -29,10 +29,13 @@ These four need a comparison period. The next four read the current period alone
   started, ended, peaked and was lowest, and the largest rise and the largest drop from one month to the next, each
   split into Sessions, Order rate and Gross AOV.
 - segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue, sessions, orders and
-  order rate in the current period.
+  order rate in the current period; with a comparison period, also its sessions then (:sessions_before) and how many
+  sessions it gained or lost (:sessions_change), for questions about which segment's sessions grew or fell.
 - funnel_breakdown (no arguments): each website-funnel step's sessions reaching it, step conversion and sessions lost
   in the current period.
-- product_breakdown (no arguments): recorded refunds by product in the current period and each product's share.
+- product_breakdown (no arguments): each product in the current period: recorded refunds and their share, gross
+  product revenue (:revenue), units sold (:units), gross margin (:gross_margin) and purchase-cohort refund rate
+  (:cohort_refund_rate, items bought in the period that were later refunded).
 """
 
 _INVESTIGATE = """\
@@ -47,8 +50,10 @@ Start from the reading of the question you are given:
   moved most, or product_refunds if Recorded-refund impact moved most. The answer names only the segments that
   matter.
 - focus order_rate: revenue_decomposition for the order rate in both periods, then funnel_steps for where it moved.
-- focus sessions or aov: revenue_decomposition for the measure in both periods and its contribution; add
-  segment_contributions for Traffic source if it shows where the movement came from.
+- focus sessions or aov: revenue_decomposition for the measure in both periods and its contribution; for sessions,
+  add segment_breakdown for the dimension asked about (Traffic source when none is named) to show which segments
+  gained or lost sessions; for aov, add segment_contributions for Traffic source if it shows where the movement came
+  from.
 - focus refunds: revenue_decomposition and product_refunds.
 When the resolved scope has no comparison period, use the tools that read the current period alone:
 - a question about a change, a rise, a drop or a jump across the page's months ("what made revenue drop in this
@@ -75,6 +80,11 @@ analyst answers a manager in conversation: answer the question that was asked, t
   If revenue barely moved, say it was essentially flat and what offset what.
 - For a question about one measure (for example the order rate), give that measure in both periods and where it
   moved most.
+- For a question about one item of the change, the first sentence gives that item with its value and does not repeat
+  the whole change: "what moved against it?" names the term, segment or funnel step that moved the other way ("The
+  order rate worked against the rise, taking {EV-002:Order rate:size}."); "which campaign moved most?" names that
+  campaign ("The nonbrand campaign moved most, adding {EV-004:nonbrand}."). A follow-up answers only what it adds to
+  the earlier answer.
 - For a question about the page's months, the first sentence names the month that moved most in the asked direction,
   how much, and what moved most within it, each figure beside its words: "Revenue fell most in {EV-002:drop:month},
   by {EV-002:drop}, mostly because sessions fell from {EV-002:drop:Sessions:from} to {EV-002:drop:Sessions:to},
@@ -95,6 +105,11 @@ analyst answers a manager in conversation: answer the question that was asked, t
 - Each breakdown (traffic source, campaign, device, session type) is computed on its own, so name each segment with
   its own reference, as in "The largest drops were in Paid Search traffic ({EV-003:Paid Search}) and new visitors
   ({EV-006:New})". Never merge segments from different breakdowns into one group: no tool measures that combination.
+- Lead into every figure with a word that says what it is: "rose by {EV-001:size}", "a gross margin of
+  {EV-004:The Original Mr. Fuzzy:gross_margin}", "gsearch gained {EV-003:gsearch:sessions_change}". When you compare
+  two rows, give each its own verb: "Untracked gained {EV-003:Untracked:sessions_change}, less than gsearch", never "by
+  less than gsearch {EV-003:Untracked:sessions_change}". A figure written straight after a name is shown in
+  parentheses.
 - Do not write what the data cannot show, even with a citation; that goes in the unknown sentence. The one exception is evidence that is
   unavailable (a period with no sessions or no orders): then say the change cannot be split, and cite that record.
 - For partially_answerable, write only the facts that answer the part you can answer, in at most two sentences. Code
@@ -157,18 +172,24 @@ it is about, and whether the store's data and the tools can answer every part of
 fields.
 
 question_class, exactly one of:
-- metric_definition: asks what a dashboard metric, field, table, traffic source or campaign means or how it is
-  calculated. It does not ask why a number changed.
+- metric_definition: asks what one or more dashboard metrics, fields, tables, traffic sources or campaigns mean, how
+  they are calculated, or how two of them differ. It does not ask for a value, a comparison of values, or why a
+  number changed.
 - supported_investigation: asks how or why revenue, sessions, order rate, average order value or refunds changed
   (between two periods, or across the months the page shows, such as "what made revenue drop in this chart?"), or
   how one period breaks down (which traffic source, campaign, device or session type brings the most revenue or has
   the highest order rate, where the funnel loses the most sessions, which product has the most refunds), and the
-  tools can answer all of it, including vague questions such as "why did revenue change here?".
+  tools can answer all of it, including vague questions such as "why did revenue change here?". This includes which
+  traffic source, UTM source or campaign gained the most sessions, and which product has the most revenue, units,
+  gross margin, refunds or the highest purchase-cohort refund rate in one period. Product figures are for one period
+  only, and a comparison of billing pages, landing pages or product-detail pages needs a method the tools do not have
+  (unsupported_capability).
 - partially_answerable: asks about such a change between two periods and also about something the store does not
   record or the tools cannot do. A question whether something the store does not record (such as ad spend) caused or
   explains a change is partially_answerable: the change and the recorded parts that moved can be answered, the cause
   cannot. A figure that needs data the store does not record is unanswerable_from_data, not partially_answerable,
-  even when some of its inputs are recorded.
+  even when some of its inputs are recorded or the question mentions a change ("how much ad spend was behind the
+  growth?" asks for ad spend, which the store does not record).
 - unsupported_capability: needs only a method the tools do not have, such as significance testing, forecasts,
   taking an action, or writing that is not data analysis.
 - unanswerable_from_data: needs only data the store does not record, such as competitor pricing or ad budgets, and

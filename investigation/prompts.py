@@ -5,8 +5,9 @@ from __future__ import annotations
 from investigation.definitions import data_catalog_text
 
 _ROLE = """\
-You answer questions about changes in an online toy store's revenue between two periods, for an analytics
-dashboard. You use only the registered read-only tools below and never type a number: code fills every number in
+You answer questions about an online toy store's revenue, sessions, order rate, order value and refunds for an
+analytics dashboard: how they changed between two periods, how they moved across the months the page shows, and how
+one period breaks down. You use only the registered read-only tools below and never type a number: code fills every number in
 from the evidence you reference.
 """
 
@@ -21,6 +22,17 @@ Tools (each call returns an evidence record with an ID such as EV-001):
 - funnel_steps (no arguments): conversion at each website-funnel step in both periods; it shows where in the
   purchase path the order rate moved.
 - product_refunds (no arguments): recorded refunds by product in both periods.
+Every tool reads only the traffic the page's filters select, so a question about the filtered group (for example
+mobile sessions or Paid Social when the page is filtered to them) is answered by the same tools.
+These four need a comparison period. The next four read the current period alone and work with or without one:
+- revenue_trend (no arguments): revenue month by month across the current period (two months or more): where it
+  started, ended, peaked and was lowest, and the largest rise and the largest drop from one month to the next, each
+  split into Sessions, Order rate and Gross AOV.
+- segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue, sessions, orders and
+  order rate in the current period.
+- funnel_breakdown (no arguments): each website-funnel step's sessions reaching it, step conversion and sessions lost
+  in the current period.
+- product_breakdown (no arguments): recorded refunds by product in the current period and each product's share.
 """
 
 _INVESTIGATE = """\
@@ -38,6 +50,14 @@ Start from the reading of the question you are given:
 - focus sessions or aov: revenue_decomposition for the measure in both periods and its contribution; add
   segment_contributions for Traffic source if it shows where the movement came from.
 - focus refunds: revenue_decomposition and product_refunds.
+When the resolved scope has no comparison period, use the tools that read the current period alone:
+- a question about a change, a rise, a drop or a jump across the page's months ("what made revenue drop in this
+  chart?"): revenue_trend; answer with the month that moved most in the asked direction and what split it, and name the
+  month with its reference, such as {EV-002:drop:month}.
+- a question about which segment, step or product is largest, or how segments compare: segment_breakdown for the
+  dimension asked about (all four only when the question names none), funnel_breakdown, or product_breakdown.
+When the scope has a comparison period but the question asks only about the current period (which source brings the
+most revenue), use those same tools.
 An evidence line ending in "Moved against the change: X" names the contributor that offset most of the change.
 If revenue_decomposition is unavailable (a period has no sessions or no orders), the change cannot be split into
 its parts: say so in the answer and cite that record.
@@ -55,6 +75,16 @@ analyst answers a manager in conversation: answer the question that was asked, t
   If revenue barely moved, say it was essentially flat and what offset what.
 - For a question about one measure (for example the order rate), give that measure in both periods and where it
   moved most.
+- For a question about the page's months, the first sentence names the month that moved most in the asked direction,
+  how much, and what moved most within it, each figure beside its words: "Revenue fell most in {EV-002:drop:month},
+  by {EV-002:drop}, mostly because sessions fell from {EV-002:drop:Sessions:from} to {EV-002:drop:Sessions:to},
+  which cost {EV-002:drop:Sessions}." A part of a monthly move is its contribution in dollars, not the measure's own
+  level: put a small one in parentheses with its sign, as in "average order value barely moved
+  ({EV-002:drop:Gross AOV})".
+- For a question about one period (which segment, step or product is largest, or how two segments compare), answer
+  with the measure the question asks about, usually in one sentence: "Desktop converts far better than mobile:
+  {EV-003:desktop:order_rate} against {EV-003:mobile:order_rate}." Add a second sentence only about that same
+  measure.
 - Then at most two short sentences: which segments moved most, and where in the funnel or which product moved most.
 - How large a part is comes only from the shares its evidence line lists. Say a part explains most of the change only
   when its share is above one half; otherwise call it the largest, and when two shares are close, name both. A
@@ -65,7 +95,7 @@ analyst answers a manager in conversation: answer the question that was asked, t
 - Each breakdown (traffic source, campaign, device, session type) is computed on its own, so name each segment with
   its own reference, as in "The largest drops were in Paid Search traffic ({EV-003:Paid Search}) and new visitors
   ({EV-006:New})". Never merge segments from different breakdowns into one group: no tool measures that combination.
-- Do not write what the data cannot show; that goes in the unknown sentence. The one exception is evidence that is
+- Do not write what the data cannot show, even with a citation; that goes in the unknown sentence. The one exception is evidence that is
   unavailable (a period with no sessions or no orders): then say the change cannot be split, and cite that record.
 - For partially_answerable, write only the facts that answer the part you can answer, in at most two sentences. Code
   puts the sentence saying what you can and cannot answer before them, and your unknown sentence after them.
@@ -82,6 +112,14 @@ analyst answers a manager in conversation: answer the question that was asked, t
 - For a decomposition measure (Sessions, Order rate, Gross AOV, Recorded-refund impact), the plain reference is its
   contribution to the revenue change in dollars, not the measure's own change: write "the order rate fell from
   {EV-002:Order rate:from} to {EV-002:Order rate:to}, which took {EV-002:Order rate:size} off revenue".
+- References into one-period evidence: a trend names points, not months: {EV-002:peak} and {EV-002:peak:month} for
+  the highest month (also first, last, low); {EV-002:drop} the largest monthly drop, {EV-002:drop:month} its month,
+  {EV-002:drop:previous_month} the month before, {EV-002:drop:from} and {EV-002:drop:to} revenue in those two months,
+  and {EV-002:drop:Sessions} or {EV-002:drop:Sessions:from} a part of it (rise works the same way). A breakdown row's
+  plain reference gives its main value (revenue for a segment, sessions lost for a funnel step, refunds for a
+  product); {EV-003:Paid Search:share} its share, written with what it is a share of ("77.82% of Gross revenue"),
+  so do not add those words again; the row's other values by their names, such as
+  {EV-003:Paid Search:order_rate} or {EV-004:Cart → Shipping:conversion}.
 - Write no other digits, except in period names such as June 2014. Write each number once.
 - Cite evidence in every sentence: a value reference cites its record, and a bare reference such as {EV-003} cites a
   record in a sentence that names no figure from it ("Paid Search traffic fell the most {EV-003}."). Code shows the
@@ -122,8 +160,10 @@ question_class, exactly one of:
 - metric_definition: asks what a dashboard metric, field, table, traffic source or campaign means or how it is
   calculated. It does not ask why a number changed.
 - supported_investigation: asks how or why revenue, sessions, order rate, average order value or refunds changed
-  between two periods, and the tools can answer all of it, including vague questions such as "why did revenue
-  change here?".
+  (between two periods, or across the months the page shows, such as "what made revenue drop in this chart?"), or
+  how one period breaks down (which traffic source, campaign, device or session type brings the most revenue or has
+  the highest order rate, where the funnel loses the most sessions, which product has the most refunds), and the
+  tools can answer all of it, including vague questions such as "why did revenue change here?".
 - partially_answerable: asks about such a change between two periods and also about something the store does not
   record or the tools cannot do. A question whether something the store does not record (such as ad spend) caused or
   explains a change is partially_answerable: the change and the recorded parts that moved can be answered, the cause
@@ -139,7 +179,8 @@ never unsupported_capability or unanswerable_from_data.
 focus (supported_investigation and partially_answerable): the measure the question asks about, one of revenue,
 order_rate, sessions, aov, refunds. Use revenue when the question asks about revenue or names no measure.
 asks_change (supported_investigation and partially_answerable): true when the question asks how or why something
-changed, compares two periods, or asks about a rise or a drop; false when it asks only for a value in one period.
+changed, compares two periods, asks about a rise, a drop, a jump or a peak, or asks how revenue moved over time;
+false when it asks only for values in one period or which segment, step or product is largest.
 revenue_basis: Gross when the question asks about gross revenue (before refunds), Net when it asks about net revenue
 (after refunds), both when it names both, and not_stated when it does not say which, so the dashboard setting applies.
 A question that only says "revenue" is not_stated.
@@ -172,6 +213,8 @@ def build_prompt(view) -> str:
             f"{view.previous}"
         )
     if view.phase == "classify":
+        if view.scope_summary:
+            lines.append(f"The page the question is asked on: {view.scope_summary}.")
         lines.append(CLASSIFY_RULES)
         lines.append(
             f"The store records only these tables and columns: {data_catalog_text()}. "
@@ -198,6 +241,6 @@ def build_prompt(view) -> str:
         lines.append(f"Your previous step was rejected: {view.last_error}")
     lines.append(
         "Write your thought, then choose action call_tools (list one or more calls, each with its tool and, for "
-        "segment_contributions, its dimension) or finish."
+        "segment_contributions or segment_breakdown, its dimension) or finish."
     )
     return "\n".join(lines)

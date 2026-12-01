@@ -1,0 +1,80 @@
+{
+  "case_id": "G-01c",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "How did revenue trend over these 12 months?",
+  "contract": {
+    "type": "trend",
+    "point": "overview"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2014-03",
+      "2015-02"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "monthly_revenue": {
+      "2014-03": 68189.73,
+      "2014-04": 78725.43,
+      "2014-05": 88935.27,
+      "2014-06": 80051.25,
+      "2014-07": 83288.55,
+      "2014-08": 84716.08,
+      "2014-09": 92232.49,
+      "2014-10": 103905.98,
+      "2014-11": 128162.98,
+      "2014-12": 144823.02,
+      "2015-01": 132211.54,
+      "2015-02": 129212.94
+    },
+    "first": {
+      "month": "March 2014",
+      "revenue": 68189.73
+    },
+    "last": {
+      "month": "February 2015",
+      "revenue": 129212.94
+    },
+    "peak": {
+      "month": "December 2014",
+      "revenue": 144823.02
+    },
+    "rise": {
+      "month": "November 2014",
+      "change": 24257.0,
+      "decomposition": {
+        "Sessions": 17865.49,
+        "Order rate": 6413.5,
+        "Gross AOV": -21.99
+      },
+      "primary_contributor": "Sessions"
+    },
+    "drop": {
+      "month": "January 2015",
+      "change": -12611.48,
+      "decomposition": {
+        "Sessions": -22122.31,
+        "Order rate": 8555.58,
+        "Gross AOV": 955.26
+      },
+      "primary_contributor": "Sessions"
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  }
+}

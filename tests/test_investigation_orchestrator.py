@@ -442,7 +442,7 @@ def test_prompts_ask_for_offsets_keys_only_on_contributions_and_the_missing_inpu
     assert "code calls it and asks you to finish again" in SYSTEM_RULES
     assert "not the figure the question asks for" in CLASSIFY_RULES
     assert "\"Because\" may only point at what the evidence shows" in SYSTEM_RULES
-    assert "Do not write what the data cannot show; that goes in the unknown sentence." in SYSTEM_RULES
+    assert "Do not write what the data cannot show, even with a citation; that goes in the unknown sentence." in SYSTEM_RULES
     assert "How large a part is comes only from the shares its evidence line lists." in SYSTEM_RULES
     assert "{EV-001:change}" in SYSTEM_RULES and "{EV-002:Order rate:from}" in SYSTEM_RULES
     assert "{EV-003:Paid Search:share}" in SYSTEM_RULES

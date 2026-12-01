@@ -174,6 +174,8 @@ def agent_filters(page: str, filters: FilterSpec, controls: Mapping[str, object]
         )
         if controls.get("basis") == "Purchase date":
             unapplied += ("Refund basis: Purchase date (the agent dates refunds by refund date)",)
+    elif page == "Executive Overview" and controls.get("grain", "Month") != "Month":
+        unapplied = (f"Time grain: {controls['grain']} (the agent reads months)",)
     else:
         unapplied = ()
     return filters, tuple(item for item in unapplied if item)
@@ -258,6 +260,14 @@ EVIDENCE_METHODS = {
     "Change is in percentage points (pp).",
     "product_refunds": "Change = the product's recorded refund amount in the current period minus the comparison "
     "period.",
+    "revenue_trend": "Revenue month by month across the current period. Each month's change is its revenue minus the "
+    "month before; the largest rise and drop are split into sessions, order rate and AOV with the Shapley value.",
+    "segment_breakdown": "Each segment's revenue in the current period and its share of the total. Order rate = orders ÷ "
+    "sessions.",
+    "funnel_breakdown": "Sessions lost = sessions that reached the step minus those that reached the next one. Step "
+    "conversion = sessions that reach the next step ÷ sessions at this step.",
+    "product_breakdown": "Each product's recorded refunds in the current period, dated when the refund was recorded, "
+    "and its share of all refunds.",
 }
 
 
@@ -292,6 +302,57 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                     for row in payload["drivers"]
                 ],
                 columns=["Driver", "Comparison to Current", "Contribution"],
+            )
+        elif record.tool_name == "revenue_trend":
+            frame = pd.DataFrame(
+                [
+                    (
+                        month["month"],
+                        format_value(month["revenue"], "currency"),
+                        signed_money(month["change"]) if month["change"] is not None else "",
+                    )
+                    for month in payload["months"]
+                ],
+                columns=["Month", "Revenue", "Change on the month before"],
+            )
+        elif record.tool_name == "segment_breakdown":
+            frame = pd.DataFrame(
+                [
+                    (
+                        display_label(row["segment"]),
+                        format_value(row["revenue"], "currency"),
+                        format_value(row["share"], "percent") if row["share"] is not None else "",
+                        format_value(row["sessions"], "integer"),
+                        format_value(row["order_rate"], "percent") if row["order_rate"] is not None else "",
+                    )
+                    for row in payload["segments"]
+                ],
+                columns=["Segment", "Revenue", "Share", "Sessions", "Order rate"],
+            )
+        elif record.tool_name == "funnel_breakdown":
+            frame = pd.DataFrame(
+                [
+                    (
+                        row["transition"],
+                        format_value(row["reached"], "integer"),
+                        format_value(row["conversion"], "percent"),
+                        format_value(row["lost"], "integer"),
+                    )
+                    for row in payload["steps"]
+                ],
+                columns=["Step", "Sessions reaching it", "Step conversion", "Sessions lost"],
+            )
+        elif record.tool_name == "product_breakdown":
+            frame = pd.DataFrame(
+                [
+                    (
+                        row["product"],
+                        format_value(row["refunds"], "currency"),
+                        format_value(row["share"], "percent") if row["share"] is not None else "",
+                    )
+                    for row in payload["products"]
+                ],
+                columns=["Product", "Recorded refunds", "Share"],
             )
         elif record.tool_name == "funnel_steps":
             frame = pd.DataFrame(
@@ -604,6 +665,9 @@ def _panel(
             with note_area:
                 _example_picker(page)
         else:
+            if unapplied:
+                with note_area:
+                    st.caption(_plain(f"Not applied by the agent: {'; '.join(unapplied)}."))
             question = st.chat_input("Ask about what you see on this page", key="agent_question")
         pending = st.session_state.pop("agent_pending_example", None)
         if pending is not None and pending[0] == page:

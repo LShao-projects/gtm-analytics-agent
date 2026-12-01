@@ -513,6 +513,13 @@ def reference_value(record: EvidenceRecord, path: str | None) -> str:
     """The rendered value one answer reference points at ("" for a bare citation), or FactError."""
     if path is None:
         return ""
+    if record.tool_name in PERIOD_TOOLS:
+        try:
+            return period_reference_value(record, path)
+        except FactError:
+            raise
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            raise FactError("invalid_evidence_schema", "Evidence payload cannot be rendered") from error
     payload = record.as_dict()
     parts = [part.strip() for part in path.split(":")]
     if record.tool_name == "revenue_summary":
@@ -537,6 +544,9 @@ _ROW_KEYS = {
     "segment_contributions": ("segments", "segment"),
     "funnel_steps": ("steps", "transition"),
     "product_refunds": ("products", "product"),
+    "segment_breakdown": ("segments", "segment"),
+    "funnel_breakdown": ("steps", "transition"),
+    "product_breakdown": ("products", "product"),
 }
 
 
@@ -575,6 +585,8 @@ def _unsigned_path(record: EvidenceRecord, path: str | None) -> str | None:
     """The same reference asking for its value without a sign."""
     if path is None:
         return None
+    if record.tool_name in PERIOD_TOOLS:
+        return period_unsigned_path(path, record.tool_name)
     parts = [part.strip() for part in path.split(":")]
     if record.tool_name == "revenue_summary":
         return "size" if parts == ["change"] else path
@@ -815,6 +827,9 @@ def compose_answer(
         sentences.append(_segment_sentence(segments, after_change=bool(sentences)))
     if branch is not None:
         sentences.append(_branch_sentence(branch))
+    period = compose_period_answer(claims, registry, focus)
+    if period:
+        sentences = period if decomposition is None else [*sentences, *period]
     sentences = [sentence for sentence in sentences if sentence]
     if not sentences:
         return ""
@@ -832,6 +847,8 @@ def closing_sentence(claims) -> str:
 def evidence_rows(record: EvidenceRecord) -> list[str]:
     """Every row of an evidence record with its values, for a reader who checks an answer against the evidence."""
     payload = record.as_dict()
+    if record.tool_name in PERIOD_TOOLS:
+        return period_rows(record)
     if record.tool_name == "revenue_summary":
         if payload.get("comparison_revenue") is None:
             return [f"revenue {_format(payload['current_revenue'], 'currency')}"]
@@ -851,3 +868,292 @@ def evidence_rows(record: EvidenceRecord) -> list[str]:
             if row.current is not None and row.comparison is not None else ""
         lines.append(f"{row.label}{moved}, contribution {_signed_money(row.contribution)}")
     return lines
+
+
+# One-period evidence: a trend across the current period's months, and breakdowns of the current period alone.
+PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
+# A trend names its points rather than its months, so no answer types a year: {EV-001:drop:month} is "January 2015".
+TREND_POINTS = ("first", "last", "peak", "low", "rise", "drop")
+TREND_MOVES = ("rise", "drop")
+# The value a breakdown row shows by default, and the other values a reference may name.
+BREAKDOWN_FIELDS = {
+    "segment_breakdown": ("segments", "segment", "revenue", ("revenue", "share", "sessions", "orders", "order_rate")),
+    "funnel_breakdown": ("steps", "transition", "lost", ("lost", "reached", "conversion")),
+    "product_breakdown": ("products", "product", "refunds", ("refunds", "share")),
+}
+_FIELD_FORMATS = {
+    "revenue": "currency", "refunds": "currency", "sessions": "integer", "orders": "integer", "lost": "integer",
+    "reached": "integer", "order_rate": "percent", "conversion": "percent",
+}
+# The last part of a reference that names which value it shows, rather than which row, for each tool.
+_CHANGE_FIELDS = frozenset({"change", "size", "from", "to", "share", "current", "comparison"})
+VALUE_FIELDS = {
+    "revenue_trend": _CHANGE_FIELDS | {"month", "previous_month", "value"},
+    **{tool: frozenset({"value", *fields}) for tool, (_, _, _, fields) in BREAKDOWN_FIELDS.items()},
+}
+
+
+def split_reference(path: str, tool_name: str = "") -> tuple[str, str]:
+    """A reference path as (row, field): "drop:Sessions:from" is ("drop:Sessions", "from"); a path with no field
+    names the row's default value. Which words are fields depends on the tool that made the record."""
+    fields = VALUE_FIELDS.get(tool_name, _CHANGE_FIELDS)
+    parts = [part.strip() for part in path.split(":")]
+    if len(parts) > 1 and parts[-1].casefold() in fields:
+        return ":".join(parts[:-1]), parts[-1].casefold()
+    if len(parts) == 1 and parts[0].casefold() in fields:
+        return "", parts[0].casefold()
+    return ":".join(parts), ""
+
+
+def named_label(record: EvidenceRecord, path: str) -> str | None:
+    """The row label a reference cites that its sentence must name in words, or None when the reference names itself
+    (a trend point, whose month code writes) or cites no row."""
+    row, _ = split_reference(path, record.tool_name)
+    if not row or record.tool_name == "revenue_summary":
+        return None
+    if record.tool_name == "revenue_trend":
+        parts = row.split(":")
+        return parts[1] if len(parts) > 1 else None
+    return row
+
+
+def _moves(record: EvidenceRecord, payload: Mapping[str, object], point: str) -> Mapping[str, object]:
+    move = payload.get(point)
+    if move is None:
+        raise FactError("no_trend_move", f"Revenue did not {'rise' if point == 'rise' else 'fall'} in any month of "
+                                         f"{record.evidence_id}; cite another point")
+    return move
+
+
+def _move_drivers(record: EvidenceRecord, move: Mapping[str, object]) -> list[_Contributor]:
+    return [
+        _Contributor(str(row["driver"]), float(row["contribution"]), row["current"], row["comparison"],
+                     str(row["value_format"]))
+        for row in move["drivers"]
+    ]
+
+
+def _trend_value(record: EvidenceRecord, payload: Mapping[str, object], row: str, field: str) -> str:
+    parts = [part.strip() for part in row.split(":")] if row else []
+    point = parts[0].casefold() if parts else ""
+    if point not in TREND_POINTS:
+        raise FactError(
+            "unknown_fact_key",
+            f"{record.evidence_id} references name a point: {', '.join(TREND_POINTS)}, as in "
+            f"{{{record.evidence_id}:drop:month}} or {{{record.evidence_id}:drop:Sessions}}",
+        )
+    if point not in TREND_MOVES:
+        if len(parts) > 1 or field not in ("", "value", "month"):
+            raise FactError("unknown_reference_field", f"{{{record.evidence_id}:{point}}} takes only :month")
+        value = payload[point]
+        return str(value["month"]) if field == "month" else approx(value["revenue"], "currency")
+    move = _moves(record, payload, point)
+    if len(parts) == 1:
+        if field == "month":
+            return str(move["month"])
+        if field == "previous_month":
+            return str(move["previous_month"])
+        if field in ("from", "comparison"):
+            return approx(move["comparison"], "currency")
+        if field in ("to", "current"):
+            return approx(move["current"], "currency")
+        if field in ("", "change", "size", "value"):
+            change, before = float(move["change"]), float(move["comparison"])
+            if field == "size":
+                return approx(abs(change), "currency") + (f" ({abs(change) / before:.2%})" if before else "")
+            return _approx_signed(change)
+        raise FactError("unknown_reference_field", f"{{{record.evidence_id}:{point}}} takes :month, :previous_month, "
+                                                   ":from, :to or :size")
+    label = parts[1]
+    rows = _move_drivers(record, move)
+    driver = next((item for item in rows if item.label.casefold() == label.casefold()), None)
+    if driver is None:
+        raise FactError("unknown_fact_key", f"{record.evidence_id} {point} lists no {label!r}; its parts are "
+                                            f"{', '.join(item.label for item in rows)}")
+    if field == "share":
+        change = float(move["change"])
+        share = driver.contribution / change if change else None
+        if share is None:
+            raise FactError("no_share", f"{record.evidence_id} {point} has no change to share")
+        if share < -0.005:
+            raise FactError("share_against_change", f"{driver.label} moved against the {point}; cite its amount")
+        return share_phrase(share, f"{point} in {move['month']}")
+    if field in ("", "change"):
+        return _approx_signed(driver.contribution)
+    if field == "size":
+        return approx(abs(driver.contribution), "currency")
+    if field in ("from", "comparison"):
+        return approx(driver.comparison, driver.value_format)
+    if field in ("to", "current"):
+        return approx(driver.current, driver.value_format)
+    raise FactError("unknown_reference_field", f"A part of {point} takes :size, :from, :to or :share")
+
+
+def _breakdown_value(record: EvidenceRecord, payload: Mapping[str, object], row: str, field: str) -> str:
+    rows_key, label_key, default, fields = BREAKDOWN_FIELDS[record.tool_name]
+    if row.casefold() == "total" and field in ("", "value") and "total" in payload:
+        return approx(payload["total"], "currency")
+    item = next((item for item in payload[rows_key] if str(item[label_key]).casefold() == row.casefold()), None)
+    if item is None:
+        raise FactError("unknown_fact_key", f"{record.evidence_id} lists no {row!r}")
+    name = field or default
+    if name == "value":
+        name = default
+    if name not in fields:
+        raise FactError("unknown_reference_field", f"{record.evidence_id} rows take {', '.join(':' + f for f in fields)}")
+    if name == "share":
+        if item["share"] is None:
+            raise FactError("no_share", f"{record.evidence_id} has no total to share")
+        whole = "recorded refunds" if record.tool_name == "product_breakdown" else f"{payload['revenue_basis']} revenue"
+        return f"{_percent(float(item['share']))} of {whole}"
+    return approx(item[name], _FIELD_FORMATS[name])
+
+
+def period_reference_value(record: EvidenceRecord, path: str) -> str:
+    """The rendered value of a reference into one-period evidence, or FactError."""
+    row, field = split_reference(path, record.tool_name)
+    payload = record.as_dict()
+    if record.tool_name == "revenue_trend":
+        return _trend_value(record, payload, row, field)
+    return _breakdown_value(record, payload, row, field)
+
+
+def period_unsigned_path(path: str, tool_name: str) -> str:
+    """A trend move or its part outside parentheses shows its size without a sign."""
+    if tool_name != "revenue_trend":
+        return path
+    row, field = split_reference(path, tool_name)
+    point = row.split(":")[0].casefold() if row else ""
+    if point in TREND_MOVES and field in ("", "change"):
+        return f"{row}:size"
+    return path
+
+
+def _top(record: EvidenceRecord, payload: Mapping[str, object]) -> Mapping[str, object] | None:
+    rows_key, _, default, _ = BREAKDOWN_FIELDS[record.tool_name]
+    rows = [row for row in payload[rows_key] if row.get(default) is not None]
+    return max(rows, key=lambda row: row[default], default=None) if rows else None
+
+
+def _render_period_fact(record: EvidenceRecord, payload: Mapping[str, object], key: str | None) -> str:
+    period = record.scope.current_period.label
+    subject = f"{payload['revenue_basis']} revenue{filter_phrase(record.scope.filters)}"
+    if record.tool_name == "revenue_trend":
+        text = (f"{subject} went from {_format(payload['first']['revenue'], 'currency')} in {payload['first']['month']} "
+                f"to {_format(payload['last']['revenue'], 'currency')} in {payload['last']['month']} and peaked at "
+                f"{_format(payload['peak']['revenue'], 'currency')} in {payload['peak']['month']}.")
+        for point, word in (("rise", "rise"), ("drop", "drop")):
+            move = payload.get(point)
+            if move is None:
+                continue
+            primary, _ = _primary_and_offset(_move_drivers(record, move), float(move["change"]))
+            driver = f", mostly from {primary.label} ({_signed_money(primary.contribution)})" if primary else ""
+            text += (f" The largest monthly {word} was {move['month']} versus {move['previous_month']} "
+                     f"({_signed_money(float(move['change']))}){driver}.")
+        return text
+    top = _top(record, payload)
+    if top is None:
+        return f"{record.tool_name.replace('_', ' ').capitalize()} has no rows in {period}."
+    if record.tool_name == "segment_breakdown":
+        return (f"{payload['dimension']} segment {top['segment']} brought the most {subject} in {period}: "
+                f"{_format(top['revenue'], 'currency')} of {_format(payload['total'], 'currency')}.")
+    if record.tool_name == "funnel_breakdown":
+        return (f"The {top['transition']} step lost the most sessions in {period}: {_format(top['lost'], 'integer')} of "
+                f"{_format(top['reached'], 'integer')} (step conversion {_format(top['conversion'], 'percent')}).")
+    return (f"{top['product']} had the most recorded refunds in {period}: {_format(top['refunds'], 'currency')} of "
+            f"{_format(payload['total'], 'currency')}.")
+
+
+def period_rows(record: EvidenceRecord) -> list[str]:
+    """Every row of one-period evidence with its values, for the model and for a reader checking an answer."""
+    payload = record.as_dict()
+    if record.tool_name == "revenue_trend":
+        lines = [f"{month['month']} {_format(month['revenue'], 'currency')}"
+                 + (f" ({_signed_money(month['change'])} on the month before)" if month["change"] is not None else "")
+                 for month in payload["months"]]
+        for point in TREND_MOVES:
+            move = payload.get(point)
+            if move is not None:
+                parts = ", ".join(
+                    f"{row.label} {_format(row.comparison, row.value_format)} to {_format(row.current, row.value_format)}"
+                    f" contribution {_signed_money(row.contribution)}" for row in _move_drivers(record, move))
+                lines.append(f"{point} {move['month']} versus {move['previous_month']}: {parts}")
+        return lines
+    rows_key, label_key, _, fields = BREAKDOWN_FIELDS[record.tool_name]
+    return [
+        f"{row[label_key]} " + ", ".join(
+            f"{name.replace('_', ' ')} " + (_percent(row[name]) if name == "share" else _format(row[name], _FIELD_FORMATS[name]))
+            for name in fields if row.get(name) is not None)
+        for row in payload[rows_key]
+    ]
+
+
+def period_keys(record: EvidenceRecord) -> str:
+    """How the model cites one-period evidence, listed after its rows."""
+    eid = record.evidence_id
+    if record.tool_name == "revenue_trend":
+        payload = record.as_dict()
+        moves = [point for point in TREND_MOVES if payload.get(point) is not None]
+        return (f"Points: first, last, peak, low{''.join(', ' + point for point in moves)}; cite {{{eid}:peak}} for a "
+                f"value and {{{eid}:peak:month}} for its month; a move ({' or '.join(moves) or 'none'}) takes "
+                f":month, :previous_month, :from, :to, and its parts Sessions, Order rate, Gross AOV as "
+                f"{{{eid}:drop:Sessions}} or {{{eid}:drop:Sessions:from}}.")
+    rows_key, label_key, default, fields = BREAKDOWN_FIELDS[record.tool_name]
+    labels = ", ".join(str(row[label_key]) for row in record.as_dict()[rows_key])
+    extra = ", ".join(":" + name for name in fields if name != default)
+    return f"Keys: {labels}. A plain reference gives the row's {default.replace('_', ' ')}; also {extra}."
+
+
+FACT_TEMPLATES = {
+    **FACT_TEMPLATES,
+    "period_fact": FactTemplate("verified_fact", PERIOD_TOOLS, False, _render_period_fact),
+}
+
+
+def _period_sentences(record: EvidenceRecord, focus: str = "revenue") -> list[str]:
+    """What one-period evidence shows, as answer sentences with references, for an answer code writes. A segment
+    breakdown read for a question about the order rate compares the segments' order rates instead of their revenue."""
+    payload, eid = record.as_dict(), record.evidence_id
+    subject = f"{payload['revenue_basis']} revenue{filter_phrase(record.scope.filters)}"
+    if record.tool_name == "revenue_trend":
+        sentences = [f"{subject} went from {{{eid}:first}} in {{{eid}:first:month}} to {{{eid}:last}} in "
+                     f"{{{eid}:last:month}}, with its peak in {{{eid}:peak:month}}."]
+        for point in TREND_MOVES:
+            move = payload.get(point)
+            if move is None:
+                continue
+            primary, _ = _primary_and_offset(_move_drivers(record, move), float(move["change"]))
+            if primary is not None:
+                sentences.append(
+                    f"The largest monthly {point} was in {{{eid}:{point}:month}} ({{{eid}:{point}}}), mostly from "
+                    f"{_measure(primary)} ({{{eid}:{point}:{primary.label}}}).")
+        return sentences
+    top = _top(record, payload)
+    if top is None:
+        return []
+    if record.tool_name == "segment_breakdown" and focus == "order_rate":
+        rated = [row for row in payload["segments"] if row["order_rate"] is not None]
+        if len(rated) >= 2:
+            high = max(rated, key=lambda row: row["order_rate"])
+            low = min(rated, key=lambda row: row["order_rate"])
+            first, second = (_segment_phrase(payload["dimension"], str(row["segment"])) for row in (high, low))
+            return [f"{first[:1].upper()}{first[1:]} have the highest order rate ({{{eid}:{high['segment']}:order_rate}}) "
+                    f"and {second} the lowest ({{{eid}:{low['segment']}:order_rate}})."]
+    if record.tool_name == "segment_breakdown":
+        label = str(top["segment"])
+        phrase = _segment_phrase(payload["dimension"], label)
+        return [f"{phrase[:1].upper()}{phrase[1:]} brought the most {subject} ({{{eid}:{label}}}, "
+                f"{{{eid}:{label}:share}})."]
+    if record.tool_name == "funnel_breakdown":
+        label = str(top["transition"])
+        return [f"The {label} step lost the most sessions ({{{eid}:{label}}}), with a step conversion of "
+                f"{{{eid}:{label}:conversion}}."]
+    label = str(top["product"])
+    return [f"{label} had the most recorded refunds ({{{eid}:{label}}}, {{{eid}:{label}:share}})."]
+
+
+def compose_period_answer(claims, registry: EvidenceRegistry, focus: str = "revenue") -> list[str]:
+    """Sentences for the one-period records the claims cite, trend first."""
+    records = _cited_record(claims, registry, "period_fact", PERIOD_TOOLS)
+    records.sort(key=lambda record: record.tool_name != "revenue_trend")
+    return [sentence for record in records for sentence in _period_sentences(record, focus)]

@@ -312,6 +312,7 @@ def test_templates_declare_levels_that_the_validator_can_enforce():
         "revenue_change": "verified_fact",
         "contribution": "observed_contribution",
         "primary_contributor": "observed_contribution",
+        "period_fact": "verified_fact",
     }
 
 

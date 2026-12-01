@@ -1,0 +1,91 @@
+{
+  "case_id": "G-03",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "What made revenue jump in August 2012?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2012-04",
+      "2015-02"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        4249,
+        6097
+      ],
+      "orders": [
+        169,
+        228
+      ],
+      "gross_revenue": [
+        8448.31,
+        11397.72
+      ],
+      "refund_amount": [
+        649.87,
+        899.82
+      ],
+      "net_revenue": [
+        7798.44,
+        10497.9
+      ],
+      "revenue": [
+        8448.31,
+        11397.72
+      ],
+      "conversion_rate": [
+        0.039774,
+        0.037395
+      ],
+      "aov": [
+        49.99,
+        49.99
+      ]
+    },
+    "revenue_change": 2949.41,
+    "relative_change": 0.349112,
+    "gross_change": 2949.41,
+    "decomposition": {
+      "Sessions": 3564.52,
+      "Order rate": -615.11,
+      "Gross AOV": 0.0
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 26,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "scope": {
+    "current": [
+      "2012-08",
+      "2012-08"
+    ],
+    "comparison": [
+      "2012-07",
+      "2012-07"
+    ],
+    "basis": "Gross",
+    "filters": {}
+  }
+}

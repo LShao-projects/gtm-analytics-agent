@@ -8,14 +8,18 @@ import re
 from investigation.evidence import EvidenceRecord, EvidenceRegistry
 from investigation.facts import (
     FACT_TEMPLATES,
+    PERIOD_TOOLS,
     REFERENCE,
     ROW_FIELD_ALIASES,
     FactError,
     answer_sentences,
+    named_label,
+    period_rows,
     render_answer,
     render_fact,
     row_labels,
     row_shares,
+    split_reference,
 )
 from investigation.models import FACT_LEVELS, Claim, InvestigationReport, ResolvedScope
 
@@ -118,6 +122,9 @@ def validate_evidence(record: EvidenceRecord) -> ValidationResult:
                             record.evidence_id,
                         )
                     )
+        elif record.tool_name in PERIOD_TOOLS:
+            for row in period_rows(record):
+                str(row)
         elif record.tool_name in {"funnel_steps", "product_refunds"}:
             rows = payload["steps" if record.tool_name == "funnel_steps" else "products"]
             for row in rows:
@@ -294,14 +301,19 @@ def _completeness_issues(report: InvestigationReport) -> list[ValidationIssue]:
     return []
 
 
-def _number_key(evidence_id: str, path: str) -> tuple[str, str, str]:
-    """The number a reference shows: a change and its unsigned size are the same number."""
-    parts = [part.strip().casefold() for part in path.split(":")]
-    field = parts[-1] if parts[-1] in ("change", "size", "from", "to", "share", "current", "comparison") else "change"
-    label = "" if parts[0] in ("change", "size", "current", "comparison") else parts[0]
-    if label:
+def _tool(registry: EvidenceRegistry, evidence_id: str) -> str:
+    record = registry.get(evidence_id)
+    return record.tool_name if record is not None else ""
+
+
+def _number_key(evidence_id: str, path: str, tool_name: str = "") -> tuple[str, str, str] | None:
+    """The number a reference shows: a change and its unsigned size are the same number. A month is not a number."""
+    row, field = split_reference(path, tool_name)
+    if field in ("month", "previous_month"):
+        return None
+    if row:
         field = ROW_FIELD_ALIASES.get(field, field)
-    return evidence_id, label, "change" if field in ("change", "size") else field
+    return evidence_id, row.casefold(), "change" if field in ("", "change", "size", "value") else field
 
 
 def _missing_offsets(answer: str, registry: EvidenceRegistry) -> list[str]:
@@ -357,9 +369,9 @@ def _unnamed_rows(sentence: str, registry: EvidenceRegistry) -> list[str]:
     missing: list[str] = []
     for match in REFERENCE.finditer(sentence):
         record = registry.get(match.group(1))
-        if record is None or record.tool_name == "revenue_summary" or not match.group(2):
+        if record is None or not match.group(2):
             continue
-        label = match.group(2).split(":")[0].strip()
+        label = named_label(record, match.group(2))
         if label and label not in missing and not _names(prose, label):
             missing.append(label)
     return missing
@@ -398,17 +410,28 @@ def _gives_value(sentence: str, evidence_id: str, term: str) -> bool:
     return False
 
 
+# Two value references with only spaces between them, or one after the sentence's closing punctuation. Bare citations
+# such as {EV-003} name no figure, so they may stand together.
+_VALUE = r"\{EV-\d+:[^{}]+\}"
+_SIDE_BY_SIDE = re.compile(rf"{_VALUE}\s+(?={_VALUE})")
+_AFTER_THE_END = re.compile(rf"[.!?]\s*{_VALUE}")
+
+
+def _numbers_without_words(sentence: str) -> bool:
+    """Whether a sentence leaves references with no words to say what they are: side by side, or after its end."""
+    return bool(_SIDE_BY_SIDE.search(sentence) or _AFTER_THE_END.search(sentence))
+
+
 _EARLIER, _LATER = {"comparison", "from"}, {"current", "to"}
 
 
-def _reversed_periods(sentence: str) -> bool:
+def _reversed_periods(sentence: str, registry: EvidenceRegistry | None = None) -> bool:
     """Whether a sentence cites a value's later period before its earlier one, as in "fell from {EV-001:current} to
     {EV-001:comparison}"; the order of the references is checked, not the words around them."""
     seen_later: set[tuple[str, str]] = set()
     for match in REFERENCE.finditer(sentence):
-        parts = [part.strip().casefold() for part in (match.group(2) or "").split(":")]
-        field, label = parts[-1], (parts[0] if len(parts) > 1 else "")
-        key = (match.group(1), label)
+        label, field = split_reference(match.group(2) or "", _tool(registry, match.group(1)) if registry else "")
+        key = (match.group(1), label.casefold())
         if field in _LATER:
             seen_later.add(key)
         elif field in _EARLIER and key in seen_later:
@@ -462,7 +485,15 @@ def answer_issues(
                 "name that same row; a funnel step's conversion is not the order rate.",
             )
         )
-    if any(_reversed_periods(sentence) for sentence in sentences):
+    if any(_numbers_without_words(sentence) for sentence in sentences):
+        issues.append(
+            ValidationIssue(
+                "numbers_without_words",
+                "Put each reference next to the words that say what it is, inside the sentence: never two references "
+                "side by side with only a space between them, and nothing after the sentence's full stop.",
+            )
+        )
+    if any(_reversed_periods(sentence, registry) for sentence in sentences):
         issues.append(
             ValidationIssue(
                 "periods_reversed",
@@ -498,7 +529,8 @@ def answer_issues(
                 f"it, in a sentence citing that record: {', '.join(missing)}.",
             )
         )
-    numbers = [_number_key(match.group(1), match.group(2)) for match in REFERENCE.finditer(answer) if match.group(2)]
+    numbers = [key for match in REFERENCE.finditer(answer) if match.group(2)
+               if (key := _number_key(match.group(1), match.group(2), _tool(registry, match.group(1)))) is not None]
     if len(numbers) != len(set(numbers)):
         issues.append(
             ValidationIssue(

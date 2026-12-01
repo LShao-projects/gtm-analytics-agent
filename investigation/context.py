@@ -191,6 +191,9 @@ def resolve_scope(
         comparison_source = (
             "dashboard" if requires_comparison and comparison_period is not None else None
         )
+        if requires_comparison and comparison_period is None and current_period.month_count > 1:
+            # With no comparison period, a change across the page's months is read from their trend.
+            requires_comparison = False
 
     if requires_comparison and comparison_period is None:
         return ClarificationRequest(

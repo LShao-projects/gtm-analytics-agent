@@ -1,0 +1,66 @@
+{
+  "case_id": "G-05",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "Which traffic source brings the most revenue?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "segment_breakdown",
+    "dimension": "Traffic source"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2014-03",
+      "2015-02"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "rows": {
+      "Paid Search": {
+        "revenue": 945128.15,
+        "sessions": 193158,
+        "orders": 14787,
+        "share": 0.778232,
+        "order_rate": 0.076554
+      },
+      "Organic Search": {
+        "revenue": 131468.2,
+        "sessions": 26699,
+        "orders": 2088,
+        "share": 0.108253,
+        "order_rate": 0.078205
+      },
+      "Direct": {
+        "revenue": 118329.03,
+        "sessions": 24740,
+        "orders": 1846,
+        "share": 0.097434,
+        "order_rate": 0.074616
+      },
+      "Paid Social": {
+        "revenue": 19529.88,
+        "sessions": 6830,
+        "orders": 302,
+        "share": 0.016081,
+        "order_rate": 0.044217
+      }
+    },
+    "top": "Paid Search"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 21,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  }
+}

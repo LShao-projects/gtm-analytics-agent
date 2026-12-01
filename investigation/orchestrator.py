@@ -29,6 +29,8 @@ from investigation.facts import (
     closing_sentence,
     compose_answer,
     offsetting_contributor,
+    PERIOD_TOOLS,
+    period_keys,
     render_answer,
     render_claim,
     render_fact,
@@ -69,6 +71,10 @@ SUPPORTED_ITEMS = (
     "(plus recorded refunds for Net), which "
     f"{', '.join(SUPPORTED_SEGMENT_DIMENSIONS[:-1])} or {SUPPORTED_SEGMENT_DIMENSIONS[-1]} it came from, and which "
     "funnel step or product's refunds moved most",
+    "read the trend across the page's months: where revenue started, ended and peaked, and which month rose or fell "
+    "most and why",
+    "break one period down: revenue, sessions, orders and order rate by segment, sessions lost at each funnel step, "
+    "and recorded refunds by product",
     "quote the Data Guide definition of a dashboard metric, traffic source, campaign or table",
 )
 DEFINITION_MISS_REASON = "The Data Guide has no definition for that."
@@ -200,6 +206,16 @@ def _scope_summary(scope: ResolvedScope) -> str:
     )
 
 
+def _page_summary(context: DashboardContext | None) -> str:
+    """The page's period, comparison and filters, so the reading of a question knows what the tools will read."""
+    if context is None or context.current_period is None:
+        return ""
+    comparison = context.comparison_period.label if context.comparison_period else "none"
+    active = [f"{name}={', '.join(values)}" for name, values in vars(context.filters).items() if values is not None]
+    return (f"current {context.current_period.label}, comparison {comparison}, "
+            f"filters {'; '.join(active) or 'none'}")
+
+
 def describe_evidence(record: EvidenceRecord) -> str:
     """One evidence line, as the model and the consistency judge read it: the primary fact, every row with its values
     in both periods, the labels to cite, the rows' shares of the change and the row that moved most against it."""
@@ -209,6 +225,11 @@ def describe_evidence(record: EvidenceRecord) -> str:
     if record.tool_name == "revenue_summary":
         claim = Claim("", "verified_fact", (record.evidence_id,), "revenue_change")
         return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}"
+    if record.tool_name in PERIOD_TOOLS:
+        claim = Claim("", "verified_fact", (record.evidence_id,), "period_fact")
+        dimension = f", {payload['dimension']}" if "dimension" in payload else ""
+        return (f"{record.evidence_id} ({record.tool_name}{dimension}): {render_fact(claim, record)} "
+                f"Rows: {'; '.join(evidence_rows(record))}. {period_keys(record)}")
     claim = Claim("", "observed_contribution", (record.evidence_id,), "primary_contributor")
     rows = [row for name in ("drivers", "segments", "steps", "products") for row in payload.get(name) or ()]
     keys = ", ".join(
@@ -307,7 +328,7 @@ def investigate(
         try:
             decision = client.decide(
                 ModelView(
-                    "classify", question, "", (), budgets.max_tool_calls, last_error,
+                    "classify", question, _page_summary(context), (), budgets.max_tool_calls, last_error,
                     previous=previous.summary() if previous else "",
                 )
             )
@@ -431,7 +452,7 @@ def investigate(
         nonlocal tool_calls
         added: list[str] = []
         while tool_calls < budgets.max_tool_calls:
-            needed = _needed_calls(focus, scope, registry)
+            needed = _needed_calls(focus, scope, registry, reading.asks_change)
             if not needed:
                 break
             tool, arguments = needed[0]
@@ -670,6 +691,8 @@ def _evidence_claims(registry) -> tuple[Claim, ...]:
     for record in registry.records:
         if record.tool_name == "revenue_summary":
             claims.append(Claim("", "verified_fact", (record.evidence_id,), "revenue_change"))
+        elif record.tool_name in PERIOD_TOOLS:
+            claims.append(Claim("", "verified_fact", (record.evidence_id,), "period_fact"))
         elif record.tool_name in RECORDED_TOOLS and record.as_dict().get("available") is not False:
             claims.append(Claim("", "observed_contribution", (record.evidence_id,), "primary_contributor"))
             if against := offsetting_contributor(record):
@@ -687,14 +710,20 @@ def _dominant_branch(registry) -> str | None:
     return None
 
 
-def _needed_calls(focus: str, scope: ResolvedScope, registry) -> list[tuple[str, dict[str, object]]]:
+def _needed_calls(
+    focus: str, scope: ResolvedScope, registry, asks_change: bool = True
+) -> list[tuple[str, dict[str, object]]]:
     """The calls the reading's focus needs that the evidence does not have yet, in the order they run.
 
     A question about a change needs the decomposition. A revenue question also needs the summary, the four segment
     breakdowns and the branch of the term that moved most; an order-rate or refunds question needs its own branch.
-    A question about one period needs nothing extra.
+    A question about a change on a page with no comparison period reads the trend of the page's months. A question
+    about one period needs nothing extra.
     """
     if scope.comparison_period is None:
+        called = {record.tool_name for record in registry.records}
+        if asks_change and scope.current_period.month_count > 1 and "revenue_trend" not in called:
+            return [("revenue_trend", {})]
         return []
     called = {(record.tool_name, record.as_dict().get("dimension")) for record in registry.records}
     if focus == "revenue":

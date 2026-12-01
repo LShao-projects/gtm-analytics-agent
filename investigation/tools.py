@@ -12,10 +12,12 @@ from dashboard.metrics import (
     funnel_summary,
     overview_drivers,
     overview_kpis,
+    overview_trend,
     product_performance,
     revenue_driver_contributions,
     segment_contributions as calculate_segment_contributions,
 )
+from dashboard.models import DatePeriod
 from investigation.evidence import EvidenceRecord, EvidenceRegistry
 from investigation.models import ResolvedScope
 
@@ -27,7 +29,17 @@ SUPPORTED_SEGMENT_DIMENSIONS = (
     "Device",
     "Session type",
 )
-TOOL_NAMES = ("revenue_summary", "revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
+CHANGE_TOOLS = ("revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
+# Tools that read the current period alone, so they work without a comparison period.
+PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
+TOOL_NAMES = ("revenue_summary", *CHANGE_TOOLS, *PERIOD_TOOLS)
+# The one-period tool to use instead of a change tool when the scope has no comparison period.
+PERIOD_ALTERNATIVE = {
+    "revenue_decomposition": "revenue_trend",
+    "segment_contributions": "segment_breakdown",
+    "funnel_steps": "funnel_breakdown",
+    "product_refunds": "product_breakdown",
+}
 
 
 class ToolInputError(ValueError):
@@ -48,6 +60,16 @@ def _clean_value(value: object) -> float | int | None:
 
 def _kpi_payload(values: dict[str, float | int]) -> dict[str, float | int | None]:
     return {key: _clean_value(value) for key, value in values.items()}
+
+
+def _needs_comparison(tool: str) -> str:
+    return (f"{tool} compares two periods and the scope has no comparison period; "
+            f"use {PERIOD_ALTERNATIVE[tool]} for the current period alone")
+
+
+def _month_name(period: str) -> str:
+    """ "2014-11" as "November 2014"."""
+    return DatePeriod.from_months(period, period).start.strftime("%B %Y")
 
 
 class InvestigationTools:
@@ -73,6 +95,10 @@ class InvestigationTools:
             "segment_contributions": self.segment_contributions,
             "funnel_steps": self.funnel_steps,
             "product_refunds": self.product_refunds,
+            "revenue_trend": self.revenue_trend,
+            "segment_breakdown": self.segment_breakdown,
+            "funnel_breakdown": self.funnel_breakdown,
+            "product_breakdown": self.product_breakdown,
         }
         tool = tools.get(tool_name)
         if tool is None:
@@ -132,7 +158,7 @@ class InvestigationTools:
 
     def revenue_decomposition(self, scope: ResolvedScope) -> EvidenceRecord:
         if scope.comparison_period is None:
-            raise ToolInputError("Revenue decomposition requires a comparison period")
+            raise ToolInputError(_needs_comparison("revenue_decomposition"))
         current, comparison = self._period_kpis(scope)
         assert comparison is not None
         frame = revenue_driver_contributions(
@@ -172,7 +198,7 @@ class InvestigationTools:
         dimension: str = "Traffic source",
     ) -> EvidenceRecord:
         if scope.comparison_period is None:
-            raise ToolInputError("Segment contribution requires a comparison period")
+            raise ToolInputError(_needs_comparison("segment_contributions"))
         if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
             raise ToolInputError(f"Unsupported segment dimension: {dimension}")
 
@@ -224,7 +250,7 @@ class InvestigationTools:
     def funnel_steps(self, scope: ResolvedScope) -> EvidenceRecord:
         """Step conversion of each website-funnel step in both periods (the Website Funnel page)."""
         if scope.comparison_period is None:
-            raise ToolInputError("Funnel steps require a comparison period")
+            raise ToolInputError(_needs_comparison("funnel_steps"))
         current = funnel_summary(self.database_path, scope.filters, scope.current_period)
         comparison = funnel_summary(self.database_path, scope.filters, scope.comparison_period)
         steps = [
@@ -250,7 +276,7 @@ class InvestigationTools:
     def product_refunds(self, scope: ResolvedScope) -> EvidenceRecord:
         """Recorded refunds by product in both periods, dated when the refund was recorded."""
         if scope.comparison_period is None:
-            raise ToolInputError("Product refunds require a comparison period")
+            raise ToolInputError(_needs_comparison("product_refunds"))
         products = tuple(
             query_df(self.database_path, "SELECT product_name FROM products ORDER BY product_id")["product_name"]
         )
@@ -282,3 +308,159 @@ class InvestigationTools:
                 "products": rows,
             },
         )
+
+    def _products(self) -> tuple[str, ...]:
+        return tuple(query_df(self.database_path, "SELECT product_name FROM products ORDER BY product_id")["product_name"])
+
+    def _month_drivers(self, scope: ResolvedScope, month: str) -> list[dict[str, object]]:
+        """How the month's revenue change from the month before splits into sessions, order rate and order value."""
+        current = DatePeriod.from_months(month, month)
+        previous = (current.start - pd.Timedelta(days=1)).strftime("%Y-%m")
+        before = DatePeriod.from_months(previous, previous)
+        now = overview_kpis(self.database_path, scope.filters, current, revenue_basis=scope.revenue_basis)
+        then = overview_kpis(self.database_path, scope.filters, before, revenue_basis=scope.revenue_basis)
+        frame = revenue_driver_contributions(now, then, revenue_basis=scope.revenue_basis)
+        return [
+            {
+                "driver": str(row.driver),
+                "comparison": _clean_value(row.comparison),
+                "current": _clean_value(row.current),
+                "value_format": str(row.value_format),
+                "contribution": float(row.contribution),
+            }
+            for row in frame.itertuples(index=False)
+        ]
+
+    def revenue_trend(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Revenue month by month across the current period: where it started, ended and peaked, and the largest
+        rise and drop from one month to the next, each split into sessions, order rate and order value."""
+        if scope.current_period.month_count < 2:
+            raise ToolInputError("revenue_trend needs a current period of at least two months")
+        frame = overview_trend(
+            self.database_path, scope.filters, scope.current_period, grain="Month", revenue_basis=scope.revenue_basis
+        )
+        months = [
+            {
+                "month": _month_name(str(row.period)),
+                "period": str(row.period),
+                "revenue": float(row.revenue),
+                "sessions": int(row.sessions),
+                "change": None if index == 0 else float(row.revenue) - float(frame["revenue"].iloc[index - 1]),
+            }
+            for index, row in enumerate(frame.itertuples(index=False))
+        ]
+        moves = [month for month in months[1:] if month["change"] is not None]
+        rise = max(moves, key=lambda month: month["change"])
+        drop = min(moves, key=lambda month: month["change"])
+
+        def move(month: dict[str, object] | None) -> dict[str, object] | None:
+            if month is None:
+                return None
+            index = months.index(month)
+            return {
+                "month": month["month"],
+                "previous_month": months[index - 1]["month"],
+                "comparison": months[index - 1]["revenue"],
+                "current": month["revenue"],
+                "change": month["change"],
+                "drivers": self._month_drivers(scope, str(month["period"])),
+            }
+
+        peak = max(months, key=lambda month: month["revenue"])
+        low = min(months, key=lambda month: month["revenue"])
+        return self.registry.register(
+            "revenue_trend",
+            scope,
+            {
+                "revenue_basis": scope.revenue_basis,
+                "months": months,
+                "first": {"month": months[0]["month"], "revenue": months[0]["revenue"]},
+                "last": {"month": months[-1]["month"], "revenue": months[-1]["revenue"]},
+                "peak": {"month": peak["month"], "revenue": peak["revenue"]},
+                "low": {"month": low["month"], "revenue": low["revenue"]},
+                "rise": move(rise if rise["change"] > 0 else None),
+                "drop": move(drop if drop["change"] < 0 else None),
+            },
+        )
+
+    def segment_breakdown(self, scope: ResolvedScope, *, dimension: str = "Traffic source") -> EvidenceRecord:
+        """Each segment's revenue, share of revenue, sessions, orders and order rate in the current period."""
+        if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
+            raise ToolInputError(f"Unsupported segment dimension: {dimension}")
+        frame = overview_drivers(
+            self.database_path, scope.filters, scope.current_period, dimension=dimension,
+            revenue_basis=scope.revenue_basis,
+        )
+        total = float(frame["revenue"].sum()) if len(frame) else 0.0
+        segments = sorted(
+            (
+                {
+                    "segment": str(row.segment),
+                    "revenue": float(row.revenue),
+                    "share": float(row.revenue) / total if total else None,
+                    "sessions": int(row.sessions),
+                    "orders": int(row.orders),
+                    "order_rate": int(row.orders) / int(row.sessions) if int(row.sessions) else None,
+                }
+                for row in frame.itertuples(index=False)
+            ),
+            key=lambda row: (-row["revenue"], row["segment"]),
+        )
+        return self.registry.register(
+            "segment_breakdown",
+            scope,
+            {"revenue_basis": scope.revenue_basis, "dimension": dimension, "total": total, "segments": segments},
+        )
+
+    def funnel_breakdown(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Each website-funnel step in the current period: sessions that reached it, step conversion and sessions
+        lost."""
+        frame = funnel_summary(self.database_path, scope.filters, scope.current_period)
+        steps = [
+            {
+                "transition": str(row.transition),
+                "reached": int(previous.sessions),
+                "conversion": _clean_value(row.step_conversion),
+                "lost": int(row.drop_off),
+            }
+            for previous, row in zip(frame.itertuples(), frame.iloc[1:].itertuples())
+            if pd.notna(row.transition)
+        ]
+        return self.registry.register(
+            "funnel_breakdown",
+            scope,
+            {
+                "revenue_basis": scope.revenue_basis,
+                "sessions": int(frame.iloc[0]["sessions"]),
+                "total_conversion": _clean_value(frame.iloc[-1]["total_conversion"]),
+                "steps": steps,
+            },
+        )
+
+    def product_breakdown(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Recorded refunds by product in the current period, dated when the refund was recorded."""
+        products = self._products()
+        frame = product_performance(
+            self.database_path,
+            scope.filters,
+            scope.current_period,
+            products=products,
+            item_roles=tuple(PRODUCT_ROLE_VALUES),
+            order_sizes=tuple(sorted(VALID_ORDER_SIZES)),
+            date_basis="Refund date",
+        )
+        refunds = {str(row.product): float(row.refunded_amount) for row in frame.itertuples()}
+        total = sum(refunds.values())
+        rows = sorted(
+            (
+                {"product": name, "refunds": refunds.get(name, 0.0), "share": refunds.get(name, 0.0) / total if total else None}
+                for name in products
+            ),
+            key=lambda row: (-row["refunds"], row["product"]),
+        )
+        return self.registry.register(
+            "product_breakdown",
+            scope,
+            {"revenue_basis": scope.revenue_basis, "total": total, "products": rows},
+        )
+

@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -45,7 +45,7 @@ KPI_KEYS = (
     "aov",
 )
 COUNT_KEYS = ("/sessions[", "/orders[")
-RATE_KEYS = ("conversion_rate", "relative_change", "funnel_step")
+RATE_KEYS = ("conversion_rate", "relative_change", "funnel_step", "share", "order_rate")
 BUILT_BRANCHES = {"Order rate": "funnel", "Recorded-refund impact": "refunds"}
 STANDARD_SEGMENTS = (
     ("Traffic source", "Paid Search"),
@@ -77,6 +77,8 @@ class Case:
     segments: tuple[tuple[str, str], ...] = ()
     first_turn: str | None = None
     tool: str | None = None
+    # The scope the agent should resolve, when it differs from the page (a named month, or a one-period question).
+    scope: Page | None = None
 
     @property
     def as_of_month(self) -> str | None:
@@ -96,6 +98,8 @@ def _refusal(result_class: str, missing_kind: str, keywords: tuple[str, ...]) ->
 
 INVESTIGATION = {"type": "investigation"}
 MOBILE = (("devices", ("mobile",)),)
+LATEST_12 = Page("2014-03", "2015-02", compare="None")
+ALL_MONTHS = Page("2012-04", "2015-02", compare="None")
 
 CASES = [
     Case("D-01", "development", INVESTIGATION, "Why did gross revenue change from May 2014 to June 2014?",
@@ -234,12 +238,41 @@ CASES = [
          "On the Executive Overview page, how is the order rate calculated?"),
     Case("T2-13", "final_test", {"type": "clarification", "field": "comparison_period"},
          "What caused the change in revenue?", Page("2012-11", "2012-11", compare="None")),
+    # Development cases for settings the frozen cases do not cover: no comparison period, questions about one period,
+    # and the Acquisition page's own filters. Written after the final test, and never part of it.
+    Case("G-01a", "gaps", {"type": "trend", "point": "drop"}, "What made revenue drop in this chart?", LATEST_12),
+    Case("G-01b", "gaps", {"type": "trend", "point": "rise"}, "What drove the biggest jump in this chart?", LATEST_12),
+    Case("G-01c", "gaps", {"type": "trend", "point": "overview"}, "How did revenue trend over these 12 months?",
+         LATEST_12),
+    Case("G-02", "gaps", {"type": "trend", "point": "rise"}, "When did revenue jump the most?", ALL_MONTHS),
+    Case("G-03", "gaps", INVESTIGATION, "What made revenue jump in August 2012?", ALL_MONTHS,
+         scope=Page("2012-08", "2012-08")),
+    Case("G-04", "gaps", {"type": "trend", "point": "peak"}, "When did Paid Social revenue peak?",
+         Page("2012-04", "2015-02", compare="None", filters=(("traffic_sources", ("Paid Social",)),))),
+    Case("G-05", "gaps", {"type": "breakdown", "tool": "segment_breakdown", "dimension": "Traffic source"},
+         "Which traffic source brings the most revenue?", LATEST_12),
+    Case("G-06", "gaps", {"type": "breakdown", "tool": "segment_breakdown", "dimension": "Campaign"},
+         "Which campaign brought the most mobile revenue?", Page("2014-03", "2015-02", filters=MOBILE),
+         scope=Page("2014-03", "2015-02", compare="None", filters=MOBILE)),
+    Case("G-07", "gaps", {"type": "breakdown", "tool": "funnel_breakdown"},
+         "Where do we lose the most sessions in the funnel?", LATEST_12),
+    Case("G-08", "gaps", {"type": "breakdown", "tool": "product_breakdown"}, "Which product had the most refunds?",
+         LATEST_12),
+    Case("G-09", "gaps", {"type": "breakdown", "tool": "segment_breakdown", "dimension": "Device", "measure": "order_rate",
+                          "rows": ["desktop", "mobile"]},
+         "How does the order rate compare between mobile and desktop?", LATEST_12),
+    Case("G-10", "gaps", INVESTIGATION, "Why did revenue change here?",
+         Page("2015-01", "2015-01", filters=(("ad_contents", ("g_ad_2",)),))),
+    Case("G-11", "gaps", INVESTIGATION, "Why did revenue change here?",
+         Page("2015-01", "2015-01", filters=(("referrer_types", ("Organic",)),))),
+    Case("G-12", "gaps", INVESTIGATION, "Why did revenue change here?",
+         Page("2014-11", "2014-11", filters=(("referrer_types", ("Direct",)),))),
 ]
 
 
 def case_files() -> list[Path]:
-    """Every case file (D-, F-, H-, T- and T2- cases), not the original D-01 gold file."""
-    return sorted(CASE_DIR.glob("[DFHT]*-*.json"))
+    """Every case file (D-, F-, G-, H-, T- and T2- cases), not the original D-01 gold file."""
+    return sorted(CASE_DIR.glob("[DFGHT]*-*.json"))
 
 
 def _clean(value):
@@ -327,6 +360,23 @@ class ToolsEngine:
 
         return refunds(comparison), refunds(current)
 
+    def monthly_revenue(self, case: Case, page: Page) -> dict[str, float]:
+        months = self.tools.revenue_trend(self._scope(case, page)).as_dict()["months"]
+        return {month["period"]: _clean(month["revenue"]) for month in months}
+
+    def segment_values(self, case: Case, page: Page, dimension: str) -> dict[str, dict]:
+        rows = self.tools.segment_breakdown(self._scope(case, page), dimension=dimension).as_dict()["segments"]
+        return {row["segment"]: {"revenue": _clean(row["revenue"]), "sessions": row["sessions"], "orders": row["orders"]}
+                for row in rows}
+
+    def funnel_lost(self, case: Case, page: Page) -> dict[str, int]:
+        steps = self.tools.funnel_breakdown(self._scope(case, page)).as_dict()["steps"]
+        return {row["transition"]: row["lost"] for row in steps}
+
+    def refunds(self, case: Case, page: Page) -> dict[str, float]:
+        rows = self.tools.product_breakdown(self._scope(case, page)).as_dict()["products"]
+        return {row["product"]: _clean(row["refunds"]) for row in rows if row["refunds"]}
+
     def coverage(self) -> dict:
         found = data_coverage(validate_database(self.path))
         return {
@@ -370,6 +420,28 @@ class IndependentEngine:
             {name: _clean(value) for name, value in self.data.product_refunds(current, filters).items()},
         )
 
+    def monthly_revenue(self, case: Case, page: Page) -> dict[str, float]:
+        current, _ = windows(page.start, page.end, "None")
+        months = pd.period_range(current[0], current[1] - pd.Timedelta(days=1), freq="M")
+        return {
+            str(month): self.data.kpis((month.start_time, (month + 1).start_time), dict(page.filters), page.basis)["revenue"]
+            for month in months
+        }
+
+    def segment_values(self, case: Case, page: Page, dimension: str) -> dict[str, dict]:
+        current, _ = windows(page.start, page.end, "None")
+        return self.data.segment_values(dimension, current, dict(page.filters), page.basis)
+
+    def funnel_lost(self, case: Case, page: Page) -> dict[str, int]:
+        current, _ = windows(page.start, page.end, "None")
+        reached = self.data.funnel_reached(current, dict(page.filters))
+        steps = list(reached)
+        return {f"{previous} → {step}": reached[previous] - reached[step] for previous, step in zip(steps, steps[1:])}
+
+    def refunds(self, case: Case, page: Page) -> dict[str, float]:
+        current, _ = windows(page.start, page.end, "None")
+        return {name: _clean(value) for name, value in self.data.product_refunds(current, dict(page.filters)).items() if value}
+
     def coverage(self) -> dict:
         return self.data.coverage()
 
@@ -406,14 +478,67 @@ def largest_step(before: dict, after: dict, order_rate_contribution: float) -> s
     return max(same, key=lambda step: abs(same[step])) if same else None
 
 
+def _month_label(period: str) -> str:
+    return datetime.strptime(period, "%Y-%m").strftime("%B %Y")
+
+
+def _move(case: Case, engine, page: Page, period: str, change: float) -> dict:
+    """A month's change from the month before and its split into sessions, order rate and order value."""
+    month = Page(period, period, "Previous period", page.basis, page.filters)
+    drivers = engine.decomposition(case, month) or {}
+    return {"month": _month_label(period), "change": change, "decomposition": drivers,
+            "primary_contributor": driver_roles(drivers, change)["primary_contributor"] if drivers else None}
+
+
+def trend_expected(case: Case, engine, page: Page) -> dict:
+    """The page's months: where revenue started, ended and peaked, and the largest monthly rise and drop."""
+    revenue = engine.monthly_revenue(case, page)
+    periods = list(revenue)
+    changes = {period: revenue[period] - revenue[before] for before, period in zip(periods, periods[1:])}
+    rise, drop = max(changes, key=changes.get), min(changes, key=changes.get)
+    peak = max(periods, key=lambda period: revenue[period])
+    return {
+        "monthly_revenue": revenue,
+        "first": {"month": _month_label(periods[0]), "revenue": revenue[periods[0]]},
+        "last": {"month": _month_label(periods[-1]), "revenue": revenue[periods[-1]]},
+        "peak": {"month": _month_label(peak), "revenue": revenue[peak]},
+        "rise": _move(case, engine, page, rise, changes[rise]) if changes[rise] > 0 else None,
+        "drop": _move(case, engine, page, drop, changes[drop]) if changes[drop] < 0 else None,
+    }
+
+
+def breakdown_expected(case: Case, engine, page: Page) -> dict:
+    """The rows of a one-period breakdown and the row the question asks about."""
+    contract = case.contract
+    if contract["tool"] == "segment_breakdown":
+        values = engine.segment_values(case, page, contract["dimension"])
+        total = sum(row["revenue"] for row in values.values())
+        top = max(values, key=lambda segment: values[segment]["revenue"])
+        rows = {
+            segment: {**row, "share": row["revenue"] / total if total else None,
+                      "order_rate": row["orders"] / row["sessions"] if row["sessions"] else None}
+            for segment, row in values.items()
+        }
+        return {"rows": rows, "top": top}
+    if contract["tool"] == "funnel_breakdown":
+        lost = engine.funnel_lost(case, page)
+        return {"lost_sessions": lost, "top": max(lost, key=lost.get)}
+    refunds = engine.refunds(case, page)
+    return {"refunds": refunds, "top": max(refunds, key=refunds.get)}
+
+
 def expected_for(case: Case, engine) -> dict:
     """Every expected value for one case, computed with one engine."""
     kind = case.contract["type"]
     if kind == "data_boundary":
         return {"coverage": engine.coverage()}
-    if case.page is None or case.page.compare == "None":
+    if kind == "trend":
+        return trend_expected(case, engine, case.scope or case.page)
+    if kind == "breakdown":
+        return breakdown_expected(case, engine, case.scope or case.page)
+    page = case.scope or case.page
+    if page is None or page.compare == "None":
         return {}
-    page = case.page
     prior, current = engine.summary(case, page)
     change = current["revenue"] - prior["revenue"]
     expected = {
@@ -537,6 +662,14 @@ def case_record(case: Case, expected: dict, tools: ToolsEngine, compared: int, m
             "comparison": tools.comparison_months(page) if page.compare != "None" else None,
             "basis": page.basis,
             "filters": {key: list(values) for key, values in page.filters},
+        }
+    if case.scope:
+        scope = case.scope
+        record["scope"] = {
+            "current": [scope.start, scope.end],
+            "comparison": tools.comparison_months(scope) if scope.compare != "None" else None,
+            "basis": scope.basis,
+            "filters": {key: list(values) for key, values in scope.filters},
         }
     return record
 

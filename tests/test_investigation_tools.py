@@ -131,9 +131,9 @@ def test_comparison_tools_reject_single_period_scope(analytics_db):
     tools = InvestigationTools(analytics_db)
     scope = _scope(comparison=False)
 
-    with pytest.raises(ToolInputError, match="requires a comparison"):
+    with pytest.raises(ToolInputError, match="no comparison period; use revenue_trend"):
         tools.revenue_decomposition(scope)
-    with pytest.raises(ToolInputError, match="requires a comparison"):
+    with pytest.raises(ToolInputError, match="no comparison period; use segment_breakdown"):
         tools.segment_contributions(scope)
 
 

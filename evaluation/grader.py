@@ -35,7 +35,11 @@ BRANCH_TOOLS = {"funnel": "funnel_steps", "refunds": "product_refunds"}
 LEGAL_STOPS = FINISH_STOPS | set(STOP_TEXT)
 DECISION_STEPS = {"classify", "lookup", "tool_call", "repeated_call", "tool_error", "finish", "validation_rejected"}
 TEXT_CHECKS = ("missing_item", "unknown_names_cause", "says_unavailable", "answers_question", "states_scope")
-REPORT_CONTRACTS = {"investigation", "mixed_question", "follow_up", "measure_question", "zero_denominator"}
+REPORT_CONTRACTS = {"investigation", "mixed_question", "follow_up", "measure_question", "zero_denominator", "trend",
+                    "breakdown"}
+# Words that name a decomposition term in an answer.
+TERM_WORDS = {"Sessions": ("session", "visit", "traffic"), "Order rate": ("order rate", "conversion"),
+              "Gross AOV": ("order value", "aov"), "Recorded-refund impact": ("refund",)}
 
 
 @dataclass
@@ -87,6 +91,7 @@ def _months(period) -> list[str] | None:
 
 
 def _scope_matches(scope, page: dict) -> bool:
+    """Whether the resolved scope is the expected one: the case's own scope when it differs from the page."""
     filters = {key: list(value) for key, value in vars(scope.filters).items() if value is not None}
     return (
         _months(scope.current_period) == page["current"]
@@ -226,9 +231,10 @@ def _report_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]:
     result, expected = run.result, case["expected"]
     checks = {
         "routing": result.status == "report",
-        "scope": result.report is not None and _scope_matches(result.report.scope, case["page"]),
-        "revenue_change": run.revenue_change(expected["revenue_change"], case["tolerance"]["dollars"]),
+        "scope": result.report is not None and _scope_matches(result.report.scope, case.get("scope") or case["page"]),
     }
+    if "revenue_change" in expected:
+        checks["revenue_change"] = run.revenue_change(expected["revenue_change"], case["tolerance"]["dollars"])
     checks["validator"] = not result.issues
     if cap is not None:
         checks["tool_calls"] = sum(step.kind == "tool_call" for step in result.trace) <= cap
@@ -266,6 +272,39 @@ def _follow_up_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]
     return checks
 
 
+def _named(answer: str, label: str) -> bool:
+    return label.casefold() in answer.casefold()
+
+
+def _trend_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]:
+    """A question about the page's months: the trend evidence, the asked month named, and what moved most in it."""
+    expected, point, answer = case["expected"], case["contract"]["point"], run.result.answer
+    checks = _report_checks(case, run, cap)
+    checks["trend"] = any(True for _ in run.cited("period_fact", "revenue_trend"))
+    if point == "overview":
+        checks["month"] = all(_named(answer, expected[name]["month"]) for name in ("peak",))
+    else:
+        checks["month"] = _named(answer, expected[point]["month"])
+    if point in ("rise", "drop") and expected[point]["primary_contributor"]:
+        words = TERM_WORDS.get(expected[point]["primary_contributor"], ())
+        checks["primary"] = any(word in answer.casefold() for word in words)
+    checks["stop_reason"] = run.result.stop_reason in LEGAL_STOPS
+    return checks
+
+
+def _breakdown_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]:
+    """A question about one period: the breakdown evidence, and the row the question asks about named."""
+    contract, expected, answer = case["contract"], case["expected"], run.result.answer
+    checks = _report_checks(case, run, cap)
+    checks["tool"] = any(
+        payload.get("dimension") == contract.get("dimension")
+        for _, _, payload in run.cited("period_fact", contract["tool"])
+    )
+    checks["rows"] = all(_named(answer, row) for row in contract.get("rows") or [expected["top"]])
+    checks["stop_reason"] = run.result.stop_reason in LEGAL_STOPS
+    return checks
+
+
 def grade(case: dict, result: InvestigationResult, *, judge: JudgeFn, cap: int | None = None) -> Grade:
     """Grade one run. `judge` judges model-written text; `cap` is the tool-call limit for model-driven systems."""
     contract = case["contract"]
@@ -278,6 +317,10 @@ def grade(case: dict, result: InvestigationResult, *, judge: JudgeFn, cap: int |
     elif kind == "zero_denominator":
         checks = _report_checks(case, run, cap)
         checks["no_primary"] = not run.has_primary()
+    elif kind == "trend":
+        checks = _trend_checks(case, run, cap)
+    elif kind == "breakdown":
+        checks = _breakdown_checks(case, run, cap)
     elif kind == "data_boundary":
         checks = {
             "routing": result.status == "boundary",

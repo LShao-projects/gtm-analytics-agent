@@ -40,16 +40,17 @@ def test_case_files_match_the_reviewed_set():
     assert files == sorted(case.case_id for case in CASES)
     single = [case for case in CASES if case.first_turn is None]
     follow_ups = [case for case in CASES if case.first_turn is not None]
-    assert len(single) == 45 and len(follow_ups) == 5
+    assert len(single) == 59 and len(follow_ups) == 5
     assert sum(case.split == "development" for case in single) == 24
     assert sum(case.split == "held_out" for case in single) == 9
     assert sum(case.split == "final_test" for case in single) == 12
+    assert sum(case.split == "gaps" for case in single) == 14
     for case in CASES:
         assert load(case.case_id)["status"] in {"RECONCILED", "FROZEN"}
 
 
 def test_an_as_of_month_belongs_to_one_split():
-    months = {"development": set(), "held_out": set(), "final_test": set()}
+    months = {"development": set(), "held_out": set(), "final_test": set(), "gaps": set()}
     for case in CASES:
         if case.as_of_month:
             months[case.split].add(case.as_of_month)
@@ -148,4 +149,6 @@ def test_development_runs_never_include_the_final_test_cases():
     final = {case["case_id"] for case in select_cases(cases, "final_test")}
     assert final == {f"T2-{index:02d}" for index in range(1, 14)}
     assert everything.isdisjoint(final) and len(everything) == 37
+    gaps = {case["case_id"] for case in select_cases(cases, "gaps")}
+    assert len(gaps) == 14 and gaps.isdisjoint(everything | final)
     assert [case["case_id"] for case in select_cases(cases, "all", ["D-01", "T2-01"])] == ["D-01"]

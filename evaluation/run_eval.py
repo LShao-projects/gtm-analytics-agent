@@ -201,7 +201,7 @@ def summarize(records: list[dict], grades: list[Grade], header: list[str]) -> st
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--system", choices=("baseline", "agent"), required=True)
-    parser.add_argument("--split", choices=("development", "held_out", "all", "final_test"), default="development")
+    parser.add_argument("--split", choices=("development", "held_out", "all", "final_test", "gaps"), default="development")
     parser.add_argument("--runs", type=int, help="runs per case; default 1 for baseline, 3 for agent")
     parser.add_argument("--final", action="store_true", help="required for the held-out and final-test splits")
     parser.add_argument("--cases", nargs="*", help="only these case ids")

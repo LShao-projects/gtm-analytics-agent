@@ -1,0 +1,86 @@
+{
+  "case_id": "G-06",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "Which campaign brought the most mobile revenue?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "segment_breakdown",
+    "dimension": "Campaign"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2014-03",
+      "2015-02"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-03",
+      "2014-02"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "devices": [
+        "mobile"
+      ]
+    }
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "rows": {
+      "nonbrand": {
+        "revenue": 116953.31,
+        "sessions": 50568,
+        "orders": 1824,
+        "share": 0.66069,
+        "order_rate": 0.03607
+      },
+      "Untracked": {
+        "revenue": 41511.35,
+        "sessions": 19722,
+        "orders": 656,
+        "share": 0.234505,
+        "order_rate": 0.033262
+      },
+      "brand": {
+        "revenue": 17724.34,
+        "sessions": 8959,
+        "orders": 280,
+        "share": 0.100128,
+        "order_rate": 0.031253
+      },
+      "pilot": {
+        "revenue": 827.82,
+        "sessions": 1112,
+        "orders": 12,
+        "share": 0.004677,
+        "order_rate": 0.010791
+      }
+    },
+    "top": "nonbrand"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 21,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "scope": {
+    "current": [
+      "2014-03",
+      "2015-02"
+    ],
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {
+      "devices": [
+        "mobile"
+      ]
+    }
+  }
+}

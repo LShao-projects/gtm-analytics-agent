@@ -1,6 +1,6 @@
 # Autonomous Marketing & Revenue Investigation Agent
 
-A Streamlit revenue dashboard for the Maven Fuzzy Factory e-commerce dataset, plus a bounded AI agent that investigates month-over-month revenue changes. The agent reports observed drivers and contributions, not causes.
+A Streamlit revenue dashboard for the Maven Fuzzy Factory e-commerce dataset, plus a bounded AI agent that investigates revenue changes, the trend across the page's months, and how one period breaks down. The agent reports observed drivers and contributions, not causes.
 
 ## What it does
 
@@ -13,9 +13,10 @@ A Streamlit revenue dashboard for the Maven Fuzzy Factory e-commerce dataset, pl
   - Definition questions are answered from the Data Guide. A question the data or tools cannot answer gets one sentence that names the missing data or method, for example "This question needs ad spend, which the dashboard data does not contain, so I cannot answer this question."; code checks the named data against the data catalog. A partly answerable question (for example whether a cut in ad spend caused a drop) is answered for the part the data covers, saying first what it can and cannot answer.
   - A period outside the data returns a boundary result; when a period has no sessions or orders, the answer says the change cannot be split into its parts.
   - A **Follow up** button under each answer asks the next question with the earlier scope; without it, every question starts fresh.
-  - The agent uses the page's global filters, and on Acquisition also its Ad content and Referrer type filters. Page controls its tools cannot apply (Acquisition and Funnel landing page, Funnel product-detail page and billing path, Products & Refunds product, item role, order size and purchase-date refund basis) are listed under the question as "Not applied by the agent", so a mismatch with the page is visible.
-  - A question that names one month is compared with the month before it when the page's comparison does not cover that month; a change question with no month and no comparison period gets a clarifying question.
-- **Scope:** Gross or Net revenue change between two periods, or a change in sessions, order rate, average order value or refunds: the change, its decomposition into sessions, order rate and AOV (plus refunds for Net), the contributors by traffic source, UTM source, campaign, device or session type, and two branches, the website-funnel step and the product refunds that moved most. A/B-test analysis, forecasts and trend questions are not supported.
+  - The agent uses the page's global filters, and on Acquisition also its Ad content and Referrer type filters. Page controls its tools cannot apply (Acquisition and Funnel landing page, Funnel product-detail page and billing path, Products & Refunds product, item role, order size and purchase-date refund basis) are listed above the question box and under each question as "Not applied by the agent", so a mismatch with the page is visible.
+  - A question that names one month is compared with the month before it when the page's comparison does not cover that month. With no comparison period, a change question is read from the trend of the page's months (which month rose or fell most, and why); only a one-month page with no comparison and no month in the question gets a clarifying question.
+  - A question about one period (which traffic source, campaign, device or session type brings the most revenue or has the highest order rate, where the funnel loses the most sessions, which product has the most refunds) is answered from one-period breakdowns, with or without a comparison period.
+- **Scope:** Gross or Net revenue change between two periods, or a change in sessions, order rate, average order value or refunds: the change, its decomposition into sessions, order rate and AOV (plus refunds for Net), the contributors by traffic source, UTM source, campaign, device or session type, and two branches, the website-funnel step and the product refunds that moved most. Also the monthly trend of the current period (start, end, peak, and the largest monthly rise and drop with their decomposition) and one-period breakdowns by segment, funnel step and product. A/B-test analysis and forecasts are not supported.
 
 ## Run it
 
@@ -124,6 +125,9 @@ The final test ran once, on 2026-11-30, and its results above are unchanged. The
 - A question that names one month with no comparison for it is compared with the month before, instead of getting a clarifying question.
 - The Acquisition page's Ad content and Referrer type filters reach the agent; page controls it cannot apply are listed under the question.
 - Without an API key, the agent panel replays recorded runs of the agent (Example replays).
+- New tools for the trend across the page's months and for one-period breakdowns; a change question on a page with no comparison period reads the trend instead of asking which period to compare; the question-reading step sees the page's filters.
+- A new answer check sends back figures left without words (two figures side by side, or a figure after the full stop), the problem behind the agent's failed final-test run (T2-01).
+- These were developed against 14 new development questions (G-01a to G-12) about no comparison period, one-period questions and the Acquisition page's filters. Expected values come from the same two independent computations (1,525 values agree). The last of three rounds passed 12 of 14 with one run each ([`evaluation/README.md`](evaluation/README.md)); these questions are development cases, not a test set.
 
 ## Limitations
 
@@ -133,8 +137,9 @@ The final test ran once, on 2026-11-30, and its results above are unchanged. The
 - When the model's answer fails the checks twice, code writes it from the verified facts (7 of 24 answers in the final test); these answers are correct but more formulaic.
 - Answers take about 8 seconds, because the agent writes a thought before every step.
 - Follow-ups keep the earlier scope only when the Follow up button is used, and only the previous answer is carried over.
-- The agent explains changes between two periods. With no comparison period on the page, a change question that names no month gets a clarifying question, and a question about one period (for example which traffic source brings the most revenue) can be answered only at the level of total revenue. Trend questions are not supported.
+- The trend tool reads whole months only, so it does not follow the Overview page's weekly or quarterly grain; the panel says so when another grain is chosen.
 - Landing page, product-detail page, billing path and product choices are not applied by the agent's tools; the panel lists them when they are set.
+- The answers to the new one-period and trend questions were checked on 14 development questions only, one run each. The model sometimes still adds a caveat sentence with a citation, or describes a small dollar contribution as a level ("flat at $21.99").
 
 ## Resources
 

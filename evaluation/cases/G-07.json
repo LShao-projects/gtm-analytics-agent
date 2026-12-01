@@ -1,0 +1,43 @@
+{
+  "case_id": "G-07",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "Where do we lose the most sessions in the funnel?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "funnel_breakdown"
+  },
+  "as_of_month": "2015-02",
+  "page": {
+    "current": [
+      "2014-03",
+      "2015-02"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {}
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "lost_sessions": {
+      "Landing → Products": 106927,
+      "Products → Product detail": 24010,
+      "Product detail → Cart": 65783,
+      "Cart → Shipping": 17601,
+      "Shipping → Billing": 7210,
+      "Billing → Thank-you": 10874
+    },
+    "top": "Landing → Products"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 7,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  }
+}

@@ -33,6 +33,8 @@ FILTER_COLUMNS = {
     "devices": "device_type",
     "traffic_sources": "traffic_source",
     "session_types": "session_type",
+    "ad_contents": "utm_content",
+    "referrer_types": "referrer_type",
 }
 DIMENSION_COLUMNS = {
     "Traffic source": "traffic_source",
@@ -102,7 +104,7 @@ class RawData:
 
             sessions = read(
                 "SELECT website_session_id, created_at, is_repeat_session, utm_source, "
-                "utm_campaign, device_type, http_referer FROM website_sessions"
+                "utm_campaign, utm_content, device_type, http_referer FROM website_sessions"
             )
             self.pageviews = read(
                 "SELECT website_pageview_id, website_session_id, pageview_url FROM website_pageviews"
@@ -124,12 +126,17 @@ class RawData:
         traffic.loc[source.isna() & ~referer_missing] = "Organic Search"
         traffic.loc[source.isna() & referer_missing] = "Direct"
         sessions["traffic_source"] = traffic
+        referrer = pd.Series("Direct", index=sessions.index)
+        referrer.loc[~referer_missing] = "Organic"
+        referrer.loc[source.notna()] = "Paid"
+        sessions["referrer_type"] = referrer
+        sessions["utm_content"] = sessions["utm_content"].mask(_missing(sessions["utm_content"]))
         sessions["campaign"] = sessions["utm_campaign"].mask(_missing(sessions["utm_campaign"]), "Untracked")
         sessions["session_type"] = sessions["is_repeat_session"].map({1: "Repeat", 0: "New"})
         sessions["created_at"] = pd.to_datetime(sessions["created_at"])
         self.sessions = sessions
 
-        attributes = sessions[["website_session_id", *DIMENSION_COLUMNS.values()]]
+        attributes = sessions[["website_session_id", *dict.fromkeys([*DIMENSION_COLUMNS.values(), *FILTER_COLUMNS.values()])]]
         orders["created_at"] = pd.to_datetime(orders["created_at"])
         self.orders = orders.merge(attributes, on="website_session_id", how="left")
         refunds["created_at"] = pd.to_datetime(refunds["created_at"])
@@ -193,6 +200,37 @@ class RawData:
             f"{previous} → {step}": reached[step] / reached[previous] if reached[previous] else None
             for previous, step in zip(FUNNEL_STEPS, FUNNEL_STEPS[1:])
         }
+
+    def segment_values(self, dimension: str, window: Window, filters: dict, basis: str) -> dict[str, dict]:
+        """Each segment's revenue, sessions and orders in one window."""
+        column = DIMENSION_COLUMNS[dimension]
+        sessions = self._select(self.sessions, window, filters).groupby(column).size()
+        orders = self._select(self.orders, window, filters)
+        revenue = orders.groupby(column)["price_usd"].sum()
+        if basis == "Net":
+            revenue = revenue.sub(self._select(self.refunds, window, filters).groupby(column)["refund_amount_usd"].sum(),
+                                  fill_value=0)
+        counts = orders.groupby(column).size()
+        return {
+            str(segment): {"revenue": float(revenue.get(segment, 0.0)), "sessions": int(count),
+                           "orders": int(counts.get(segment, 0))}
+            for segment, count in sessions.items()
+        }
+
+    def funnel_reached(self, window: Window, filters: dict) -> dict[str, int]:
+        """Sessions reaching each funnel step in order, as in `funnel`."""
+        session_ids = self._select(self.sessions, window, filters)["website_session_id"]
+        views = self.pageviews[self.pageviews["website_session_id"].isin(session_ids)]
+        table = pd.DataFrame(index=pd.Index(session_ids, name="website_session_id"))
+        table["Landing"] = views.groupby("website_session_id")["website_pageview_id"].min()
+        for step, urls in STEP_URLS.items():
+            table[step] = views[views["pageview_url"].isin(urls)].groupby("website_session_id")["website_pageview_id"].min()
+        reached = {"Landing": len(table)}
+        on_path = pd.Series(True, index=table.index)
+        for previous, step in zip(FUNNEL_STEPS, FUNNEL_STEPS[1:]):
+            on_path &= table[step] > table[previous]
+            reached[step] = int(on_path.sum())
+        return reached
 
     def product_refunds(self, window: Window, filters: dict) -> dict[str, float]:
         selected = self._select(self.refunds, window, filters)

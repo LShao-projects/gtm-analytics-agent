@@ -1,0 +1,113 @@
+{
+  "case_id": "G-11",
+  "split": "gaps",
+  "status": "RECONCILED",
+  "reconciled_on": "2026-11-30",
+  "question": "Why did revenue change here?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2015-01",
+  "page": {
+    "current": [
+      "2015-01",
+      "2015-01"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-12",
+      "2014-12"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "referrer_types": [
+        "Organic"
+      ]
+    }
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        3041,
+        3095
+      ],
+      "orders": [
+        220,
+        269
+      ],
+      "gross_revenue": [
+        13351.11,
+        16852.4
+      ],
+      "refund_amount": [
+        561.88,
+        557.88
+      ],
+      "net_revenue": [
+        12789.23,
+        16294.52
+      ],
+      "revenue": [
+        13351.11,
+        16852.4
+      ],
+      "conversion_rate": [
+        0.072345,
+        0.086914
+      ],
+      "aov": [
+        60.69,
+        62.65
+      ]
+    },
+    "revenue_change": 3501.29,
+    "relative_change": 0.262247,
+    "gross_change": 3501.29,
+    "decomposition": {
+      "Sessions": 265.3,
+      "Order rate": 2756.67,
+      "Gross AOV": 479.32
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_branch": "funnel",
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.58632,
+        0.603554
+      ],
+      "Products → Product detail": [
+        0.836792,
+        0.847966
+      ],
+      "Product detail → Cart": [
+        0.443029,
+        0.463384
+      ],
+      "Cart → Shipping": [
+        0.662632,
+        0.682561
+      ],
+      "Shipping → Billing": [
+        0.760274,
+        0.810379
+      ],
+      "Billing → Thank-you": [
+        0.660661,
+        0.665025
+      ]
+    },
+    "largest_funnel_step": "Shipping → Billing"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 39,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  }
+}

@@ -34,6 +34,16 @@ def _format(value: float | int | None, value_format: str = "decimal") -> str:
     return f"{value:,.2f}"
 
 
+def number_text(value: float | int | None, value_format: str) -> str:
+    """A value as an evidence line shows it, in any format an evidence value or a calculation takes: a difference of
+    two rates ("pp") is shown in percentage points with its sign."""
+    if value is None:
+        return "Not available"
+    if value_format == "pp":
+        return f"{value * 100:+.2f} pp"
+    return _format(value, value_format)
+
+
 def _signed_money(value: float) -> str:
     return f"{'+' if value > 0 else ''}{_format(value, 'currency')}"
 
@@ -372,11 +382,28 @@ def render_claim(claim: Claim, registry: EvidenceRegistry) -> str:
 # shown with what it is a share of ("79% of the revenue drop"). A bare {EV-003} cites a record in a sentence that names
 # no figure from it. Every rendered sentence ends with the records it cites, as in "[EV-002]".
 REFERENCE = re.compile(r"\{(EV-\d+)(?::([^{}]+))?\}")
+# The measures the revenue summary records for each period, as the Executive Overview cards show them: the name a
+# reference uses (with comparison_ in front for the comparison period), the summary's key, the format and the words.
+SUMMARY_MEASURES = {
+    "sessions": ("sessions", "integer", "sessions"),
+    "orders": ("orders", "integer", "orders"),
+    "order_rate": ("conversion_rate", "percent", "order rate"),
+    "aov": ("aov", "currency", "average order value"),
+    "gross_revenue": ("gross_revenue", "currency", "gross revenue"),
+    "net_revenue": ("net_revenue", "currency", "net revenue"),
+    "recorded_refunds": ("refund_amount", "currency", "recorded refunds"),
+    "refund_event_ratio": ("refund_rate", "percent", "refund event ratio"),
+    "gross_margin": ("gross_margin", "currency", "gross margin"),
+    "margin_after_refunds": ("margin_after_recorded_refunds", "currency", "margin after recorded refunds"),
+}
 REFERENCE_FIELDS = {
-    "revenue_summary": ("change", "size", "current", "comparison", "sessions", "orders", "comparison_sessions",
-                        "comparison_orders"),
+    "revenue_summary": ("change", "size", "current", "comparison", *SUMMARY_MEASURES,
+                        *(f"comparison_{name}" for name in SUMMARY_MEASURES)),
     "rows": ("change", "size", "from", "to", "share"),
 }
+# The funnel's overall observed conversion (sessions that reached the thank-you page ÷ landing sessions), cited as a
+# row of funnel evidence: {EV-002:overall:from} in a comparison, {EV-003:overall} in one period.
+OVERALL = "overall"
 # A row's value in the comparison or the current period may also be named as the summary names them.
 ROW_FIELD_ALIASES = {"comparison": "from", "current": "to"}
 
@@ -464,13 +491,74 @@ def _approx_signed(value: float) -> str:
     return f"{'+' if value > 0 else ''}{approx(value, 'currency')}"
 
 
+_PERIOD_WORDS = ("from", "to", "comparison", "current")
+
+
+def summary_field(parts: list[str]) -> str | None:
+    """The summary field a reference names: {EV-001:aov} and {EV-001:comparison_aov}, or the same measure written like a
+    row with its period in either order, {EV-001:aov:from} or {EV-001:comparison:aov} for the comparison period and
+    {EV-001:aov:to} for the current one (revenue itself as {EV-001:revenue:from}); {EV-001:aov:change} and
+    {EV-001:aov:size} name the measure's own change between the periods, returned as "aov:change" and "aov:size".
+    None when it names no summary field."""
+    if len(parts) == 1 and parts[0] in REFERENCE_FIELDS["revenue_summary"]:
+        return parts[0]
+    if len(parts) != 2:
+        return None
+    measure, side = parts
+    if measure in _PERIOD_WORDS and side not in _PERIOD_WORDS:
+        measure, side = side, measure
+    if measure not in SUMMARY_MEASURES and measure != "revenue":
+        return None
+    if side in ("change", "size"):
+        return f"{measure}:{side}"
+    side = ROW_FIELD_ALIASES.get(side, side)
+    if side not in ("from", "to"):
+        return None
+    if measure == "revenue":
+        return "comparison" if side == "from" else "current"
+    return f"comparison_{measure}" if side == "from" else measure
+
+
+def _summary_change(payload: Mapping[str, object], field: str) -> tuple[float | None, str]:
+    """A summary measure's own change between the periods ("aov:change") and the format it is shown in: a rate's
+    change in percentage points; None when a period has no value."""
+    measure, kind = field.split(":")
+    if measure == "revenue":
+        current, comparison, value_format = payload["current_revenue"], payload["comparison_revenue"], "currency"
+    else:
+        current, value_format = summary_measure(payload, measure)
+        comparison, _ = summary_measure(payload, f"comparison_{measure}")
+    if current is None or comparison is None:
+        return None, value_format
+    change = float(current) - float(comparison)
+    return (abs(change) if kind == "size" else change), "pp" if value_format == "percent" else value_format
+
+
+def summary_measure(payload: Mapping[str, object], field: str) -> tuple[float | int | None, str]:
+    """A summary measure's exact value and format, such as ("comparison_orders") → (8562, "integer"); None when the
+    measure has no value (an order rate with no sessions). FactError when the summary has no comparison period."""
+    side, name = ("comparison", field[len("comparison_"):]) if field.startswith("comparison_") else ("current", field)
+    key, value_format, _ = SUMMARY_MEASURES[name]
+    values = payload.get(side)
+    if not values:
+        raise FactError("no_comparison", "The revenue summary has no comparison period")
+    return values.get(key), value_format
+
+
 def _summary_value(payload: Mapping[str, object], field: str) -> str:
-    if field in ("sessions", "orders", "comparison_sessions", "comparison_orders"):
-        side, measure = ("comparison", field.split("_", 1)[1]) if field.startswith("comparison_") else ("current", field)
-        values = payload.get(side) or {}
-        if values.get(measure) is None:
-            raise FactError("no_comparison", "The revenue summary has no comparison period")
-        return approx(values[measure], "integer")
+    if ":" in field:
+        change, value_format = _summary_change(payload, field)
+        signed = field.endswith(":change")
+        if change is None:
+            return "Not available"
+        if value_format == "pp":
+            return number_text(change, "pp") if signed else _unsigned(number_text(change, "pp"))
+        if value_format == "currency":
+            return _approx_signed(change) if signed else approx(change, "currency")
+        return f"{change:+,.0f}" if signed else f"{change:,.0f}"
+    if field not in ("change", "size", "current", "comparison"):
+        value, value_format = summary_measure(payload, field)
+        return approx(value, value_format)
     if field in ("change", "size"):
         if payload["absolute_change"] is None:
             raise FactError("no_comparison", "The revenue summary has no comparison period")
@@ -555,6 +643,30 @@ def tidy_references(text: str, registry: EvidenceRegistry) -> str:
     return REFERENCE.sub(tidy, text)
 
 
+def calculation_text(value: float | None, unit: str) -> str:
+    """A calculated value in the dashboard's display: a ratio as a percentage, a difference of rates in percentage
+    points, an amount in its compact form ($8.94K); "Not available" when a divisor was zero."""
+    if value is None:
+        return "Not available"
+    if unit == "pp":
+        return number_text(value, "pp")
+    return approx(value, unit if unit in ("currency", "percent", "integer") else "decimal")
+
+
+def _overall_value(record: EvidenceRecord, payload: Mapping[str, object], field: str) -> str:
+    """The funnel's overall observed conversion in a funnel_steps record: :from and :to in each period, the plain
+    reference its change in percentage points."""
+    current, comparison = payload.get("total_current"), payload.get("total_comparison")
+    if field in ("from", "to"):
+        return approx(comparison if field == "from" else current, "percent")
+    if field in ("change", "size"):
+        if current is None or comparison is None:
+            raise FactError("no_value", f"{record.evidence_id} has no overall conversion in one of the periods")
+        change = number_text(float(current) - float(comparison), "pp")
+        return _unsigned(change) if field == "size" else change
+    raise FactError("unknown_reference_field", f"{{{record.evidence_id}:{OVERALL}}} takes :from, :to or :size")
+
+
 def reference_value(record: EvidenceRecord, path: str | None) -> str:
     """The rendered value one answer reference points at ("" for a bare citation), or FactError."""
     if path is None:
@@ -568,11 +680,21 @@ def reference_value(record: EvidenceRecord, path: str | None) -> str:
             raise FactError("invalid_evidence_schema", "Evidence payload cannot be rendered") from error
     payload = record.as_dict()
     parts = [part.strip() for part in path.split(":")]
+    if record.tool_name == "calculate":
+        if parts != ["value"]:
+            raise FactError("unknown_reference_field", f"{record.evidence_id} takes :value, as in {{{record.evidence_id}:value}}")
+        return calculation_text(payload["value"], str(payload["unit"]))
     if record.tool_name == "revenue_summary":
-        if len(parts) != 1 or parts[0] not in REFERENCE_FIELDS["revenue_summary"]:
-            raise FactError("unknown_reference_field", f"{record.evidence_id} takes change, size, current or comparison")
-        return _summary_value(payload, parts[0])
+        field = summary_field(parts)
+        if field is None:
+            raise FactError(
+                "unknown_reference_field",
+                f"{record.evidence_id} takes {', '.join(REFERENCE_FIELDS['revenue_summary'])}",
+            )
+        return _summary_value(payload, field)
     field = ROW_FIELD_ALIASES.get(parts[1], parts[1]) if len(parts) > 1 else "change"
+    if record.tool_name == "funnel_steps" and parts[0].casefold() == OVERALL and len(parts) <= 2:
+        return _overall_value(record, payload, field)
     if len(parts) > 2 or field not in REFERENCE_FIELDS["rows"]:
         raise FactError(
             "unknown_reference_field", f"{record.evidence_id} references end in :size, :from, :to, :share or nothing"
@@ -583,6 +705,89 @@ def reference_value(record: EvidenceRecord, path: str | None) -> str:
         raise
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise FactError("invalid_evidence_schema", "Evidence payload cannot be rendered") from error
+
+
+def reference_number(record: EvidenceRecord, path: str | None) -> tuple[float | int | None, str]:
+    """The exact number one reference points at and its format, for arithmetic on evidence: the same references an
+    answer cites, read as numbers. None when the value does not exist (a rate with no sessions); FactError when the
+    reference names no number (a bare citation, a month) or nothing in the record."""
+    eid = record.evidence_id
+    if not path:
+        raise FactError("no_value", f"{{{eid}}} names no value; name the value, as in {{{eid}:change}}")
+    payload = record.as_dict()
+    parts = [part.strip() for part in path.split(":")]
+    tool = record.tool_name
+    if tool == "calculate":
+        if parts != ["value"]:
+            raise FactError("unknown_reference_field", f"{eid} takes :value")
+        return payload["value"], str(payload["unit"])
+    if tool == "revenue_summary":
+        field = summary_field(parts)
+        if field is None:
+            raise FactError("unknown_reference_field", f"{eid} takes {', '.join(REFERENCE_FIELDS['revenue_summary'])}")
+        if field in ("current", "comparison"):
+            return payload[f"{field}_revenue"], "currency"
+        if field in ("change", "size"):
+            change = payload["absolute_change"]
+            return (abs(change) if field == "size" and change is not None else change), "currency"
+        if ":" in field:
+            return _summary_change(payload, field)
+        return summary_measure(payload, field)
+    if tool == "revenue_trend":
+        row, field = split_reference(path, tool)
+        point = row.casefold()
+        if point in TREND_POINTS and point not in TREND_MOVES and field in ("", "value"):
+            return payload[point]["revenue"], "currency"
+        if point in TREND_MOVES:
+            move = _moves(record, payload, point)
+            if field in ("", "change", "value", "size"):
+                change = float(move["change"])
+                return (abs(change) if field == "size" else change), "currency"
+            if field in ("from", "comparison", "to", "current"):
+                return move["comparison" if field in ("from", "comparison") else "current"], "currency"
+        raise FactError("unknown_reference_field", f"A calculation reads a trend point's revenue ({{{eid}:peak}}) or a "
+                                                   f"move's change, :from or :to ({{{eid}:drop:from}})")
+    if tool in PERIOD_TOOLS:
+        row, field = split_reference(path, tool)
+        rows_key, label_key, default, fields = BREAKDOWN_FIELDS[tool]
+        if tool == "funnel_breakdown" and row.casefold() == OVERALL:
+            return payload.get("total_conversion"), "percent"
+        if row.casefold() == "total" and "total" in payload and field in ("", "value"):
+            return payload["total"], "currency"
+        item = _breakdown_row(payload[rows_key], label_key, row)
+        if item is None:
+            raise FactError("unknown_fact_key", f"{eid} lists no {row!r}")
+        name = default if field in ("", "value") else field
+        if name not in fields:
+            raise FactError("unknown_reference_field", f"{eid} rows take {', '.join(':' + item for item in fields)}")
+        return item.get(name), "percent" if name == "share" else _FIELD_FORMATS[name].replace("signed_", "")
+    field = ROW_FIELD_ALIASES.get(parts[1], parts[1]) if len(parts) > 1 else "change"
+    if len(parts) > 2 or field not in REFERENCE_FIELDS["rows"]:
+        raise FactError("unknown_reference_field", f"{eid} references end in :from, :to, :size, :share or nothing")
+    if tool == "funnel_steps" and parts[0].casefold() == OVERALL:
+        current, comparison = payload.get("total_current"), payload.get("total_comparison")
+        if field in ("from", "to"):
+            return (comparison if field == "from" else current), "percent"
+        if field in ("change", "size") and current is not None and comparison is not None:
+            change = float(current) - float(comparison)
+            return (abs(change) if field == "size" else change), "pp"
+        return None, "pp"
+    _require_decomposition(payload)
+    rows = _branch_rows(record, payload) if tool in BRANCH_TOOLS else _contributors(record, payload)
+    found = next((row for row in rows if row.label.casefold() == parts[0].casefold()), None)
+    if found is None:
+        raise FactError("unknown_fact_key", f"{eid} lists no {parts[0]!r}")
+    if field in ("from", "to"):
+        return (found.comparison if field == "from" else found.current), found.value_format
+    if field == "share":
+        return row_shares(record).get(found.label), "percent"
+    unit = "pp" if tool == "funnel_steps" else "currency"
+    return (abs(found.contribution) if field == "size" else found.contribution), unit
+
+
+def calculation_line(payload: Mapping[str, object]) -> str:
+    """A calculation as its evidence line shows it: what it gives, the formula with each input's value, the result."""
+    return f"{payload['label']} = {payload['shown']} = {number_text(payload['value'], str(payload['unit']))}"
 
 
 _ROW_KEYS = {
@@ -629,13 +834,16 @@ def cite(sentence: str, evidence_ids) -> str:
 
 def _unsigned_path(record: EvidenceRecord, path: str | None) -> str | None:
     """The same reference asking for its value without a sign."""
-    if path is None:
-        return None
+    if path is None or record.tool_name == "calculate":
+        return path
     if record.tool_name in PERIOD_TOOLS:
         return period_unsigned_path(path, record.tool_name)
     parts = [part.strip() for part in path.split(":")]
     if record.tool_name == "revenue_summary":
-        return "size" if parts == ["change"] else path
+        if parts == ["change"]:
+            return "size"
+        field = summary_field(parts)
+        return f"{field.split(':')[0]}:size" if field and field.endswith(":change") else path
     if len(parts) == 1 or parts[1] == "change":
         return f"{parts[0]}:size"
     return path
@@ -651,7 +859,7 @@ _LEADS_INTO_FIGURE = frozenset("""
     loses lost losing gained gaining gain gains earned brought bringing saw had has accounting accounts worth slipped
     climbed moved improved offset sold bought peaked ended started hit while against moving improving declining
     slipping climbing hitting behind above below near plus minus supplied supplying provided providing represented
-    representing accounted comprised making made
+    representing accounted comprised making made alongside sent sending including
 """.split())
 
 
@@ -671,7 +879,7 @@ _REPEATED_WHOLE = re.compile(
 
 
 # A unit the value already carries, written again in words after it: "9.32 pp percentage points", "7.57% percent".
-_UNIT_TWICE = re.compile(r"(\bpp|%)\s+(?:percentage\s+points?|percent)\b", re.IGNORECASE)
+_UNIT_TWICE = re.compile(r"(\bpp|%)\s+(?:percentage\s+points?|percent|pp\b)", re.IGNORECASE)
 # A measure that did not move reads "at $49.99", not "from $49.99 to $49.99" or "at $49.99 to $49.99".
 _SAME_VALUE = re.compile(r"\b(?:from|at)\s+(\$?-?[\d,]+(?:\.\d+)?[KM%]?(?:\s?pp)?)\s+to\s+\1(?![\w%]|\.\d)")
 # A breakdown share already names its whole ("92.93% of Gross revenue"), so "of gross revenue" after it is dropped.
@@ -954,6 +1162,8 @@ def evidence_rows(record: EvidenceRecord) -> list[str]:
     payload = record.as_dict()
     if record.tool_name in PERIOD_TOOLS:
         return period_rows(record)
+    if record.tool_name == "calculate":
+        return [calculation_line(payload)]
     if record.tool_name == "revenue_summary":
         if payload.get("comparison_revenue") is None:
             return [f"revenue {_format(payload['current_revenue'], 'currency')}"]
@@ -985,13 +1195,14 @@ BREAKDOWN_FIELDS = {
     "segment_breakdown": ("segments", "segment", "revenue",
                           ("revenue", "share", "sessions", "orders", "order_rate", "revenue_per_session",
                            "final_conversion", "sessions_before", "sessions_change")),
-    "funnel_breakdown": ("steps", "transition", "lost", ("lost", "reached", "conversion")),
+    "funnel_breakdown": ("steps", "transition", "lost", ("lost", "reached", "continued", "conversion")),
     "product_breakdown": ("products", "product", "refunds",
                           ("refunds", "share", "revenue", "units", "gross_margin", "cohort_refund_rate")),
 }
 _FIELD_FORMATS = {
     "revenue": "currency", "refunds": "currency", "sessions": "integer", "orders": "integer", "lost": "integer",
-    "reached": "integer", "order_rate": "percent", "conversion": "percent", "sessions_before": "integer",
+    "reached": "integer", "continued": "integer", "order_rate": "percent", "conversion": "percent",
+    "sessions_before": "integer",
     "sessions_change": "signed_integer", "units": "integer", "gross_margin": "currency",
     "cohort_refund_rate": "percent", "revenue_per_session": "currency", "final_conversion": "percent",
 }
@@ -1017,6 +1228,8 @@ VALUE_FIELDS = {
 }
 # A segment's change in sessions outside parentheses is shown without its sign; code asks for it, the model does not.
 VALUE_FIELDS["segment_breakdown"] |= {"sessions_change_size"}
+# A calculation has one value.
+VALUE_FIELDS["calculate"] = frozenset({"value"})
 
 
 def split_reference(path: str, tool_name: str = "") -> tuple[str, str]:
@@ -1119,7 +1332,9 @@ def _breakdown_value(record: EvidenceRecord, payload: Mapping[str, object], row:
     rows_key, label_key, default, fields = BREAKDOWN_FIELDS[record.tool_name]
     if row.casefold() == "total" and field in ("", "value") and "total" in payload:
         return approx(payload["total"], "currency")
-    item = next((item for item in payload[rows_key] if str(item[label_key]).casefold() == row.casefold()), None)
+    if record.tool_name == "funnel_breakdown" and row.casefold() == OVERALL and field in ("", "value", "conversion"):
+        return approx(payload.get("total_conversion"), "percent")
+    item = _breakdown_row(payload[rows_key], label_key, row)
     if item is None:
         raise FactError("unknown_fact_key", f"{record.evidence_id} lists no {row!r}")
     name = field or default
@@ -1141,6 +1356,14 @@ def _breakdown_value(record: EvidenceRecord, payload: Mapping[str, object], row:
         whole = "recorded refunds" if record.tool_name == "product_breakdown" else f"{payload['revenue_basis']} revenue"
         return f"{_percent(float(item['share']))} of {whole}"
     return _field_value(item[name], name)
+
+
+def _breakdown_row(rows: list, label_key: str, row: str) -> Mapping[str, object] | None:
+    """The breakdown row a reference names; a breakdown of one row (the page filtered to one segment) is that row even
+    when the reference names no row, as in {EV-001:sessions}."""
+    if not row and len(rows) == 1:
+        return rows[0]
+    return next((item for item in rows if str(item[label_key]).casefold() == row.casefold()), None)
 
 
 def period_reference_value(record: EvidenceRecord, path: str) -> str:
@@ -1221,11 +1444,26 @@ def period_rows(record: EvidenceRecord) -> list[str]:
                     f" contribution {_signed_money(row.contribution)}" for row in _move_drivers(record, move))
                 lines.append(f"{point} {move['month']} versus {move['previous_month']}: {parts}")
         return lines
+    if record.tool_name == "funnel_breakdown":
+        # A step's counts belong to its two pages: sessions that reached the first, those lost, those that went on.
+        lines = []
+        for row in payload["steps"]:
+            first, _, second = str(row["transition"]).partition(" → ")
+            went_on = (f", {_field_value(row['continued'], 'continued', exact=True)} went on to {second} (:continued)"
+                       if row.get("continued") is not None else "")
+            lines.append(
+                f"{row['transition']}: {_field_value(row['reached'], 'reached', exact=True)} reached {first} "
+                f"(:reached), {_field_value(row['lost'], 'lost', exact=True)} lost (:lost){went_on}, step conversion "
+                f"{_format(row['conversion'], 'percent')} (:conversion)")
+        lines.append(f"overall observed conversion, landing to thank-you page, "
+                     f"{_format(payload.get('total_conversion'), 'percent')} ({OVERALL})")
+        return lines
     rows_key, label_key, _, fields = BREAKDOWN_FIELDS[record.tool_name]
+    whole = "recorded refunds" if record.tool_name == "product_breakdown" else f"{payload['revenue_basis']} revenue"
     return [
         f"{row[label_key]} " + ", ".join(
-            f"{_FIELD_WORDS.get(name, name.replace('_', ' '))} "
-            + (_percent(row[name]) if name == "share" else _field_value(row[name], name, exact=True))
+            (f"share of {whole} {_percent(row[name])}" if name == "share" else
+             f"{_FIELD_WORDS.get(name, name.replace('_', ' '))} {_field_value(row[name], name, exact=True)}")
             for name in fields if row.get(name) is not None)
         for row in payload[rows_key]
     ]
@@ -1243,6 +1481,10 @@ def period_keys(record: EvidenceRecord) -> str:
                 f"{{{eid}:drop:Sessions}} or {{{eid}:drop:Sessions:from}}.")
     rows_key, label_key, default, fields = BREAKDOWN_FIELDS[record.tool_name]
     labels = ", ".join(str(row[label_key]) for row in record.as_dict()[rows_key])
+    if record.tool_name == "funnel_breakdown":
+        return (f"Keys: {labels}. A plain reference gives the step's sessions lost; :reached the sessions that reached "
+                f"its first page, :continued those that went on to its second page, :conversion its step conversion. "
+                f"{{{eid}:{OVERALL}}} gives the overall observed conversion (landing to thank-you page).")
     extra = ", ".join(":" + name for name in fields if name != default)
     total = (f" {{{eid}:total}} gives the total {default.replace('_', ' ')}." if "total" in record.as_dict() else "")
     return f"Keys: {labels}. A plain reference gives the row's {default.replace('_', ' ')}; also {extra}.{total}"

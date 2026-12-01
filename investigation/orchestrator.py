@@ -22,12 +22,16 @@ from typing import Callable, Literal
 from investigation.definitions import Definition, lookup, topic_labels
 from investigation.evidence import EvidenceRecord
 from investigation.facts import (
+    OVERALL,
     REFERENCE,
+    SUMMARY_MEASURES,
     UNAVAILABLE_DECOMPOSITION,
     FactError,
     answer_sentences,
+    calculation_line,
     cite,
     evidence_rows,
+    number_text,
     closing_sentence,
     compose_answer,
     offsetting_contributor,
@@ -62,6 +66,7 @@ from investigation.providers import (
     ToolDecision,
 )
 from investigation.tools import (
+    CALCULATE,
     SUPPORTED_SEGMENT_DIMENSIONS,
     InvestigationTools,
     ToolInputError,
@@ -103,6 +108,9 @@ REFUSAL_TEXT = {
     "data": "This question needs {}, which the dashboard data does not contain, so I cannot answer this question.",
     "method": "This question needs {}, which the investigation tools cannot do, so I cannot answer this question.",
 }
+# What a finished investigation found it cannot give: said first, before what the evidence does show, or alone.
+NOT_AVAILABLE_TEXT = "The investigation tools do not give {}."
+NOT_AVAILABLE_REFUSAL = "The investigation tools do not give {}, so I cannot answer this question."
 # Words that refer to what the reader selected on the page ("this billing path", "the selected product").
 _SELECTION = re.compile(r"\b(?:this|that|these|selected|chosen|current)\s+(?:\w+\s+){0,2}"
                         r"(?:page|path|product|role|items?|size|landing|billing|cohort)", re.IGNORECASE)
@@ -159,6 +167,8 @@ class Budgets:
     max_iterations: int = 12
     max_seconds: float = 90.0
     max_repairs: int = 2
+    # Calculations read only evidence already gathered, so they have their own budget beside the tool calls.
+    max_calculations: int = 6
 
 
 @dataclass(frozen=True)
@@ -257,15 +267,11 @@ def describe_evidence(record: EvidenceRecord) -> str:
     payload = record.as_dict()
     if payload.get("available") is False:
         return f"{record.evidence_id} ({record.tool_name}): unavailable. {UNAVAILABLE_DECOMPOSITION} Keys: none."
+    if record.tool_name == "calculate":
+        return f"{record.evidence_id} (calculate): {calculation_line(payload)}. Cite it as {{{record.evidence_id}:value}}."
     if record.tool_name == "revenue_summary":
         claim = Claim("", "verified_fact", (record.evidence_id,), "revenue_change")
-        counts = ""
-        current, earlier = payload.get("current") or {}, payload.get("comparison") or {}
-        if current.get("sessions") is not None:
-            counts = (f" Sessions {earlier.get('sessions', 'n/a')} to {current['sessions']}; orders "
-                      f"{earlier.get('orders', 'n/a')} to {current.get('orders')}. Keys: change, size, current, "
-                      "comparison, sessions, orders, comparison_sessions, comparison_orders.")
-        return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}{counts}"
+        return f"{record.evidence_id} (revenue_summary): {render_fact(claim, record)}{_summary_measures(payload)}"
     if record.tool_name in PERIOD_TOOLS:
         claim = Claim("", "verified_fact", (record.evidence_id,), "period_fact")
         dimension = f", {payload['dimension']}" if "dimension" in payload else ""
@@ -280,10 +286,32 @@ def describe_evidence(record: EvidenceRecord) -> str:
     shares = share_text(record)
     against = offsetting_contributor(record)
     offset = f" Moved against the change: {against}." if against else ""
+    overall = ""
+    if record.tool_name == "funnel_steps":
+        overall = (f" Overall observed conversion (landing to thank-you page) from "
+                   f"{number_text(payload.get('total_comparison'), 'percent')} to "
+                   f"{number_text(payload.get('total_current'), 'percent')}: cite {{{record.evidence_id}:{OVERALL}:from}}, "
+                   f"{{{record.evidence_id}:{OVERALL}:to}} and its change {{{record.evidence_id}:{OVERALL}}}.")
+        keys = f"{keys}, {OVERALL}"
     return (
         f"{record.evidence_id} ({record.tool_name}{dimension}): {render_fact(claim, record)} "
-        f"Rows: {'; '.join(evidence_rows(record))}. Keys: {keys}.{f' {shares}' if shares else ''}{offset}"
+        f"Rows: {'; '.join(evidence_rows(record))}. Keys: {keys}.{f' {shares}' if shares else ''}{offset}{overall}"
     )
+
+
+def _summary_measures(payload) -> str:
+    """The summary's measures in each period, as the Executive Overview cards show them, and how to cite them."""
+    current, earlier = payload.get("current") or {}, payload.get("comparison") or {}
+    if current.get("sessions") is None:
+        return ""
+    values = "; ".join(
+        f"{words} {f'{number_text(earlier.get(key), fmt)} to ' if earlier else ''}{number_text(current.get(key), fmt)}"
+        for key, fmt, words in SUMMARY_MEASURES.values()
+    )
+    names = ", ".join(f":{name}" for name in SUMMARY_MEASURES)
+    period = "Comparison period to current period" if earlier else "Current period"
+    return (f" {period}: {values}. Keys: change, size, current, comparison, and each measure by name ({names}), "
+            "with comparison_ in front for the comparison period (:comparison_orders).")
 
 
 def investigate(
@@ -503,6 +531,16 @@ def investigate(
         return answer_issues(answer, scope, registry, focus=focus, question=question, asks=reading.asks,
                              yes_no=reading.yes_no)
 
+    def valid_prefix(answer: str) -> str:
+        """The answer's longest run of first sentences that passes every check except those of shape and leads with a
+        value; "" when even its first sentence fails. A later sentence that breaks a check is dropped, not the answer."""
+        sentences = answer_sentences(answer)
+        for end in range(len(sentences) - 1, 0, -1):
+            part = "\n".join(sentences[:end])
+            if leads_with_a_value(part) and all(issue.code in SHAPE_CODES for issue in answer_problems(part)):
+                return part
+        return ""
+
     opening = (
         f"I can show {reading.answerable_part.strip().rstrip('.;:,')}, "
         f"but not {reading.unanswerable_part.strip().rstrip('.;:,')}."
@@ -514,9 +552,10 @@ def investigate(
         report: InvestigationReport, reason: str, why_code: str = "", with_limit: bool = False
     ) -> InvestigationResult:
         sentences = tuple(render_claim(claim, registry) for claim in report.claims)
-        if report.answer and question_class == PARTIAL:
-            # A partly answerable question cannot be answered yes or no: a leading "No:" after "I can show …, but not
-            # whether …" reads as an answer to the part the data cannot show.
+        if report.answer and question_class == PARTIAL and not reading.yes_no:
+            # A partly answerable question that does not ask yes or no keeps no leading Yes or No: after "I can show …,
+            # but not whether …" it reads as an answer to the part the data cannot show. One that asks yes or no ("does
+            # the data prove…?", "were refunds the main reason?") keeps its No.
             report = replace(report, answer=_without_yes_or_no(report.answer))
         if report.answer:
             answer = render_answer(
@@ -534,6 +573,8 @@ def investigate(
                 answer = ""
             if not answer:
                 answer = " ".join(cite(sentence, claim.evidence_ids) for claim, sentence in zip(report.claims, sentences))
+        if not_available:
+            answer = f"{NOT_AVAILABLE_TEXT.format(not_available.rstrip('.'))} {answer}".strip()
         missing = (reading.missing_kind, reading.missing_item) if question_class == PARTIAL else (None, None)
         return result(
             "report", reason, question_class, report=report, sentences=sentences, answer=answer, reading=reading,
@@ -542,9 +583,13 @@ def investigate(
 
     # 3. bounded tool loop
     calls: set[tuple] = set()
-    tool_calls = repeats = no_new = repairs = 0
+    tool_calls = repeats = no_new = repairs = calculations = 0
     last_error = None
     evidence_returned = False
+    not_available = ""
+    # The latest answer whose only issues were shape checks, with what it said the tools do not give; it stands when a
+    # later repair breaks a hard check, instead of an answer code writes about the change.
+    earlier: tuple[InvestigationReport, str, str] | None = None
 
     def complete_evidence() -> list[str]:
         """Run the calls the focus needs that the model skipped, within the tool budget; return the IDs code added."""
@@ -613,17 +658,28 @@ def investigate(
                         return stopped("diminishing_information")
                     notes.append(f"{label} was already called; do not repeat calls.")
                     continue
-                if tool_calls >= budgets.max_tool_calls:
-                    return stopped("tool_budget_reached")
-                tool_calls += 1
+                calculation = call.tool == CALCULATE
+                if calculation:
+                    if calculations >= budgets.max_calculations:
+                        add("tool_error", f"{label}: calculation budget reached", new=False)
+                        notes.append(f"No calculations are left ({budgets.max_calculations} used); finish with the "
+                                     "evidence you have.")
+                        continue
+                    calculations += 1
+                else:
+                    if tool_calls >= budgets.max_tool_calls:
+                        return stopped("tool_budget_reached")
+                    tool_calls += 1
                 calls.add(signature)
                 try:
                     record = tools.call(call.tool, scope, **call.arguments)
                 except (ToolInputError, UnsupportedToolError, TypeError) as error:
-                    no_new += 1
                     add("tool_error", f"{label}: {error}", new=False)
-                    if no_new >= budgets.max_no_new_evidence:
-                        return stopped("diminishing_information")
+                    if not calculation:
+                        # A formula that does not compute is fixed at the next step; the calculation budget bounds it.
+                        no_new += 1
+                        if no_new >= budgets.max_no_new_evidence:
+                            return stopped("diminishing_information")
                     notes.append(f"{label} failed: {error}")
                     continue
                 is_new = record.evidence_id not in seen
@@ -654,28 +710,72 @@ def investigate(
                     decision, answer=answer,
                     claims=decision.claims if has_unknown else (*decision.claims, Claim(closing, "unknown")),
                 )
+            decision = replace(decision, claims=tuple(_as_sentence(claim) for claim in decision.claims))
             facts = _evidence_claims(registry)
             add("facts_recorded", f"code recorded {len(facts)} facts from the evidence")
             decision = replace(decision, claims=(*facts, *(claim for claim in decision.claims if claim.fact is None)))
             report = InvestigationReport(scope, decision.claims, decision.stop_reason, decision.answer)  # type: ignore[arg-type]
             claim_issues = _finish_issues(decision, question_class)
             if not claim_issues:
-                claim_issues = list(validate_report(report, registry).issues)
+                claim_issues = list(validate_report(report, registry, question).issues)
+            if claim_issues and repairs >= budgets.max_repairs:
+                # On the last try a sentence of the model's that is not part of the answer (the unknown) no longer sinks
+                # the answer: code writes the unknown itself and checks the answer on its own.
+                settled = replace(
+                    decision,
+                    claims=(*facts, Claim(_default_unknown(question_class, reading), "unknown")),
+                    stop_reason=decision.stop_reason if decision.stop_reason in FINISH_STOPS else "minimum_sufficient_answer",
+                    not_available="" if any(ch.isdigit() for ch in without_dates(decision.not_available))
+                    else decision.not_available,
+                )
+                settled_report = InvestigationReport(scope, settled.claims, settled.stop_reason, settled.answer)  # type: ignore[arg-type]
+                if not (_finish_issues(settled, question_class) or validate_report(settled_report, registry, question).issues):
+                    add("unknown_replaced", "code wrote the unknown sentence: "
+                        + "; ".join(sorted({issue.code for issue in claim_issues})))
+                    decision, report, claim_issues = settled, settled_report, []
             issues = claim_issues + (answer_problems(decision.answer) if decision.answer and not claim_issues else [])
+            not_available = decision.not_available if not claim_issues else ""
+            if not_available:
+                # The answer says first what the evidence cannot give, so what it leads with and covers is not checked
+                # against the asks that thing would have answered.
+                add("not_available", not_available)
+                issues = [issue for issue in issues if issue.code not in SHAPE_CODES]
+                if not decision.answer.strip():
+                    reason = NOT_AVAILABLE_REFUSAL.format(not_available.rstrip("."))
+                    return result(
+                        "refusal", "not_available", question_class, refusal=reason, refusal_reason=reason,
+                        refusal_scope=SUPPORTED_ITEMS, missing_kind="method", missing_item=not_available,
+                        reading=reading,
+                    )
             if not issues:
                 add("finish", decision.stop_reason)
                 return _report_result(report, decision.stop_reason)
             rejected = f" | answer: {decision.answer}" if decision.answer else ""
             add("validation_rejected", "; ".join(sorted({issue.code for issue in issues})) + rejected)
+            shape_only = (not claim_issues and all(issue.code in SHAPE_CODES for issue in issues)
+                          and leads_with_a_value(decision.answer))
+            if shape_only:
+                earlier = (report, decision.stop_reason, not_available)
             if repairs >= budgets.max_repairs:
-                if (not claim_issues and all(issue.code in SHAPE_CODES for issue in issues)
-                        and leads_with_a_value(decision.answer)):
+                if shape_only:
                     # What the answer leads with is a matter of shape: the model's answer stands, since one written by
                     # code would answer the question's asks no better.
                     add("answer_kept", "the model's answer is kept although it still fails: "
                         + "; ".join(sorted({issue.code for issue in issues})))
                     add("finish", decision.stop_reason)
                     return _report_result(report, decision.stop_reason)
+                prefix = valid_prefix(decision.answer) if not claim_issues else ""
+                if prefix:
+                    add("answer_kept", f"the answer's first {len(answer_sentences(prefix))} sentence(s) are kept; the "
+                        "rest failed: " + "; ".join(sorted({issue.code for issue in issues})))
+                    add("finish", decision.stop_reason)
+                    return _report_result(replace(report, answer=prefix), decision.stop_reason)
+                if earlier is not None:
+                    kept_report, kept_reason, not_available = earlier
+                    add("answer_kept", "an earlier answer is kept, whose only issues were shape checks; the last one "
+                        "failed: " + "; ".join(sorted({issue.code for issue in issues})))
+                    add("finish", kept_reason)
+                    return _report_result(kept_report, kept_reason)
                 if not claim_issues:
                     add("finish", decision.stop_reason)
                     return _report_result(
@@ -748,12 +848,16 @@ def _unapplied_control_asked(
     applied. With `selection_only` (a question read as a definition), only a question about the selection itself
     counts ("this billing path", the selected value), since "what does billing path mean?" needs no filter.
     """
+    # A definition question may name the refund basis ("why does switching to Refund date change refunds?"): the Data
+    # Guide defines both bases, and the basis changes figures, not definitions.
+    controls = [control for control in (context.unapplied_controls if context else ())
+                if not (selection_only and control.startswith("Refund basis:"))]
     if selection_only and not _SELECTION.search(question):
-        names = [part.strip() for control in (context.unapplied_controls if context else ())
+        names = [part.strip() for control in controls
                  for part in control.partition(": ")[2].split(" (")[0].split(",") if len(part.strip()) > 3]
         if not any(name.lower() in question.lower() for name in names):
             return None
-    for control in context.unapplied_controls if context else ():
+    for control in controls:
         label, _, value = control.partition(": ")
         value = value.split(" (")[0]
         words = UNAPPLIED_WORDS.get(label)
@@ -916,6 +1020,25 @@ def _needed_calls(
     ]
 
 
+def _as_sentence(claim: Claim) -> Claim:
+    """A model's unknown sentence with its missing full stop added by code, which needs no repair from the model. One
+    that starts in lower case is left as it is: it is usually a fragment ("whether ad spend caused it"), which the
+    model rewrites."""
+    text = claim.text.strip()
+    if claim.level != "unknown" or not text or not text[0].isupper() or text[-1] in ".!?。！？":
+        return claim
+    return replace(claim, text=f"{text}.")
+
+
+def _default_unknown(question_class: str, reading: ClassifyDecision) -> str:
+    """The unknown sentence code writes when the model's cannot stand: the part a partly answerable question cannot
+    answer, or what no question about this data can show."""
+    part = reading.unanswerable_part.strip().rstrip(".") if question_class == PARTIAL else ""
+    if part and not any(ch.isdigit() for ch in without_dates(part)):
+        return f"The data cannot show {part}."
+    return "The data cannot show why customers behaved this way."
+
+
 def _finish_issues(decision: FinishDecision, question_class: str) -> list[ValidationIssue]:
     issues = [
         ValidationIssue(
@@ -934,6 +1057,13 @@ def _finish_issues(decision: FinishDecision, question_class: str) -> list[Valida
             ValidationIssue(
                 "invalid_stop_reason",
                 f"stop_reason must be one of {sorted(FINISH_STOPS)}.",
+            )
+        )
+    if any(character.isdigit() for character in without_dates(decision.not_available)):
+        issues.append(
+            ValidationIssue(
+                "figures_in_not_available",
+                "Name what the evidence cannot give in words, with no figures, such as 'orders by quarter'.",
             )
         )
     return issues

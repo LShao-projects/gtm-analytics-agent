@@ -230,6 +230,35 @@ def counts_back(question: str) -> bool:
     return bool(_COUNTED_BACK.search(question)) and not _LOOKS_AHEAD.search(question)
 
 
+_COUNT_WORDS = {"two": 2, "three": 3, "six": 6, "twelve": 12}
+_YEAR_BACK = re.compile(r"\b(?:last|previous|past|prior)\s+years?\b|去年", re.IGNORECASE)
+_MONTHS_BACK = re.compile(r"\b(?:last|previous|past|prior|recent)\s+(\d+|two|three|six|twelve)\s+months?\b",
+                          re.IGNORECASE)
+
+
+def _restates_page(text: str, context: DashboardContext | None) -> bool:
+    """Whether a time counted back only restates the page's own setting: "the previous year" on a page that compares
+    with the previous year, or "the last six months" on a page that shows six months."""
+    if context is None or context.current_period is None:
+        return False
+    if _YEAR_BACK.fullmatch(text):
+        return context.comparison_mode == "Previous year"
+    months = _MONTHS_BACK.fullmatch(text)
+    if months is None:
+        return False
+    count = months.group(1).lower()
+    return int(_COUNT_WORDS.get(count, count if count.isdigit() else 0)) == context.current_period.month_count
+
+
+def unreadable_time(question: str, context: DashboardContext | None = None) -> bool:
+    """Whether the question names a time the agent cannot turn into whole months (a week, a day, a time counted back
+    from today), leaving out a time that only restates the page's periods, which the page already gives."""
+    times = [match.group(0) for match in _UNREADABLE_TIME.finditer(question)]
+    if counts_back(question):
+        times += [match.group(0) for match in _COUNTED_BACK.finditer(question)]
+    return any(not _restates_page(text, context) for text in times)
+
+
 TIME_CLARIFICATION = ClarificationRequest(
     field="current_period",
     question="Which months should I use? I read whole months, quarters and years, such as June 2014, Q1 2014 or 2013.",
@@ -264,7 +293,7 @@ def resolve_scope(
     if basis_error is not None:
         return basis_error
 
-    if _UNREADABLE_TIME.search(normalized_question) or counts_back(normalized_question):
+    if unreadable_time(normalized_question, context):
         return TIME_CLARIFICATION
     coverage = context.coverage if context is not None else None
     asked = _named_periods(normalized_question)

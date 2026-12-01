@@ -398,3 +398,29 @@ def test_a_code_written_answer_for_an_empty_selection_says_there_were_no_session
     answer = render_answer(compose_answer(claims, tools.registry), tools.registry)
     assert answer.startswith("There were no sessions and no orders from ad content g_ad_2")
     assert "Gross revenue" in answer and "$0.00" in answer
+
+
+@needs_database
+def test_a_time_that_restates_the_pages_own_periods_reads_them_and_any_other_still_asks():
+    from investigation.orchestrator import _unapplied_control_asked
+
+    six = DatePeriod.from_months("2014-09", "2015-02")
+    previous_year = _context(period=six, mode="Previous year")
+    for question in ("What was the order rate in each period and the change versus the previous year?",
+                     "Over the last six months, how did the order rate change?"):
+        scope = resolve_scope(question, previous_year, asks_change=True, revenue_basis="Gross")
+        assert isinstance(scope, ResolvedScope) and scope.current_period == six
+        assert scope.comparison_period == DatePeriod.from_months("2013-09", "2014-02")
+    for context, question in ((previous_year, "What happened last week?"),
+                              (previous_year, "How did revenue change over the last 3 months?"),
+                              (_context(period=six, mode="Previous period"), "Versus the previous year, how did it change?")):
+        assert isinstance(resolve_scope(question, context, asks_change=True, revenue_basis="Gross"), ClarificationRequest)
+
+    purchase_date = DashboardContext(
+        page="Products & Refunds", current_period=LATEST_12, comparison_period=None, comparison_mode="None",
+        filters=FilterSpec(), revenue_basis="Gross",
+        unapplied_controls=("Refund basis: Purchase date (the agent dates refunds by refund date)",))
+    definition = "Why does the refund amount change when I switch from Purchase date to Refund date?"
+    assert _unapplied_control_asked(definition, purchase_date, selection_only=True) is None
+    assert _unapplied_control_asked("What were Purchase date refunds for each product?", purchase_date) == (
+        "Refund basis", "Purchase date")

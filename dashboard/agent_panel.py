@@ -33,7 +33,7 @@ from investigation import (
 )
 from investigation.context import data_coverage
 from investigation.orchestrator import PreviousTurn
-from investigation.facts import format_value, signed_money
+from investigation.facts import calculation_text, format_value, signed_money
 
 MAX_LIVE_RUNS_PER_SESSION = 30
 MAX_THREAD_ENTRIES = 6
@@ -267,10 +267,13 @@ EVIDENCE_METHODS = {
     "thank-you page ÷ sessions, as on the Website Funnel page. Change in sessions = current-period sessions minus "
     "comparison-period sessions.",
     "funnel_breakdown": "Sessions lost = sessions that reached the step minus those that reached the next one. Step "
-    "conversion = sessions that reach the next step ÷ sessions at this step.",
+    "conversion = sessions that reach the next step ÷ sessions at this step. Overall observed conversion = sessions that "
+    "reached the thank-you page ÷ landing sessions.",
     "product_breakdown": "Each product's recorded refunds in the current period, dated when the refund was recorded, "
     "and its share of all refunds; its gross revenue, units and gross margin (revenue minus COGS); and its "
     "purchase-cohort refund rate = items bought in the period that were later refunded ÷ items bought.",
+    "calculate": "Arithmetic on values from the evidence above, computed by code: the formula shows each value it "
+    "read. Not available means a divisor was zero or a value it needs does not exist.",
 }
 
 
@@ -354,6 +357,11 @@ def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame
                     for row in payload["steps"]
                 ],
                 columns=["Step", "Sessions reaching it", "Step conversion", "Sessions lost"],
+            )
+        elif record.tool_name == "calculate":
+            frame = pd.DataFrame(
+                [(payload["label"], payload["shown"], calculation_text(payload["value"], str(payload["unit"])))],
+                columns=["Calculation", "Formula", "Result"],
             )
         elif record.tool_name == "product_breakdown":
             frame = pd.DataFrame(

@@ -209,3 +209,9 @@ def test_relationship_reference_covers_each_logical_join_once():
         ("order_items", "order_item_refunds"),
     ]
     assert len(pairs) == len(set(pairs))
+
+
+def test_the_data_guide_explains_which_months_are_reported():
+    rows = {row[0]: row for row in METRIC_GUIDES["Executive Overview"]}
+    coverage = rows["Reporting Month Coverage"][1]
+    assert "March 2012" in coverage and "March 2015" in coverage and "April 2012 to February 2015" in coverage

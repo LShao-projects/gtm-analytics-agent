@@ -13,15 +13,18 @@ from the evidence you reference.
 
 _TOOLS = """\
 Tools (each call returns an evidence record with an ID such as EV-001):
-- revenue_summary (no arguments): revenue in both periods and the change, and sessions and orders in each period
-  (:sessions, :orders, :comparison_sessions, :comparison_orders).
+- revenue_summary (no arguments): revenue in both periods and the change, and in each period the measures the
+  Executive Overview cards show: sessions, orders, order rate, average order value, gross and net revenue, recorded
+  refunds, refund event ratio, gross margin and margin after recorded refunds (:orders for the current period,
+  :comparison_orders for the comparison period; the evidence line lists every name).
 - revenue_decomposition (no arguments): how much of the revenue change came from Sessions, Order rate and Gross AOV
   (plus Recorded-refund impact for Net revenue), with each measure's value in both periods. These are accounting
   contributions, not causes.
 - segment_contributions (argument dimension, one of: Traffic source, UTM source, Campaign, Device, Session type):
   how much each segment's revenue moved.
 - funnel_steps (no arguments): conversion at each website-funnel step in both periods; it shows where in the
-  purchase path the order rate moved.
+  purchase path the order rate moved. It also gives the overall observed conversion (landing to thank-you page) in
+  both periods: {EV-002:overall:from}, {EV-002:overall:to} and its change {EV-002:overall}.
 - product_refunds (no arguments): recorded refunds by product in both periods.
 Every tool reads only the traffic the page's filters select, so a question about the filtered group (for example
 mobile sessions or Paid Social when the page is filtered to them) is answered by the same tools.
@@ -29,7 +32,8 @@ These four need a comparison period. The next four read the current period alone
 - revenue_trend (no arguments): revenue month by month across the current period (two months or more): where it
   started, ended, peaked and was lowest, and the largest rise and the largest drop from one month to the next, each
   split into Sessions, Order rate and Gross AOV.
-- segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue, sessions, orders,
+- segment_breakdown (argument dimension, as above): each segment's revenue, share of revenue (:share, not a share of
+  sessions), sessions, orders,
   order rate and revenue per session (:revenue_per_session) in the current period, and for Traffic source, Campaign,
   Device and Session type its final observed conversion (:final_conversion, sessions that reached the thank-you page,
   the Website Funnel page's measure; the order rate is a different measure); with a comparison period, also its
@@ -37,11 +41,19 @@ These four need a comparison period. The next four read the current period alone
   which segment's sessions grew or fell.
 A question that names a UTM source (gsearch, bsearch, socialbook, also written G Search or B Search) is about the UTM
 source dimension; one that names a campaign (nonbrand, brand, pilot, desktop_targeted) is about Campaign.
-- funnel_breakdown (no arguments): each website-funnel step's sessions reaching it, step conversion and sessions lost
-  in the current period.
-- product_breakdown (no arguments): each product in the current period: recorded refunds and their share, gross
-  product revenue (:revenue), units sold (:units), gross margin (:gross_margin) and purchase-cohort refund rate
-  (:cohort_refund_rate, items bought in the period that were later refunded).
+- funnel_breakdown (no arguments): each website-funnel step in the current period: sessions that reached its first
+  page (:reached), sessions lost (the plain reference), sessions that went on to its second page (:continued) and its
+  step conversion (:conversion); and the overall observed conversion, landing to thank-you page ({EV-003:overall}).
+- product_breakdown (no arguments): each product in the current period: recorded refunds and their share of all
+  recorded refunds (:share), gross product revenue (:revenue), units sold (:units), gross margin (:gross_margin) and
+  purchase-cohort refund rate (:cohort_refund_rate, items bought in the period that were later refunded).
+- calculate (arguments label, expression, unit): arithmetic on values already in the evidence, for a figure no
+  evidence row gives: a share of sessions or units, a growth rate, a difference between two values, a per-unit or
+  per-session value, a margin percentage. expression joins evidence references with + - * / and parentheses and has
+  no typed number, such as ({EV-001:orders} - {EV-001:comparison_orders}) / {EV-001:comparison_orders}; label says
+  what the result is ("orders growth"); unit is percent for a ratio, share or growth rate, pp for a difference
+  between two rates, currency, integer or number. Call it once the records it reads are in the evidence, at most six
+  times; its record shows the formula with each value, and {EV-005:value} cites the result.
 """
 
 _INVESTIGATE = """\
@@ -69,6 +81,11 @@ When the resolved scope has no comparison period, use the tools that read the cu
   dimension asked about (all four only when the question names none), funnel_breakdown, or product_breakdown.
 When the scope has a comparison period but the question asks only about the current period (which source brings the
 most revenue), use those same tools.
+When the question asks for a figure no evidence row gives (a share of sessions or units, a growth rate, a difference,
+a per-unit or per-session value, a margin percentage), first call the tool whose rows hold its parts, then calculate
+it from them and cite the result. Never cite a row that holds another measure in its place: a segment's :share is
+its share of revenue, a product's :share its share of recorded refunds, a funnel step's :reached the sessions at its
+first page and its :conversion that one step's rate, not the overall conversion.
 An evidence line ending in "Moved against the change: X" names the contributor that offset most of the change.
 If revenue_decomposition is unavailable (a period has no sessions or no orders), the change cannot be split into
 its parts: say so in the answer and cite that record.
@@ -93,14 +110,20 @@ analyst answers a manager in conversation: answer the question that was asked, t
   most, adding {EV-004:nonbrand}."); "how much did refunds change growth?" gives the Recorded-refund impact. When no
   row fits an ask (no step got worse, no source lost sessions), say so plainly and give the value that shows it. A
   follow-up answers only what it adds to the earlier answer.
-- Never type a number, even one the question states ("exactly $0", "20%"): cite the evidence value instead. Name a
+- Never type a number, even one the question states ("exactly $0", "20%"): cite the evidence value instead. The one
+  exception is a number the question states as a threshold, written right after a comparison word: "No: revenue per
+  session was {EV-003:value}, below $1." Name a
   period by its label as the scope gives it (Apr 2012, Mar 1, 2014–Feb 28, 2015) or as "this month"; never spell a
   number out in words. When the
   selection has no sessions, orders or units, say so in words ("no sessions", "no revenue") and cite the record that
   shows it; when a row the question names is not in a breakdown ("no Paid Social sessions"), say so and cite that
   breakdown.
-- Never answer Yes or No to whether something caused a change; give what the evidence shows moved, and leave the cause
+- Never answer Yes to whether something caused a change. A question whether the data proves or shows that something
+  caused it is answered No, because the evidence shows contributions, not causes; then give what moved. Any other
+  question whether something caused a change gets no Yes or No: give what the evidence shows moved, and leave the cause
   to the unknown sentence.
+- When the selection has no sessions, orders or units, say so and cite the record that shows it; a rate with nothing
+  to divide by is Not available, not 0%, and its reference shows Not available.
 - When the reading says the question asks yes or no, the first word is Yes or No, followed by the value that shows it:
   "No: recorded refunds worked against the rise, taking {EV-002:Recorded-refund impact:size}."
 - For a question about the page's months, the first sentence names the month that moved most in the asked direction,
@@ -171,6 +194,11 @@ analyst answers a manager in conversation: answer the question that was asked, t
 unknown: one complete sentence, starting with a capital letter and without digits, saying what the data cannot show;
 for partially_answerable, the part you cannot answer and the data it would need, written to close the answer. Always
 write one.
+not_available: when the question asks for something that no evidence row and no calculation from the evidence can
+give (a measure no tool reads, such as orders by quarter or margin by traffic source), name it in a short phrase with
+no figures. Code then starts the answer by saying the tools do not give it, so your answer gives only what the
+evidence does show of the question, or is empty when it shows nothing that was asked. Never give another measure in
+its place. Leave it empty when the evidence or a calculation answers every part.
 stop_reason is supported_conclusion, minimum_sufficient_answer or data_boundary.
 """
 
@@ -195,12 +223,16 @@ question_class, exactly one of:
 - metric_definition: asks what one or more dashboard metrics, fields, tables, traffic sources or campaigns mean, how
   they are calculated, how two of them differ, or how a rate with no denominator is shown. It does not ask for a
   value, a comparison of values, or why a number changed: "what is the Billing → Thank-you rate for this billing
-  path?" and "B Search has zero revenue; did it have zero sessions?" ask for values, not definitions.
+  path?" and "B Search has zero revenue; did it have zero sessions?" ask for values, not definitions. A question that
+  asks how many, how much or what share is a value question, even when it names a metric or a funnel step; so is one
+  that asks whether a selection had no sessions, orders or units, even when it also asks how such a rate is shown.
 - supported_investigation: asks how or why revenue, sessions, order rate, average order value or refunds changed
   (between two periods, or across the months the page shows, such as "what made revenue drop in this chart?"), or
   how one period breaks down (which traffic source, campaign, device or session type brings the most revenue or has
   the highest order rate, where the funnel loses the most sessions, which product has the most refunds), and the
-  tools can answer all of it, including vague questions such as "why did revenue change here?". This includes which
+  tools can answer all of it, including vague questions such as "why did revenue change here?". A figure computed
+  from what the tools give (a share, a growth rate, a difference, a per-unit or per-session value, a margin
+  percentage, the overall funnel conversion) is supported: the calculate tool works it out from the evidence. This includes which
   traffic source, UTM source or campaign gained the most sessions, and which product has the most revenue, units,
   gross margin, refunds or the highest purchase-cohort refund rate in one period. Product figures are for one period
   only, and a comparison of billing pages, landing pages or product-detail pages needs a method the tools do not have
@@ -232,7 +264,8 @@ revenue_basis: Gross when the question asks about gross revenue (before refunds)
 A question that only says "revenue" is not_stated.
 asks (supported_investigation and partially_answerable): what the question asks for, in the order it asks, at most
 three items; each item is one of:
-- change: how much or why the whole measure changed, as in "why did revenue change?";
+- change: how much or why the whole measure changed, as in "why did revenue change?"; with measure set when the
+  measure is not revenue, such as orders, aov, gross_margin or refund_event_ratio;
 - term, with term set to Sessions, Order rate, Gross AOV or Recorded-refund impact: one part of the change, as in
   "how much did refunds change growth?" (Recorded-refund impact) or "did AOV contribute $0?" (Gross AOV);
 - against: what moved against the change, offset it, or got worse while the whole improved, as in "did any step get
@@ -242,15 +275,20 @@ three items; each item is one of:
   sessions?" (UTM source, sessions_change) or "which source has the highest revenue per session?" (Traffic source,
   revenue_per_session);
 - funnel_step, with measure when it names one: which funnel step moved most, is lowest or loses the most sessions;
+  a step's measures are lost, reached (sessions at its first page), continued (sessions that went on to its second
+  page, so sessions that reached the thank-you page are the Billing → Thank-you step's continued) and conversion;
 - product, with measure when it names one: which product has the most refunds, revenue, units or gross margin, or the
   highest purchase-cohort refund rate (cohort_refund_rate).
+A measure named share is a share of revenue (of recorded refunds for products); a question about a share of sessions
+or units names measure sessions or units, since that share is calculated from them.
 A question with several parts lists each ("which step improved most, and which got worse?" is funnel_step, then
 against; "which product has the most refund dollars, and is it the one with the highest refund rate?" is product with
 measure refunds, then product with measure cohort_refund_rate).
 yes_no (supported_investigation and partially_answerable): true when the question asks yes or no ("did", "does",
-"is", "was", "were refunds the main reason?"), false otherwise. It is false when the question asks whether something
-caused a change ("did the mobile decline cause the increase?"): the data shows contributions, not causes, so it
-cannot answer yes or no.
+"is", "was", "were refunds the main reason?"), false otherwise. A question whether the data proves or shows a cause
+("does the low conversion prove that social ads caused it?") is yes_no true, and its answer is No. It is false when
+the question asks whether something caused a change ("did the mobile decline cause the increase?"): the data shows
+contributions, not causes, so it cannot answer yes or no.
 answerable_part (supported_investigation and partially_answerable): a short phrase with no figures naming what you
 will answer, such as "how gross revenue changed and where the change came from"; a month such as June 2014 may keep
 its year.
@@ -266,8 +304,8 @@ requested figure would need, not the figure the question asks for.
 DEFINE_RULES = """\
 Choose which Data Guide definitions answer the question, using action lookup with topics set
 to labels copied exactly from the list below, at most three. Code prints the definitions; you
-write nothing else. A question whether a rate with no sessions, orders or units is 0% or Not
-available is answered by the current page's "Rates With a Zero Denominator" label. When a metric name appears on several pages, prefer the current page's
+write nothing else. A question only about how a rate with no sessions, orders or units is shown (0% or Not
+available) is answered by the current page's "Rates With a Zero Denominator" label. When a metric name appears on several pages, prefer the current page's
 label unless the question names another page. If no label answers the question (for example it
 asks what a good value is, or for advice), return an empty topics list.
 """

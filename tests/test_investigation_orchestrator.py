@@ -1,4 +1,5 @@
 import itertools
+from dataclasses import replace
 import json
 
 import pytest
@@ -225,7 +226,9 @@ def test_a_rejected_report_is_repaired_once(analytics_db):
     assert "claim_level_not_allowed" in client.views[5].last_error
 
 
-def test_a_report_that_stays_invalid_is_withheld(analytics_db):
+def test_invalid_model_text_that_stays_invalid_is_never_shown(analytics_db):
+    """On the last try the model's unknown sentence and answer still type a number: code writes the unknown and the
+    answer from the verified facts, so none of the model's text is shown."""
     bad = FinishDecision(
         (
             Claim("", "verified_fact", ("EV-001",), "revenue_change"),
@@ -236,10 +239,12 @@ def test_a_report_that_stays_invalid_is_withheld(analytics_db):
     )
     result, _ = _run(analytics_db, [CLASSIFY, SUMMARY, bad, bad], budgets=Budgets(max_repairs=1))
 
-    assert result.status == "failure"
-    assert result.stop_reason == "validation_failure"
-    assert result.report is None
-    assert "uncited_number" in {issue.code for issue in result.issues}
+    kinds = [step.kind for step in result.trace]
+    assert result.status == "report"
+    assert "unknown_replaced" in kinds and "answer_by_code" in kinds
+    assert "1,234" not in result.answer
+    assert [claim.text for claim in result.report.claims if claim.level == "unknown"] == [
+        "The data cannot show why customers behaved this way."]
 
 
 def test_finish_stop_reason_must_be_a_finishing_one(analytics_db):
@@ -1363,3 +1368,28 @@ def test_a_partly_answerable_answer_that_repeats_the_limit_is_sent_back_once():
     assert "limit_in_answer" not in {i.code for i in answer_issues(fact, scope, registry, partial=True)}
     assert "limit_in_answer" in {i.code for i in answer_issues(limit, scope, registry, partial=True)}
     assert "limit_in_answer" not in {i.code for i in answer_issues(limit, scope, registry)}
+
+
+def test_a_partly_answerable_yes_or_no_question_keeps_its_no(analytics_db):
+    """"Does the data prove that cutting ad spend caused the drop?" asks yes or no: its No stands after the opening that
+    says what can and cannot be answered."""
+    asked = replace(PARTIAL, yes_no=True)
+    answer = ("No: revenue changed {EV-001:change}, as sessions added {EV-002:Sessions:size}, partly offset by the order "
+              "rate ({EV-002:Order rate}).")
+    result, _ = _run(analytics_db, [asked, SUMMARY, DECOMPOSITION, finish_with(answer)],
+                     question="Does the data prove that cutting ad spend caused the change from April 2014 to May 2014?")
+
+    assert result.status == "report", result.issues
+    assert result.answer.startswith("I can show how gross revenue changed, but not whether cutting ad spend caused the "
+                                    "drop. No: revenue changed")
+
+
+def test_code_adds_the_full_stop_an_unknown_sentence_lacks(analytics_db):
+    sloppy = FinishDecision(
+        (Claim("The dataset has no ad-spend data", "unknown"),), "supported_conclusion", ANSWER)
+    result, client = _run(analytics_db, [CLASSIFY, SUMMARY, DECOMPOSITION, SEGMENT_BATCH, sloppy])
+
+    assert result.status == "report", result.issues
+    assert "validation_rejected" not in _kinds(result)
+    assert [claim.text for claim in result.report.claims if claim.level == "unknown"] == [
+        "The dataset has no ad-spend data."]

@@ -9,10 +9,11 @@ from typing import Literal, Optional, Protocol
 
 from pydantic import BaseModel
 
-from investigation.facts import BREAKDOWN_FIELDS
+from investigation.facts import BREAKDOWN_FIELDS, SUMMARY_MEASURES
 from investigation.models import Ask, Claim
 from investigation.prompts import build_prompt, system_rules
-from investigation.tools import SUPPORTED_SEGMENT_DIMENSIONS, TOOL_NAMES
+from investigation.calculate import CALCULATION_UNITS
+from investigation.tools import CALCULATE, SUPPORTED_SEGMENT_DIMENSIONS, TOOL_NAMES
 
 
 class ProviderError(RuntimeError):
@@ -37,7 +38,8 @@ class ModelView:
 FOCUSES = ("revenue", "order_rate", "sessions", "aov", "refunds")
 # The parts of a revenue change a question may ask about, and the measures a breakdown row may be asked for.
 ASK_TERMS = ("Sessions", "Order rate", "Gross AOV", "Recorded-refund impact")
-ASK_MEASURES = tuple(sorted({name for _, _, _, fields in BREAKDOWN_FIELDS.values() for name in fields}))
+ASK_MEASURES = tuple(sorted({name for _, _, _, fields in BREAKDOWN_FIELDS.values() for name in fields}
+                            | set(SUMMARY_MEASURES)))
 MAX_ASKS = 3
 
 
@@ -85,6 +87,8 @@ class FinishDecision:
     stop_reason: str
     answer: str = ""
     thought: str = ""
+    # What the question asks for that no evidence value or calculation from the evidence gives, named without figures.
+    not_available: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,6 +158,10 @@ class _AskOut(BaseModel):
 class _CallOut(BaseModel):
     tool: Literal[TOOL_NAMES]  # type: ignore[valid-type]
     dimension: Optional[Literal[SUPPORTED_SEGMENT_DIMENSIONS]] = None  # type: ignore[valid-type]
+    # calculate only: what the result is, the formula over evidence references, and how the result is shown.
+    label: Optional[str] = None
+    expression: Optional[str] = None
+    unit: Optional[Literal[CALCULATION_UNITS]] = None  # type: ignore[valid-type]
 
 
 class _StepOut(BaseModel):
@@ -165,6 +173,7 @@ class _StepOut(BaseModel):
     stop_reason: Optional[Literal["supported_conclusion", "minimum_sufficient_answer", "data_boundary"]] = None
     answer: list[str] = []
     unknown: str = ""
+    not_available: str = ""
 
 
 class _LookupOut(BaseModel):
@@ -305,11 +314,15 @@ def _to_decision(step: BaseModel) -> Decision:
         return LookupDecision(tuple(step.topics))
     assert isinstance(step, _StepOut)
     if step.action == "call_tools":
-        calls = tuple(
-            ToolDecision(call.tool, {"dimension": call.dimension} if call.dimension else {}, step.thought)
-            for call in step.calls
-        )
+        calls = tuple(ToolDecision(call.tool, _arguments(call), step.thought) for call in step.calls)
         return calls[0] if len(calls) == 1 else ToolBatch(calls, step.thought)
     claims = (Claim(step.unknown.strip(), "unknown"),) if step.unknown.strip() else ()
     answer = "\n".join(sentence.strip() for sentence in step.answer if sentence.strip())
-    return FinishDecision(claims, step.stop_reason or "", answer, step.thought)
+    return FinishDecision(claims, step.stop_reason or "", answer, step.thought, step.not_available.strip())
+
+
+def _arguments(call: _CallOut) -> dict[str, object]:
+    """A tool call's arguments: a dimension for the segment tools, the formula, its label and unit for calculate."""
+    if call.tool == CALCULATE:
+        return {"expression": call.expression or "", "label": call.label or "", "unit": call.unit or ""}
+    return {"dimension": call.dimension} if call.dimension else {}

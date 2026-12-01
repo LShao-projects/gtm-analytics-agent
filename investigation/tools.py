@@ -19,6 +19,7 @@ from dashboard.metrics import (
     segment_contributions as calculate_segment_contributions,
 )
 from dashboard.models import DatePeriod
+from investigation.calculate import CALCULATION_UNITS, CalculationError, calculate as evaluate_formula
 from investigation.evidence import EvidenceRecord, EvidenceRegistry
 from investigation.models import ResolvedScope
 
@@ -33,7 +34,9 @@ SUPPORTED_SEGMENT_DIMENSIONS = (
 CHANGE_TOOLS = ("revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
 # Tools that read the current period alone, so they work without a comparison period.
 PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
-TOOL_NAMES = ("revenue_summary", *CHANGE_TOOLS, *PERIOD_TOOLS)
+# Arithmetic on values already in the evidence; it reads no data of its own.
+CALCULATE = "calculate"
+TOOL_NAMES = ("revenue_summary", *CHANGE_TOOLS, *PERIOD_TOOLS, CALCULATE)
 # The one-period tool to use instead of a change tool when the scope has no comparison period.
 # The dimensions the Website Funnel page compares final observed conversion by (UTM source is not among them).
 FUNNEL_SEGMENT_DIMENSIONS = ("Device", "Traffic source", "Campaign", "Session type")
@@ -102,6 +105,7 @@ class InvestigationTools:
             "segment_breakdown": self.segment_breakdown,
             "funnel_breakdown": self.funnel_breakdown,
             "product_breakdown": self.product_breakdown,
+            CALCULATE: self.calculate,
         }
         tool = tools.get(tool_name)
         if tool is None:
@@ -435,13 +439,14 @@ class InvestigationTools:
         )
 
     def funnel_breakdown(self, scope: ResolvedScope) -> EvidenceRecord:
-        """Each website-funnel step in the current period: sessions that reached it, step conversion and sessions
-        lost."""
+        """Each website-funnel step in the current period: sessions that reached its first page, those that went on to
+        its second page, step conversion and sessions lost; and the overall observed conversion."""
         frame = funnel_summary(self.database_path, scope.filters, scope.current_period)
         steps = [
             {
                 "transition": str(row.transition),
                 "reached": int(previous.sessions),
+                "continued": int(row.sessions),
                 "conversion": _clean_value(row.step_conversion),
                 "lost": int(row.drop_off),
             }
@@ -500,3 +505,18 @@ class InvestigationTools:
             {"revenue_basis": scope.revenue_basis, "total": total, "products": rows},
         )
 
+    def calculate(self, scope: ResolvedScope, *, expression: str = "", label: str = "", unit: str = "") -> EvidenceRecord:
+        """Arithmetic on values already in the evidence (a share, a growth rate, a difference, a per-unit value): the
+        formula reads only evidence references, and the record keeps the formula with each input's value."""
+        label, expression = " ".join(str(label or "").split()), " ".join(str(expression or "").split())
+        if not label:
+            raise ToolInputError("Name what the calculation gives in label, such as 'Paid Search share of sessions'.")
+        if unit not in CALCULATION_UNITS:
+            raise ToolInputError(f"unit is one of {', '.join(CALCULATION_UNITS)}")
+        try:
+            result = evaluate_formula(expression, self.registry)
+        except CalculationError as error:
+            raise ToolInputError(str(error)) from error
+        return self.registry.register(
+            CALCULATE, scope, {"label": label, "expression": expression, "unit": unit, **result}
+        )

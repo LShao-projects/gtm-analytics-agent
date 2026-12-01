@@ -24,6 +24,7 @@ from investigation.facts import (
     row_labels,
     row_shares,
     split_reference,
+    summary_field,
 )
 from investigation.models import FACT_LEVELS, Ask, Claim, InvestigationReport, ResolvedScope
 
@@ -216,7 +217,7 @@ def _fact_issues(claim: Claim, records: list[EvidenceRecord]) -> list[Validation
     return issues
 
 
-def _free_text_issues(claim: Claim, scope: ResolvedScope) -> list[ValidationIssue]:
+def _free_text_issues(claim: Claim, scope: ResolvedScope, question: str = "") -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     if claim.fact is not None or claim.key is not None:
         issues.append(
@@ -229,7 +230,7 @@ def _free_text_issues(claim: Claim, scope: ResolvedScope) -> list[ValidationIssu
         issues.append(
             ValidationIssue("empty_claim_text", f"{claim.level} claims need text.")
         )
-    if _has_uncited_number(claim.text, scope):
+    if _has_uncited_number(_without_compared_numbers(claim.text, question), scope):
         issues.append(
             ValidationIssue(
                 "uncited_number",
@@ -249,7 +250,7 @@ def _free_text_issues(claim: Claim, scope: ResolvedScope) -> list[ValidationIssu
 
 
 def _claim_issues(
-    claim: Claim, scope: ResolvedScope, registry: EvidenceRegistry
+    claim: Claim, scope: ResolvedScope, registry: EvidenceRegistry, question: str = ""
 ) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     is_fact = claim.level in FACT_LEVELS
@@ -282,7 +283,7 @@ def _claim_issues(
         else:
             records.append(record)
     issues.extend(
-        _fact_issues(claim, records) if is_fact else _free_text_issues(claim, scope)
+        _fact_issues(claim, records) if is_fact else _free_text_issues(claim, scope, question)
     )
     return issues
 
@@ -370,6 +371,16 @@ def _names(words: str, label: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(_words(label))}(?!\w)", words) is not None
 
 
+def _names_step(words: str, label: str) -> bool:
+    """Whether prose already reduced by `_words` names a funnel step by its two pages in order, as in "landing sessions
+    that went on to the products page" for Landing → Products."""
+    first, arrow, second = label.partition("→")
+    if not arrow:
+        return False
+    pages = [re.escape(_words(page.strip())) for page in (first, second)]
+    return re.search(rf"(?<!\w){pages[0]}(?!\w).*(?<!\w){pages[1]}(?!\w)", words) is not None
+
+
 # Other words that name a decomposition term, as the code-written answers themselves name it.
 _TERM_NAMES = {
     "recorded-refund impact": ("recorded refunds", "recorded refund"),
@@ -390,7 +401,7 @@ def _unnamed_rows(sentence: str, registry: EvidenceRegistry) -> list[str]:
             continue
         names = (label, display_label(label),
                  *(_TERM_NAMES.get(label.casefold(), ()) if record.tool_name == "revenue_decomposition" else ()))
-        if not any(_names(prose, name) for name in names):
+        if not any(_names(prose, name) for name in names) and not _names_step(prose, label):
             missing.append(label)
     return missing
 
@@ -577,13 +588,50 @@ def _examples(rows: list[AskRow], ask: Ask) -> str:
     return ", ".join(reference(*row) for row in rows[:4])
 
 
+# The decomposition term whose values a summary measure repeats.
+_SUMMARY_TERMS = {"sessions": "Sessions", "order_rate": "Order rate", "aov": "Gross AOV"}
+
+
+def _with_inputs(sentence: str, registry: EvidenceRegistry, depth: int = 0) -> str:
+    """The sentence with the references each calculation it cites was computed from added after it, so a calculated
+    value (a share of a row, a row's growth) counts as giving a value of the rows it reads; and a summary measure's
+    value (the average order value in either period, or its change) counts as giving the decomposition term that
+    holds the same measure."""
+    added = []
+    decomposition = next((record.evidence_id for record in registry.records
+                          if record.tool_name == "revenue_decomposition" and record.as_dict().get("available") is not False),
+                         None)
+    for match in REFERENCE.finditer(sentence):
+        record = registry.get(match.group(1))
+        if record is None or depth >= 3:
+            continue
+        if record.tool_name == "calculate":
+            inputs = " ".join(str(item["reference"]) for item in record.as_dict()["inputs"])
+            added.append(_with_inputs(inputs, registry, depth + 1))
+        elif record.tool_name == "revenue_summary" and decomposition and match.group(2):
+            field = summary_field([part.strip() for part in match.group(2).split(":")]) or ""
+            measure = field.split(":")[0].removeprefix("comparison_")
+            if measure in _SUMMARY_TERMS:
+                added.append(f"{{{decomposition}:{_SUMMARY_TERMS[measure]}:to}}")
+    return " ".join([sentence, *added])
+
+
+def _cites_calculation(sentence: str, registry: EvidenceRegistry) -> bool:
+    """Whether a sentence cites a calculation's result. A calculation is made for a figure no evidence row gives, the
+    one the question asks for, so a first sentence that gives one answers the question."""
+    return any((record := registry.get(match.group(1))) is not None and record.tool_name == "calculate" and match.group(2)
+               for match in REFERENCE.finditer(sentence))
+
+
 def _ask_issues(sentences: list[str], asks: tuple[Ask, ...], registry: EvidenceRegistry) -> list[ValidationIssue]:
     """Issues when the first sentence does not give a value for the first ask, or no sentence gives one for a later ask;
     an ask with no evidence row is not held to it."""
+    calculated_first = _cites_calculation(sentences[0], registry)
+    sentences = [_with_inputs(sentence, registry) for sentence in sentences]
     issues = []
     first = asks[0]
     rows = ask_rows(first, registry)
-    if first.item != "change" and rows and not _cites(sentences[0], rows, registry):
+    if first.item != "change" and rows and not calculated_first and not _cites(sentences[0], rows, registry):
         issues.append(ValidationIssue(
             "asked_item_not_first",
             f"The question asks {_ask_words(first)}, so the first sentence answers that with its value, such as "
@@ -636,7 +684,14 @@ _BARE_AFTER_LEAD_IN = re.compile(
     r"\s+\{EV-\d+\}", re.IGNORECASE)
 # A breakdown of the current period alone; "from" before one of its values presents a current value as a start.
 _ONE_PERIOD_BREAKDOWNS = frozenset({"segment_breakdown", "funnel_breakdown", "product_breakdown"})
-_FROM_REFERENCE = re.compile(r"\bfrom\s+\{(EV-\d+):([^{}]+)\}", re.IGNORECASE)
+_CHANGE_VERB = (r"(?:fell|falls?|rose|rises?|grew|grows?|dropped|drops?|declined|increased|decreased|went|moved|"
+                r"changed|climbed|slipped|jumped|edged|shrank|improved|worsened)")
+# A one-period value presented as the start of a change: after a change verb ("fell from {EV-003:mobile}") or before
+# "to" and another value ("from {EV-003:mobile} to {EV-002:…}"). "Orders from {EV-003:Direct:sessions} sessions" says
+# where the orders came from, so it is not one.
+_FROM_REFERENCE = re.compile(
+    rf"\b{_CHANGE_VERB}\b(?:\s+[\w-]+){{0,3}}?\s+from\s+\{{(EV-\d+):([^{{}}]+)\}}"
+    rf"|\bfrom\s+\{{(EV-\d+):([^{{}}]+)\}}(?=[^.{{}}]{{0,40}}?\bto\s+\{{)", re.IGNORECASE)
 _YES_OR_NO = re.compile(r"\W*(?:yes|no)\b", re.IGNORECASE)
 
 
@@ -653,11 +708,45 @@ def _numbers_without_words(sentence: str) -> bool:
 
 
 _EARLIER, _LATER = {"comparison", "from"}, {"current", "to"}
+_SUMMARY_FROM_TO = re.compile(r"\bfrom\s+\{(EV-\d+):([^{}]+)\}\s+to\s+\{(EV-\d+):([^{}]+)\}", re.IGNORECASE)
+# The measures of an asked change that the revenue decomposition splits (None is revenue itself).
+_DECOMPOSED_MEASURES = (None, "revenue", "sessions", "order_rate", "refunds", "aov", "recorded_refunds")
+# A number the question itself states, repeated right after a comparison word ("below $1", "more than 20%").
+_COMPARED_NUMBER = re.compile(
+    r"\b(?:above|below|over|under|exceed(?:s|ed|ing)?|(?:more|less|fewer|greater|higher|lower|rather)\s+than|"
+    r"at\s+(?:least|most)|not|instead\s+of)\s+(\$?\d+(?:,\d{3})*(?:\.\d+)?%?)", re.IGNORECASE)
+_STATED_NUMBER = re.compile(r"\$?\d+(?:,\d{3})*(?:\.\d+)?%?")
+
+
+def _without_compared_numbers(text: str, question: str) -> str:
+    """The answer without the numbers the question states where they follow a comparison word, so "below $1" answers
+    "is it above $1?"; any other typed number still counts as one."""
+    stated = set(_STATED_NUMBER.findall(question))
+    return _COMPARED_NUMBER.sub(lambda match: " " if match.group(1) in stated else match.group(0), text)
+
+
+def _summary_period(path: str) -> tuple[str, bool] | None:
+    """(measure, whether it is the comparison period's value) for a reference to one period of a summary measure."""
+    field = summary_field([part.strip() for part in path.split(":")])
+    if field is None or field in ("change", "size") or ":" in field:
+        return None
+    if field in ("current", "comparison"):
+        return "revenue", field == "comparison"
+    if field.startswith("comparison_"):
+        return field[len("comparison_"):], True
+    return field, False
 
 
 def _reversed_periods(sentence: str, registry: EvidenceRegistry | None = None) -> bool:
     """Whether a sentence cites a value's later period before its earlier one, as in "fell from {EV-001:current} to
-    {EV-001:comparison}"; the order of the references is checked, not the words around them."""
+    {EV-001:comparison}"; the order of the references is checked, not the words around them. A summary measure named
+    by its period ("from {EV-001:aov} to {EV-001:comparison_aov}") is checked where "from" leads into it."""
+    for match in _SUMMARY_FROM_TO.finditer(sentence):
+        if registry is None or match.group(1) != match.group(3) or _tool(registry, match.group(1)) != "revenue_summary":
+            continue
+        start, end = _summary_period(match.group(2)), _summary_period(match.group(4))
+        if start and end and start[0] == end[0] and not start[1] and end[1]:
+            return True
     seen_later: set[tuple[str, str]] = set()
     for match in REFERENCE.finditer(sentence):
         label, field = split_reference(match.group(2) or "", _tool(registry, match.group(1)) if registry else "")
@@ -691,9 +780,10 @@ def answer_issues(
         render_answer(answer, registry)
     except FactError as error:
         issues.append(ValidationIssue(error.code, str(error)))
-    if _has_uncited_number(REFERENCE.sub(" ", answer), scope):
+    if _has_uncited_number(_without_compared_numbers(REFERENCE.sub(" ", answer), question), scope):
         issues.append(
-            ValidationIssue("uncited_number", "Write every number as an evidence reference such as {EV-001:change}.")
+            ValidationIssue("uncited_number", "Write every number as an evidence reference such as {EV-001:change}; a "
+                                              "number the question states may follow a comparison word, as in 'below $1'.")
         )
     sentences = answer_sentences(answer)
     if any(not REFERENCE.sub(" ", sentence).strip(" .,;:!?") for sentence in sentences):
@@ -745,8 +835,8 @@ def answer_issues(
         ))
     late = list(dict.fromkeys(
         match.group(0) for match in _FROM_REFERENCE.finditer(answer)
-        if _tool(registry, match.group(1)) in _ONE_PERIOD_BREAKDOWNS
-        and split_reference(match.group(2), _tool(registry, match.group(1)))[1] != "sessions_before"
+        if _tool(registry, evidence_id := match.group(1) or match.group(3)) in _ONE_PERIOD_BREAKDOWNS
+        and split_reference(match.group(2) or match.group(4), _tool(registry, evidence_id))[1] != "sessions_before"
     ))
     if late:
         issues.append(ValidationIssue(
@@ -776,10 +866,15 @@ def answer_issues(
             "yes_no_not_first",
             "The question asks yes or no: start the first sentence with Yes or No, then give the value that shows it.",
         ))
-    leads_with_change = not asked or asked[0].item == "change"
+    # The decomposition splits revenue, so only a change in revenue or one of its terms leads with what moved most; a
+    # change in another measure (orders, revenue per session) is answered with that measure.
+    leads_with_change = (not asked or asked[0].item == "change") and (
+        not asked or asked[0].measure in _DECOMPOSED_MEASURES)
+    first = _with_inputs(sentences[0], registry) if sentences else ""
     if (leads_with_change and sentences and scope.comparison_period is not None and term is not None
-            and not _gives_value(sentences[0], decomposition.evidence_id, term)
-            and not any(_gives_value(sentences[0], evidence_id, label) for evidence_id, label in _primary_rows(registry))):
+            and not _cites_calculation(sentences[0], registry)
+            and not _gives_value(first, decomposition.evidence_id, term)
+            and not any(_gives_value(first, evidence_id, label) for evidence_id, label in _primary_rows(registry))):
         issues.append(
             ValidationIssue(
                 "reason_not_first",
@@ -818,11 +913,11 @@ def answer_issues(
 
 
 def validate_report(
-    report: InvestigationReport, registry: EvidenceRegistry
+    report: InvestigationReport, registry: EvidenceRegistry, question: str = ""
 ) -> ValidationResult:
     issues: list[ValidationIssue] = []
     for claim in report.claims:
-        issues.extend(_claim_issues(claim, report.scope, registry))
+        issues.extend(_claim_issues(claim, report.scope, registry, question))
     issues.extend(_completeness_issues(report))
 
     cited = dict.fromkeys(

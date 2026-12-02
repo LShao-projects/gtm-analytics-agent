@@ -3,6 +3,43 @@
 The agent is graded against frozen question cases and compared with a baseline that uses no LLM. Code checks every
 value that can be computed; an AI judge from a different model line checks only the text the model wrote.
 
+```mermaid
+%%{init: {"flowchart": {"curve": "step"}}}%%
+flowchart LR
+    W["<b>Write questions</b><br/>AI drafts"]:::ai
+    C["<b>Compute answers</b><br/>two programs, must agree<br/>Code"]:::code
+    R["<b>Review and freeze</b><br/>Student approves"]:::student
+    A["<b>Agent answers</b><br/>3 runs per question<br/>AI: gpt-5.4-mini"]:::ai
+    B["<b>Baseline answers</b><br/>keyword rules, no LLM<br/>Code"]:::code
+    N["<b>Check numbers</b><br/>Code"]:::code
+    M["<b>Check meaning</b><br/>AI judge: o3"]:::ai
+    S["<b>Score</b><br/>agent vs baseline<br/>Code"]:::code
+    F["<b>Read the failures</b><br/>Student"]:::student
+    X["<b>Fix the agent,<br/>draft NEW questions</b><br/>AI"]:::ai
+
+    W --> C --> R
+    R --> A & B
+    A & B --> N --> M --> S
+    S --> F --> X
+    X -. next test set .-> W
+
+    classDef student fill:#FBE9E3,stroke:#B0472A,color:#5A1F0E
+    classDef ai fill:#ECEBFB,stroke:#4F46C8,color:#26215C
+    classDef code fill:#EEEFF3,stroke:#5E6172,color:#1C1D24
+```
+
+Colors show who did each step: coral is the student, purple an AI (an LLM), gray code with no LLM. Each pass through
+the loop uses a new test set, frozen before the agent sees it. Questions passed (all 3 runs) per pass:
+
+| Test set | Agent | Baseline (no LLM) |
+|---|---|---|
+| Test 1 | 9/10 | 8/10 |
+| Test 2 | 7/8 | 5/8 |
+| Test 3 | 11/13 | 9/13 |
+| **Final (T3)** | **15/20** | **7/20** |
+
+The map below names the file behind each step.
+
 ```
 write questions ──► compute answers twice ──► review, freeze ──► run agent / baseline ──► grade ──► score
  t3.py               build_cases.py            cases/*.json        run_eval.py             grader.py   results/<run>/
@@ -15,28 +52,60 @@ write questions ──► compute answers twice ──► review, freeze ──�
 All files sit in one folder; this map says which step of the loop above each one belongs to. Files marked
 "T3 only" were written for the last test set; the rest serve every test set.
 
-| Step | File | What it does |
-|---|---|---|
-| Write questions | [`t3.py`](t3.py) (T3 only) | Each T3 item's page, settings and intent; draws its time window with a fixed seed from windows no earlier case uses |
-| | [`t3_slots.json`](t3_slots.json) (T3 only) | The drawn settings of every T3 item, written by `t3.py` |
-| | [`write_t3_questions.py`](write_t3_questions.py) (T3 only) | Asks a different model (`gpt-5.5`) to word each main-set question from its page and intent, without seeing the agent |
-| | [`t3_questions.json`](t3_questions.json) (T3 only) | That model's prompt, reply and date, kept as the record of the wording |
-| Compute answers twice | [`build_cases.py`](build_cases.py) | Defines the earlier cases, reads T3's from `t3.py`, computes every expected value with the agent's tools and the dashboard's metric functions, compares it with `independent.py`, and writes a case file only when both agree; `--freeze` records the user's approval |
-| | [`independent.py`](independent.py) | The second computation: plain SELECTs over the six raw tables and pandas, importing neither `dashboard.metrics` nor `investigation.tools` |
-| Review and freeze | [`cases/`](cases/) | One frozen JSON file per case: question, page settings, contract type, expected values, approval |
-| | [`gold-set.md`](gold-set.md) | Contract table (what each question type must output), splits, and the history of every freeze and move |
-| | [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the user reviewed before T3 was frozen |
-| Run | [`run_eval.py`](run_eval.py) | Runs the agent or the baseline on one split, grades every run, and writes a folder in `results/` |
-| | [`baseline.py`](baseline.py) | The no-LLM baseline: keyword routing, a fixed set of tool calls, answers written by code |
-| | [`answers.py`](answers.py) | Writes a run's `answers.md`: each question beside the complete answer the dashboard would show |
-| Grade | [`grader.py`](grader.py) | Code checks per question type: status, scope, numbers, main driver, segments, branch, figures |
-| | [`judge.py`](judge.py), [`judge.md`](judge.md) | The AI judge (`o3`) and its seven rules; it reads only text the model wrote |
-| | [`regrade.py`](regrade.py) | Re-judges stored runs without running the agent again |
-| Check the judge | [`judge_validation.json`](judge_validation.json) | The 45 human-labeled rows the judge was checked against |
-| | [`judge_review.py`](judge_review.py) → [`judge-validation.md`](judge-validation.md) | The Chinese review table of those labels |
-| Score | [`results/`](results/) | One folder per run: `summary.md`, `answers.md`, `runs.jsonl` (full traces) and `code_under_test.patch` (uncommitted code the run used) |
-| | [`t3_results.py`](t3_results.py) → [`results/t3-results.md`](results/t3-results.md) (T3 only) | Joins T3's two run folders (the quota ran out partway) into one result table |
-| Other | [`build_examples.py`](build_examples.py) | Writes the dashboard's example replays (`dashboard/examples.json`) from passed runs |
+### 1. Write questions
+
+| File | What it does |
+|---|---|
+| [`t3.py`](t3.py) (T3 only) | Each T3 item's page, settings and intent; draws its time window with a fixed seed from windows no earlier case uses |
+| [`t3_slots.json`](t3_slots.json) (T3 only) | The drawn settings of every T3 item, written by `t3.py` |
+| [`write_t3_questions.py`](write_t3_questions.py) (T3 only) | Asks a different model (`gpt-5.5`) to word each main-set question from its page and intent, without seeing the agent |
+| [`t3_questions.json`](t3_questions.json) (T3 only) | That model's prompt, reply and date, kept as the record of the wording |
+
+### 2. Compute answers twice
+
+| File | What it does |
+|---|---|
+| [`build_cases.py`](build_cases.py) | Defines the earlier cases, reads T3's from `t3.py`, computes every expected value with the agent's tools and the dashboard's metric functions, compares it with `independent.py`, and writes a case file only when both agree; `--freeze` records the user's approval |
+| [`independent.py`](independent.py) | The second computation: plain SELECTs over the six raw tables and pandas, importing neither `dashboard.metrics` nor `investigation.tools` |
+
+### 3. Review and freeze
+
+| File | What it does |
+|---|---|
+| [`cases/`](cases/) | One frozen JSON file per case: question, page settings, contract type, expected values, approval |
+| [`gold-set.md`](gold-set.md) | Contract table (what each question type must output), splits, and the history of every freeze and move |
+| [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the user reviewed before T3 was frozen |
+
+### 4. Run
+
+| File | What it does |
+|---|---|
+| [`run_eval.py`](run_eval.py) | Runs the agent or the baseline on one split, grades every run, and writes a folder in `results/` |
+| [`baseline.py`](baseline.py) | The no-LLM baseline: keyword routing, a fixed set of tool calls, answers written by code |
+| [`answers.py`](answers.py) | Writes a run's `answers.md`: each question beside the complete answer the dashboard would show |
+
+### 5. Grade
+
+| File | What it does |
+|---|---|
+| [`grader.py`](grader.py) | Code checks per question type: status, scope, numbers, main driver, segments, branch, figures |
+| [`judge.py`](judge.py), [`judge.md`](judge.md) | The AI judge (`o3`) and its seven rules; it reads only text the model wrote |
+| [`regrade.py`](regrade.py) | Re-judges stored runs without running the agent again |
+| [`judge_validation.json`](judge_validation.json) | The 45 human-labeled rows the judge was checked against |
+| [`judge_review.py`](judge_review.py) → [`judge-validation.md`](judge-validation.md) | The Chinese review table of those labels |
+
+### 6. Score
+
+| File | What it does |
+|---|---|
+| [`results/`](results/) | One folder per run: `summary.md`, `answers.md`, `runs.jsonl` (full traces) and `code_under_test.patch` (uncommitted code the run used) |
+| [`t3_results.py`](t3_results.py) → [`results/t3-results.md`](results/t3-results.md) (T3 only) | Joins T3's two run folders (the quota ran out partway) into one result table |
+
+### Other
+
+| File | What it does |
+|---|---|
+| [`build_examples.py`](build_examples.py) | Writes the dashboard's example replays (`dashboard/examples.json`) from passed runs |
 
 Case-file prefixes: `D` and `F` development; `H` (test 1), `T` (test 2) and `T2` (test 3), each run once and then
 used for development; `G` development cases for settings the others miss; `T3` the last test, `P` its probes of

@@ -122,18 +122,18 @@ def test_review_document_shows_each_complete_reply_and_the_evidence_a_consistenc
 
     rows = [
         {"id": "J-1", "split": "development", "criterion": MISSING_ITEM, "case_id": "D-11", "answer": "ad spend",
-         "label": "PASS", "why": "same item", "source": {"system": "agent", "experiment": "v2 第 5 轮", "runs": [1]},
+         "label": "PASS", "why": "same item", "source": {"system": "agent", "experiment": "v2 round 5", "runs": [1]},
          "reply": {"kind": "refusal", "text": "This question needs ad spend, which the dashboard data does not contain, so I cannot answer this question."}},
         {"id": "J-2", "split": "held_out", "criterion": CONSISTENT, "case_id": "D-01", "answer": "Revenue rose [EV-001].",
          "label": "FAIL", "why": "wrong direction", "evidence": ["EV-001 (revenue_summary): Gross revenue fell."],
-         "source": {"system": "constructed", "base": "v2 第 5 轮 D-01 的真实回答", "change": "把下降改成上升"},
+         "source": {"system": "constructed", "base": "the real answer to D-01 in v2 round 5", "change": "changed a fall into a rise"},
          "reply": {"kind": "answer", "text": "Revenue rose [EV-001]."}},
     ]
     document = review_document(rows)
     refusal_row = next(line for line in document.splitlines() if line.startswith("| J-1 |"))
     evidence_row = next(line for line in document.splitlines() if line.startswith("| J-2 |"))
     assert "This question needs **ad spend**, which the dashboard data does not contain" in refusal_row
-    assert "| 缺失项 | D-11<br>What was our ROAS in June 2014? |" in refusal_row
-    assert "（judge 对照的证据：EV-001 (revenue_summary): Gross revenue fell.）" in evidence_row
-    assert "假答案：在 v2 第 5 轮 D-01 的真实回答里，把下降改成上升" in evidence_row and evidence_row.endswith("| FAIL | wrong direction |")
-    assert "共 2 行：调整用 1 行，只判一次的 1 行；建议 PASS 1 行，FAIL 1 行。" in document
+    assert "| Missing item | D-11<br>What was our ROAS in June 2014? |" in refusal_row
+    assert "(evidence the judge compares with: EV-001 (revenue_summary): Gross revenue fell.)" in evidence_row
+    assert "constructed: in the real answer to D-01 in v2 round 5, changed a fall into a rise" in evidence_row and evidence_row.endswith("| FAIL | wrong direction |")
+    assert "2 rows: 1 used to refine the rules, 1 judged once; 1 labeled PASS, 1 FAIL." in document

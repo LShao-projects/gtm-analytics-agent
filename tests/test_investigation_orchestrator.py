@@ -994,7 +994,7 @@ def test_a_landing_page_question_with_no_landing_page_selected_is_answered(analy
     assert result.status == "report"
 
 
-@pytest.mark.parametrize("question", ["What happened in the funnel last week?", "上周 funnel 发生了什么？"])
+@pytest.mark.parametrize("question", ["What happened in the funnel last week?", "\u4e0a\u5468 funnel \u53d1\u751f\u4e86\u4ec0\u4e48\uff1f"])
 def test_a_past_time_the_reader_can_name_in_months_is_asked_back_instead_of_refused(analytics_db, question):
     result, _ = _run(analytics_db, [ClassifyDecision("unsupported_capability", "method", "weekly trends")],
                      question=question)
@@ -1052,7 +1052,7 @@ def _item_registry():
     [
         ("Which recorded contribution moved against the change?", ("against", None)),
         ("What offset the increase?", ("against", None)),
-        ("哪一项是反向的？", ("against", None)),
+        ("\u54ea\u4e00\u9879\u662f\u53cd\u5411\u7684\uff1f", ("against", None)),
         ("Which campaign moved most?", ("segment", "Campaign")),
         ("Which traffic source grew the most?", ("segment", "Traffic source")),
         ("Which device drove it?", ("segment", "Device")),

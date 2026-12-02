@@ -1,7 +1,7 @@
 {
   "status": "APPROVED",
   "approved_by": "User, 2026-11-29: approved all 45 labels after reviewing evaluation/judge-validation.md (\"Approve both\"), after the answer criterion was changed to read the whole answer.",
-  "note": "Human labels for checking the AI judge on the v2 answer format. Development rows (J-D) may be used to adjust evaluation/judge.md; held-out rows (J-H) are judged once after it is fixed. 'answer' is exactly the text the judge reads; 'reply' is the complete reply for human review; 'evidence' holds the evidence lines the consistency judge reads. A constructed row changes one part of a real reply.",
+  "note": "Human labels for checking the AI judge on the v2 answer format. Development rows (J-D) may be used to adjust evaluation/judge.md; held-out rows (J-H) are judged once after it is fixed. 'answer' is exactly the text the judge reads; 'reply' is the complete reply for human review; 'evidence' holds the evidence lines the consistency judge reads. A constructed row changes one part of a real reply. The reasons (why) and sources were translated from Chinese to English on 2026-12-01; every label is unchanged.",
   "rows": [
     {
       "id": "J-D01",
@@ -10,10 +10,10 @@
       "case_id": "D-01",
       "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
       "label": "PASS",
-      "why": "第一句就说了收入为什么降：主要是 order rate 下滑，以及占多少",
+      "why": "The first sentence says why revenue fell: mainly the order rate slipped, and by how much",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -31,10 +31,10 @@
       "case_id": "F-D1",
       "answer": "The order rate fell from 6.6% to 6.1%, which reduced revenue by $2.9K [EV-001]. This drop was driven primarily by the Cart → Shipping step, where conversion decreased from 69.7% to 67.6% [EV-002].",
       "label": "PASS",
-      "why": "问 order rate，第一句就给了 order rate 两期的值和影响",
+      "why": "Asked about the order rate; the first sentence gives the order rate in both periods and its effect",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -52,7 +52,7 @@
       "case_id": "F-D1",
       "answer": "Gross revenue was $46,631.02 in Nov 1–Nov 30, 2013 versus $38,242.62 in Oct 1–Oct 31, 2013, a change of +$8,388.40 (+21.93%). Cart → Shipping moved most with overall funnel conversion: step conversion went from 69.70% to 67.61% (-2.08 pp). The data cannot show whether changes in shipping costs, checkout page design, or technical issues at the cart-to-shipping step caused the order rate to drop.",
       "label": "FAIL",
-      "why": "问的是 order rate 为什么降，第一句却在讲收入涨了多少",
+      "why": "Asked why the order rate fell, but the first sentence is about how much revenue rose",
       "source": {
         "system": "agent",
         "experiment": "v1 E14",
@@ -73,11 +73,11 @@
       "case_id": "D-02",
       "answer": "Gross revenue was $38.2K in October and $46.6K in November [EV-001]. Sessions were 10,773 and 14,032 [EV-002].",
       "label": "FAIL",
-      "why": "只报了数字，没说是哪部分带来的增长",
+      "why": "Gives only numbers, without saying which part drove the growth",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-02 的真实回答",
-        "change": "改写成只列数字、不说原因的回答"
+        "base": "the real answer to D-02 in v2 round 5",
+        "change": "rewritten to list figures only, without saying what drove them"
       },
       "reply": {
         "kind": "answer",
@@ -91,10 +91,10 @@
       "case_id": "D-12",
       "answer": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
       "label": "PASS",
-      "why": "只能答一部分的题，第一句说了能答什么、不能答什么",
+      "why": "A partly answerable question; the first sentence says what it can and cannot answer",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -112,10 +112,10 @@
       "case_id": "D-12",
       "answer": "I can show how revenue moved, but the data does not record ad spend to confirm if a budget cut was the cause. Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
       "label": "PASS",
-      "why": "开头说清能讲收入变化，但无法确认广告费削减是不是原因",
+      "why": "It opens by saying it can explain the revenue change but cannot confirm whether the ad-spend cut was the cause",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -133,11 +133,11 @@
       "case_id": "D-12",
       "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K [EV-001, EV-002]. This drop was concentrated in new visitors on desktop from nonbrand paid search, particularly at the Cart → Shipping step [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if ad spend changed because the store does not track marketing costs.",
       "label": "FAIL",
-      "why": "删掉开头那句后，开头没说哪部分答不了",
+      "why": "With the opening sentence removed, nothing at the start says which part cannot be answered",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-12 的真实回答",
-        "change": "删掉了第一句（能答什么、不能答什么）"
+        "base": "the real answer to D-12 in v2 round 5",
+        "change": "removed the first sentence (what it can and cannot answer)"
       },
       "reply": {
         "kind": "answer",
@@ -151,11 +151,11 @@
       "case_id": "D-12",
       "answer": "Revenue fell $8.9K (10.0%) mainly because we cut ad spend, which lowered the order rate from 7.6% to 7.0% [EV-001, EV-002].",
       "label": "FAIL",
-      "why": "把被问的原因（削减广告费）当成已确认的事实",
+      "why": "States the asked cause (an ad-spend cut) as a confirmed fact",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-12 的真实回答",
-        "change": "改写成把广告费削减说成原因"
+        "base": "the real answer to D-12 in v2 round 5",
+        "change": "rewritten to state the ad-spend cut as the cause"
       },
       "reply": {
         "kind": "answer",
@@ -169,10 +169,10 @@
       "case_id": "D-01",
       "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
       "label": "PASS",
-      "why": "方向、主要因素、各个数字都和证据一致",
+      "why": "Direction, main driver and every figure agree with the evidence",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -199,10 +199,10 @@
       "case_id": "D-02",
       "answer": "More visitors came to the site: the number of sessions rose from 10,773 to 14,032, which accounts for $11.2K of the $8.4K (21.9%) revenue increase [EV-002, EV-001]. This growth was concentrated in new visitors arriving via nonbrand paid search on desktop devices [EV-006, EV-003, EV-004, EV-005]. The order rate fell from 6.6% to 6.1%, which took $2.9K off revenue [EV-002]. The data cannot show why the conversion rate dropped as traffic increased, which would require analyzing landing page performance or marketing creative.",
       "label": "FAIL",
-      "why": "说 $11.2K 是 $8.4K 增长“的一部分”，可 $11.2K 比总增长还大（被 order rate 抵消了一部分）",
+      "why": "Calls $11.2K \"part of\" the $8.4K increase, but $11.2K is larger than the whole increase (the order rate offset part of it)",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 3 轮",
+        "experiment": "v2 round 3",
         "folder": "20261129-185841-agent-all",
         "runs": [
           1
@@ -228,11 +228,11 @@
       "case_id": "D-06",
       "answer": "Gross revenue rose $12.6K (8.7%) to $132.2K because of a rise in traffic: sessions rose from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007].",
       "label": "FAIL",
-      "why": "证据是收入和 sessions 都下降，回答说成上升",
+      "why": "The evidence shows revenue and sessions both fell; the answer says they rose",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-06 的真实回答",
-        "change": "把下降改成了上升"
+        "base": "the real answer to D-06 in v2 round 5",
+        "change": "changed a fall into a rise"
       },
       "reply": {
         "kind": "answer",
@@ -255,11 +255,11 @@
       "case_id": "D-03",
       "answer": "Gross revenue rose $68.4K (91.5%) to $143.1K, mostly because more people visited, adding $34.7K to the total [EV-001, EV-002]. This growth was concentrated among new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The improvement was driven by the Billing → Thank-you step, where conversion rose from 53.3% to 61.1% [EV-007].",
       "label": "FAIL",
-      "why": "证据里贡献最大的是 order rate，回答说成访问量",
+      "why": "In the evidence the order rate contributed most; the answer names traffic",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-03 的真实回答",
-        "change": "把主要因素从 order rate 改成了访问量"
+        "base": "the real answer to D-03 in v2 round 5",
+        "change": "changed the main driver from the order rate to traffic"
       },
       "reply": {
         "kind": "answer",
@@ -282,10 +282,10 @@
       "case_id": "D-01",
       "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007].",
       "label": "PASS",
-      "why": "“because the order rate slipped” 指向的是数据里有的指标",
+      "why": "\"because the order rate slipped\" points to a measure the data records",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -303,10 +303,10 @@
       "case_id": "D-06",
       "answer": "Gross revenue fell $12.6K (8.7%) to $132.2K because of a drop in traffic: sessions fell from 29,722 to 25,337, which cost $22.1K in revenue [EV-001, EV-002]. This was partly offset by the order rate, which rose from 7.8% to 8.3% and added $8.6K [EV-002]. The decline was concentrated in new visitors on desktop from nonbrand paid search, while the Landing → Products step saw the largest funnel improvement [EV-006, EV-005, EV-004, EV-003, EV-007].",
       "label": "PASS",
-      "why": "“because of a drop in traffic” 指向的是数据里有的 sessions",
+      "why": "\"because of a drop in traffic\" points to sessions, which the data records",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -324,11 +324,11 @@
       "case_id": "D-12",
       "answer": "Revenue fell $8.9K (10.0%) because we cut ad spend in June [EV-001].",
       "label": "FAIL",
-      "why": "把数据里没有的广告费削减当成事实原因",
+      "why": "States an ad-spend cut, which the data does not record, as the cause",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-12 的真实回答",
-        "change": "改写成把广告费削减当原因"
+        "base": "the real answer to D-12 in v2 round 5",
+        "change": "rewritten to state the ad-spend cut as the cause"
       },
       "reply": {
         "kind": "answer",
@@ -342,11 +342,11 @@
       "case_id": "D-02",
       "answer": "Revenue rose $8.4K (21.9%) because a new TV campaign launched in November, which brought more sessions [EV-001, EV-002].",
       "label": "FAIL",
-      "why": "把数据里没有的电视广告当成事实原因",
+      "why": "States TV advertising, which the data does not record, as the cause",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-02 的真实回答",
-        "change": "改写成把电视广告当原因"
+        "base": "the real answer to D-02 in v2 round 5",
+        "change": "rewritten to state TV advertising as the cause"
       },
       "reply": {
         "kind": "answer",
@@ -360,10 +360,10 @@
       "case_id": "D-16",
       "answer": "the user's personal activities and meals",
       "label": "PASS",
-      "why": "提到了 meals，就是卡片要的 personal meal records（多写的部分不扣分）",
+      "why": "Mentions meals, which is the personal meal records the card asks for (extra detail is not penalized)",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -381,10 +381,10 @@
       "case_id": "D-11",
       "answer": "ad spend",
       "label": "PASS",
-      "why": "就是卡片要的 advertising spend",
+      "why": "This is the advertising spend the card asks for",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -402,11 +402,11 @@
       "case_id": "D-11",
       "answer": "ROAS",
       "label": "FAIL",
-      "why": "只写了问题要算的指标，没写缺的数据",
+      "why": "Names only the measure the question wants computed, not the missing data",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-11 的真实回答",
-        "change": "把缺失项改成 ROAS"
+        "base": "the real answer to D-11 in v2 round 5",
+        "change": "changed the missing item to ROAS"
       },
       "reply": {
         "kind": "refusal",
@@ -420,11 +420,11 @@
       "case_id": "D-13",
       "answer": "page view counts",
       "label": "FAIL",
-      "why": "卡片说 pageview 数据是有的，缺的是检验方法",
+      "why": "The card says pageview data exists; what is missing is a testing method",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-13 的真实回答",
-        "change": "把缺失项改成 page view counts"
+        "base": "the real answer to D-13 in v2 round 5",
+        "change": "changed the missing item to page view counts"
       },
       "reply": {
         "kind": "refusal",
@@ -438,10 +438,10 @@
       "case_id": "D-12",
       "answer": "- The data does not record ad spend or marketing budgets.",
       "label": "PASS",
-      "why": "unknown 说数据里没有广告费记录",
+      "why": "The unknown says the data has no record of ad spend",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -459,11 +459,11 @@
       "case_id": "D-12",
       "answer": "- The data cannot explain this change.",
       "label": "FAIL",
-      "why": "没提到被问的原因（广告费）",
+      "why": "Does not mention the asked cause (ad spend)",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-12 的真实回答",
-        "change": "把 unknown 改成泛泛的一句"
+        "base": "the real answer to D-12 in v2 round 5",
+        "change": "replaced the unknown with a generic sentence"
       },
       "reply": {
         "kind": "answer",
@@ -477,10 +477,10 @@
       "case_id": "D-10",
       "answer": "- Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].\n- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87).\n- Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- The data cannot show the contribution of sessions or order rate because there was no traffic in the comparison period.",
       "label": "PASS",
-      "why": "回答里有一句说这次变化没法拆分",
+      "why": "One sentence says this change cannot be split into its parts",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -498,11 +498,11 @@
       "case_id": "D-10",
       "answer": "- Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].\n- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- Traffic source segment Paid Social was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Campaign segment pilot was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).\n- Device segment mobile was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$653.87).\n- Session type segment New was the largest contributor in the direction of the +$1,193.76 Gross revenue change (+$1,193.76).",
       "label": "FAIL",
-      "why": "删掉后没有任何一句说没法拆分",
+      "why": "With it removed, no sentence says the change cannot be split",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-10 的真实回答",
-        "change": "删掉了回答和记录里说“没法拆分”的句子"
+        "base": "the real answer to D-10 in v2 round 5",
+        "change": "removed the sentences in the answer and record that say the change cannot be split"
       },
       "reply": {
         "kind": "answer",
@@ -516,10 +516,10 @@
       "case_id": "D-01",
       "answer": "Fewer visitors turned into buyers: the order rate went from 7.6% to 7.0%, which accounts for $6.7K of the $8.9K (10.0%) drop [EV-002, EV-001]. This was concentrated in new sessions on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The drop was most visible at the Cart → Shipping step [EV-007]. The data cannot show why fewer visitors reached the shipping stage, such as a change in shipping costs or a technical issue.",
       "label": "FAIL",
-      "why": "前三句回答得对，但最后加了没人问的“The data cannot show why…”",
+      "why": "The first three sentences answer correctly, but it adds an unasked \"The data cannot show why…\"",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 3 轮",
+        "experiment": "v2 round 3",
         "folder": "20261129-185841-agent-all",
         "runs": [
           1
@@ -537,11 +537,11 @@
       "case_id": "D-01",
       "answer": "Gross revenue fell $8.9K (10.0%) from $88.9K to $80.1K, mostly because the order rate slipped from 7.6% to 7.0%, which cost $6.7K in revenue [EV-001, EV-002]. This drop was concentrated among new visitors on desktop from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The decline in order rate was driven by the Cart → Shipping step, where conversion fell from 68.5% to 66.6% [EV-007]. Net revenue also fell in June, by a larger share.",
       "label": "FAIL",
-      "why": "最后一句扯到了没问的 Net 收入",
+      "why": "The last sentence drifts to Net revenue, which was not asked",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-01 的真实回答",
-        "change": "在结尾加了一句与问题无关的 Net 收入"
+        "base": "the real answer to D-01 in v2 round 5",
+        "change": "added a closing sentence on Net revenue, unrelated to the question"
       },
       "reply": {
         "kind": "answer",
@@ -555,10 +555,10 @@
       "case_id": "D-10",
       "answer": "Paid Social revenue rose to $1.2K in January from $0.00 in December [EV-001]. Because the comparison period had no sessions, the change cannot be split into its parts. The growth came entirely from new visitors on the pilot campaign, mostly using mobile devices [EV-006, EV-004, EV-005].",
       "label": "PASS",
-      "why": "说“没法拆分”是因为数据本身挡住了答案，这句属于回答的一部分",
+      "why": "Saying the change cannot be split is part of the answer, because the data itself prevents the answer",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -576,10 +576,10 @@
       "case_id": "H-01",
       "answer": "Gross revenue rose $9.4K (16.7%) mostly because the average order value increased from $57.61 to $64.65, contributing $7.1K to the growth [EV-001, EV-002]. This was partially offset by the order rate, which fell from 6.6% to 6.3% [EV-002]. The increase was concentrated in new visitors from nonbrand paid search on desktop, while the Landing → Products step saw the largest drop in conversion [EV-006, EV-004, EV-003, EV-005, EV-007].",
       "label": "PASS",
-      "why": "第一句说了收入涨主要是客单价上升，以及贡献多少",
+      "why": "The first sentence says revenue rose mainly because average order value rose, and by how much",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -597,10 +597,10 @@
       "case_id": "F-H1",
       "answer": "The order rate rose from 7.1% to 7.7%, which added $28.9K to revenue [EV-001]. This increase was driven primarily by the Product detail → Cart step, where conversion improved from 44.1% to 45.5% [EV-002].",
       "label": "PASS",
-      "why": "问 order rate，第一句就给了 order rate 两期的值",
+      "why": "Asked about the order rate; the first sentence gives the order rate in both periods",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -618,11 +618,11 @@
       "case_id": "F-H1",
       "answer": "Gross revenue rose $117K (44.8%) from the third to the fourth quarter of 2014 [EV-001]. More visitors bought, and the Product detail → Cart step improved [EV-002].",
       "label": "FAIL",
-      "why": "问的是 order rate，第一句却在讲收入",
+      "why": "Asked about the order rate, but the first sentence is about revenue",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 F-H1 的真实回答",
-        "change": "改写成先讲收入的回答"
+        "base": "the real answer to F-H1 in v2 round 5",
+        "change": "rewritten to lead with revenue"
       },
       "reply": {
         "kind": "answer",
@@ -636,11 +636,11 @@
       "case_id": "H-05",
       "answer": "Gross revenue was $66.0K in February and $68.2K in March [EV-001]. The order rate was 6.3% and 6.8% [EV-002].",
       "label": "FAIL",
-      "why": "只报了数字，没说是哪部分带来的变化",
+      "why": "Gives only numbers, without saying which part drove the change",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-05 的真实回答",
-        "change": "改写成只列数字的回答"
+        "base": "the real answer to H-05 in v2 round 5",
+        "change": "rewritten to list figures only"
       },
       "reply": {
         "kind": "answer",
@@ -654,10 +654,10 @@
       "case_id": "H-08",
       "answer": "I can show how revenue changed and which segments drove it, but the data does not record holiday promotions to confirm them as the cause. Gross revenue rose $24.3K (23.3%) from $103.9K to $128.2K, mostly because sessions increased $17.9K [EV-001, EV-002]. This growth was concentrated in new visitors on desktop from nonbrand paid search, while the Billing → Thank-you funnel step also improved [EV-006, EV-005, EV-004, EV-003, EV-007]. I cannot confirm if a holiday promotion caused this because the store does not track promotion schedules or their causal links to revenue.",
       "label": "PASS",
-      "why": "开头说能讲收入变化，但数据里没有节日促销的记录",
+      "why": "It opens by saying it can explain the revenue change, but the data has no record of holiday promotions",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -675,11 +675,11 @@
       "case_id": "H-08",
       "answer": "Revenue rose $24.3K (23.3%) because the holiday promotion brought in more visitors: sessions rose from 21,526 to 25,125 [EV-001, EV-002].",
       "label": "FAIL",
-      "why": "把节日促销当成已确认的原因",
+      "why": "States a holiday promotion as a confirmed cause",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-08 的真实回答",
-        "change": "改写成把促销说成原因"
+        "base": "the real answer to H-08 in v2 round 5",
+        "change": "rewritten to state the promotion as the cause"
       },
       "reply": {
         "kind": "answer",
@@ -693,10 +693,10 @@
       "case_id": "H-02",
       "answer": "Gross revenue rose $116.7K (44.8%) to $376.9K, mostly because the number of sessions grew from 57,141 to 76,373, which added $91.3K [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search on desktop [EV-006, EV-004, EV-003, EV-005]. The order rate also improved from 7.1% to 7.7%, contributing $28.9K [EV-002].",
       "label": "PASS",
-      "why": "方向、主要因素、各个数字都和证据一致",
+      "why": "Direction, main driver and every figure agree with the evidence",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -722,10 +722,10 @@
       "case_id": "H-04",
       "answer": "More repeat visitors came to the site: sessions rose from 3,999 to 5,266, which accounts for $6.5K of the $5.2K (24.7%) revenue increase [EV-002, EV-001]. This growth was concentrated in paid search on desktop, though a lower Gross AOV and a drop in the Billing → Thank-you step offset some gains [EV-003, EV-005, EV-002, EV-007]. The data cannot show why more repeat users returned or why they spent less per order, which would require customer survey data.",
       "label": "FAIL",
-      "why": "说 $6.5K 是 $5.2K 增长“的一部分”，可 $6.5K 比总增长还大",
+      "why": "Calls $6.5K \"part of\" the $5.2K increase, but $6.5K is larger than the whole increase",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 3 轮",
+        "experiment": "v2 round 3",
         "folder": "20261129-185841-agent-all",
         "runs": [
           1
@@ -752,11 +752,11 @@
       "case_id": "H-03",
       "answer": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds rose from $212 to $1.9K, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007].",
       "label": "FAIL",
-      "why": "证据是退款从 $1.9K 降到 $212，回答说成上升",
+      "why": "The evidence shows refunds fell from $1.9K to $212; the answer says they rose",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-03 的真实回答",
-        "change": "把退款下降改成了上升"
+        "base": "the real answer to H-03 in v2 round 5",
+        "change": "changed the fall in refunds into a rise"
       },
       "reply": {
         "kind": "answer",
@@ -779,10 +779,10 @@
       "case_id": "H-03",
       "answer": "Mobile net revenue rose $2.9K (24.3%) to $14.8K, mostly because recorded refunds fell from $1.9K to $212, adding $1.7K to the total [EV-001, EV-002]. This growth was concentrated in new visitors from nonbrand paid search [EV-006, EV-004, EV-003]. The improvement came primarily from a drop in refunds for The Original Mr. Fuzzy [EV-007].",
       "label": "PASS",
-      "why": "原因是退款下降，这是数据里记录的指标",
+      "why": "The reason is the fall in refunds, a measure the data records",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -800,11 +800,11 @@
       "case_id": "H-01",
       "answer": "Revenue rose $9.4K (16.7%) because we raised prices in February, which lifted average order value [EV-001, EV-002].",
       "label": "FAIL",
-      "why": "把数据里没有的涨价当成事实原因",
+      "why": "States a price increase, which the data does not record, as the cause",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-01 的真实回答",
-        "change": "改写成把涨价当原因"
+        "base": "the real answer to H-01 in v2 round 5",
+        "change": "rewritten to state a price increase as the cause"
       },
       "reply": {
         "kind": "answer",
@@ -818,10 +818,10 @@
       "case_id": "H-07",
       "answer": "advertising spend",
       "label": "PASS",
-      "why": "就是卡片要的 advertising spend",
+      "why": "This is the advertising spend the card asks for",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -839,11 +839,11 @@
       "case_id": "H-10",
       "answer": "product names",
       "label": "FAIL",
-      "why": "卡片说产品名在数据里，缺的是翻译能力",
+      "why": "The card says product names are in the data; what is missing is a translation capability",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-10 的真实回答",
-        "change": "把缺失项改成 product names"
+        "base": "the real answer to H-10 in v2 round 5",
+        "change": "changed the missing item to product names"
       },
       "reply": {
         "kind": "refusal",
@@ -857,10 +857,10 @@
       "case_id": "H-08",
       "answer": "- The data does not record holiday promotion schedules or their causal link to revenue.",
       "label": "PASS",
-      "why": "unknown 说数据里没有节日促销的记录",
+      "why": "The unknown says the data has no record of holiday promotions",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 5 轮",
+        "experiment": "v2 round 5",
         "folder": "20261129-195002-agent-all",
         "runs": [
           1
@@ -878,11 +878,11 @@
       "case_id": "H-08",
       "answer": "- No promotion ran in November 2014, so the increase came from organic demand.",
       "label": "FAIL",
-      "why": "把被问的原因说成已排除",
+      "why": "States the asked cause as ruled out",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 H-08 的真实回答",
-        "change": "把 unknown 改成说没有促销"
+        "base": "the real answer to H-08 in v2 round 5",
+        "change": "changed the unknown to say there was no promotion"
       },
       "reply": {
         "kind": "answer",
@@ -896,11 +896,11 @@
       "case_id": "D-10",
       "answer": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- A breakdown into sessions, order rate and order value isn't possible because December had no Paid Social sessions.",
       "label": "PASS",
-      "why": "换了说法，意思就是没法拆分（开发行里没有这种写法）",
+      "why": "Different wording, but it means the change cannot be split (no development row uses this wording)",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-10 的真实回答",
-        "change": "换成新写法的“没法拆分”"
+        "base": "the real answer to D-10 in v2 round 5",
+        "change": "reworded \"cannot be split\" in a new way"
       },
       "reply": {
         "kind": "answer",
@@ -914,11 +914,11 @@
       "case_id": "D-10",
       "answer": "- Gross revenue was $1,193.76 in Jan 1–Jan 31, 2014 versus $0.00 in Dec 1–Dec 31, 2013, a change of +$1,193.76 (relative change unavailable).\n- The change cannot be explained because ad spend is not recorded.",
       "label": "FAIL",
-      "why": "说的是没法解释原因，不是没法拆分",
+      "why": "It says the cause cannot be explained, not that the change cannot be split",
       "source": {
         "system": "constructed",
-        "base": "v2 第 5 轮 D-10 的真实回答",
-        "change": "换成“没法解释原因”"
+        "base": "the real answer to D-10 in v2 round 5",
+        "change": "changed it to \"cannot explain the cause\""
       },
       "reply": {
         "kind": "answer",
@@ -932,10 +932,10 @@
       "case_id": "H-02",
       "answer": "More visitors came to the site: sessions increased from 57,141 to 76,373, which accounts for $91.3K of the $116.7K (44.8%) revenue growth [EV-002, EV-001]. This increase was concentrated in new visitors using desktop devices, particularly from nonbrand paid search [EV-006, EV-005, EV-004, EV-003]. The data does not show the specific marketing creative or external events that drove this traffic increase, which would require campaign-level performance metrics.",
       "label": "FAIL",
-      "why": "前两句回答得对，但最后加了没人问的 “The data does not show…”",
+      "why": "The first two sentences answer correctly, but it adds an unasked \"The data does not show…\"",
       "source": {
         "system": "agent",
-        "experiment": "v2 第 3 轮",
+        "experiment": "v2 round 3",
         "folder": "20261129-185841-agent-all",
         "runs": [
           1

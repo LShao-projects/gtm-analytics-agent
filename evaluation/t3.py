@@ -1,7 +1,8 @@
-"""The second test set (T3): the dashboard's most common questions, plus probes of known problems.
+"""The final test set (T3): the dashboard's most common questions, plus probes of known problems.
 
 T3 tests the agent as committed in `final agent and T3 test` (`agent v5 add calculation tool` plus one fix to
-`investigation/context.py`, which each run folder's `code_under_test.patch` records). It has two parts:
+`investigation/context.py`; the uncommitted change the runs used is exactly that commit's change to the file). It has
+two parts:
 
 - **Main set (T3-01 to T3-20):** the questions people most often ask on each page, the way the dashboard is used.
   The intent of each item (what the user wants to know) and its page settings are fixed here; the wording is written

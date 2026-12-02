@@ -195,12 +195,13 @@ every experiment):
 ## Layout
 
 - `app.py`: Streamlit entry point
-- `dashboard/`: pages, metrics, charts, filters and the agent panel
+- `dashboard/`: pages, metrics, charts, filters and the agent panel; the Data Guide page (`dashboard/guide.py`) shows
+  every table, field, join and metric definition
 - `investigation/`: the agent (orchestrator, tools, `calculate`, evidence, validator, fact rendering, model providers)
 - `evaluation/`: cases, the two computations, baseline, grader, AI judge, runner and results ([`README`](evaluation/README.md))
 - `scripts/build_database.py`: builds the SQLite database from the CSVs
 - `tests/`: unit tests
-- `docs/data-contract.md`: tables, joins and metric definitions; `docs/experiments.md`: experiment record
+- `docs/experiments.md`: experiment record
 
 ## Resources
 

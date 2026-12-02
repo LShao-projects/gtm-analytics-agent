@@ -68,11 +68,11 @@ FOCUS_WORDS = (
 CHANGE_WORDS = re.compile(
     r"\b(why|change|changed|compare|comparison|versus|vs\.?|decline|declined|"
     r"decrease|decreased|drop|dropped|increase|increased|grew|growth)\b|"
-    r"为什么|变化|对比|比较|下降|下跌|减少|上涨|上升|增长",
+    r"\u4e3a\u4ec0\u4e48|\u53d8\u5316|\u5bf9\u6bd4|\u6bd4\u8f83|\u4e0b\u964d|\u4e0b\u8dcc|\u51cf\u5c11|\u4e0a\u6da8|\u4e0a\u5347|\u589e\u957f",
     re.IGNORECASE,
 )
-GROSS_WORDS = re.compile(r"\bgross\s+revenue\b|毛收入|总收入", re.IGNORECASE)
-NET_WORDS = re.compile(r"\bnet\s+revenue\b|净收入", re.IGNORECASE)
+GROSS_WORDS = re.compile(r"\bgross\s+revenue\b|\u6bdb\u6536\u5165|\u603b\u6536\u5165", re.IGNORECASE)
+NET_WORDS = re.compile(r"\bnet\s+revenue\b|\u51c0\u6536\u5165", re.IGNORECASE)
 
 
 def classify(question: str) -> str:

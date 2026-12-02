@@ -61,7 +61,7 @@ def test_a_basis_the_reading_names_overrides_the_dashboard_basis():
     (
         "Why did gross revenue change from May 2014 to June 2014?",
         "Why did gross revenue change from 2014-05 to 2014-06?",
-        "为什么毛收入从2014年5月到2014年6月发生变化？",
+        "\u4e3a\u4ec0\u4e48\u6bdb\u6536\u5165\u4ece2014\u5e745\u6708\u52302014\u5e746\u6708\u53d1\u751f\u53d8\u5316\uff1f",
     ),
 )
 def test_two_explicit_months_override_dashboard_periods(question):
@@ -244,7 +244,7 @@ def _months(period):
     "question, asks_change, current, comparison",
     [
         ("Why did revenue change in Q1 2014?", True, ("2014-01", "2014-03"), ("2013-10", "2013-12")),
-        ("2014年第一季度收入为什么变了", True, ("2014-01", "2014-03"), ("2013-10", "2013-12")),
+        ("2014\u5e74\u7b2c\u4e00\u5b63\u5ea6\u6536\u5165\u4e3a\u4ec0\u4e48\u53d8\u4e86", True, ("2014-01", "2014-03"), ("2013-10", "2013-12")),
         ("How did revenue in the second quarter of 2013 compare with 2013 Q1?", True, ("2013-04", "2013-06"),
          ("2013-01", "2013-03")),
         ("How did revenue change from 2013 to 2014?", True, ("2014-01", "2014-12"), ("2013-01", "2013-12")),

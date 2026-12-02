@@ -238,7 +238,7 @@ def _free_text_issues(claim: Claim, scope: ResolvedScope, question: str = "") ->
             )
         )
     text = claim.text.strip()
-    if claim.level == "unknown" and text and (text[0].islower() or text[-1] not in ".!?。！？"):
+    if claim.level == "unknown" and text and (text[0].islower() or text[-1] not in ".!?\u3002\uff01\uff1f"):
         issues.append(
             ValidationIssue(
                 "unknown_not_a_sentence",
@@ -433,13 +433,13 @@ def _asked_term(decomposition: EvidenceRecord, focus: str) -> str | None:
 # When the reading of a question names no asks, its words still show two: what moved against the change, or which
 # segment of one breakdown moved most. Only words that name the opposite direction whichever way the change went count:
 # "what hurt revenue?" asks for the main driver of a drop, so it is not among them.
-_AGAINST = re.compile(r"\bagainst\b|\boffset\w*|\bopposite\b|反向|抵消", re.IGNORECASE)
+_AGAINST = re.compile(r"\bagainst\b|\boffset\w*|\bopposite\b|\u53cd\u5411|\u62b5\u6d88", re.IGNORECASE)
 _WHICH_SEGMENT = (
-    ("UTM source", re.compile(r"\bwhich\s+utm\s+sources?\b|哪个\s*utm", re.IGNORECASE)),
-    ("Campaign", re.compile(r"\bwhich\s+(?:\w+\s+)?campaigns?\b|哪个\s*campaign|哪个活动", re.IGNORECASE)),
-    ("Traffic source", re.compile(r"\bwhich\s+(?:\w+\s+)?(?:traffic\s+)?(?:sources?|channels?)\b|哪个渠道|哪个来源",
+    ("UTM source", re.compile(r"\bwhich\s+utm\s+sources?\b|\u54ea\u4e2a\s*utm", re.IGNORECASE)),
+    ("Campaign", re.compile(r"\bwhich\s+(?:\w+\s+)?campaigns?\b|\u54ea\u4e2a\s*campaign|\u54ea\u4e2a\u6d3b\u52a8", re.IGNORECASE)),
+    ("Traffic source", re.compile(r"\bwhich\s+(?:\w+\s+)?(?:traffic\s+)?(?:sources?|channels?)\b|\u54ea\u4e2a\u6e20\u9053|\u54ea\u4e2a\u6765\u6e90",
                                   re.IGNORECASE)),
-    ("Device", re.compile(r"\bwhich\s+(?:\w+\s+)?devices?\b|哪个设备|哪种设备", re.IGNORECASE)),
+    ("Device", re.compile(r"\bwhich\s+(?:\w+\s+)?devices?\b|\u54ea\u4e2a\u8bbe\u5907|\u54ea\u79cd\u8bbe\u5907", re.IGNORECASE)),
     ("Session type", re.compile(r"\bwhich\s+(?:\w+\s+)?session\s+types?\b|new\s+or\s+repeat", re.IGNORECASE)),
 )
 # Checks of what the answer leads with and covers. The model gets one repair for them; after it, its answer stands

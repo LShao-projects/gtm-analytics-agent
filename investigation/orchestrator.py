@@ -117,7 +117,7 @@ _SELECTION = re.compile(r"\b(?:this|that|these|selected|chosen|current)\s+(?:\w+
 # A question about what would have happened under other conditions.
 _COUNTERFACTUAL = re.compile(
     r"\bwould\b[^?.]*\bhave\s+been\b|\bwould\s+(?:revenue|sales|it|orders|sessions|conversion)\s+have\b"
-    r"|\bwhat\s+if\b|假如|如果[^?？]*会",
+    r"|\bwhat\s+if\b|\u5047\u5982|\u5982\u679c[^?\uff1f]*\u4f1a",
     re.IGNORECASE,
 )
 # Words in a stated missing item that mean the missing thing is a period's data, which code checks against coverage.
@@ -1025,7 +1025,7 @@ def _as_sentence(claim: Claim) -> Claim:
     that starts in lower case is left as it is: it is usually a fragment ("whether ad spend caused it"), which the
     model rewrites."""
     text = claim.text.strip()
-    if claim.level != "unknown" or not text or not text[0].isupper() or text[-1] in ".!?。！？":
+    if claim.level != "unknown" or not text or not text[0].isupper() or text[-1] in ".!?\u3002\uff01\uff1f":
         return claim
     return replace(claim, text=f"{text}.")
 

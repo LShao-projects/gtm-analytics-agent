@@ -2,8 +2,8 @@
 
 The six raw tables are read once with plain SELECT statements and every value is computed in
 pandas, without `dashboard.metrics` or `investigation.tools`. Both computations follow the
-metric definitions in `docs/data-contract.md`, so agreement shows that the implementations
-match, not that the definitions are right.
+metric definitions shown on the dashboard's Data Guide page (`dashboard/guide.py`), so agreement shows that the
+implementations match, not that the definitions are right.
 """
 
 from __future__ import annotations

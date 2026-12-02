@@ -160,7 +160,7 @@ def test_free_text_claims_cannot_carry_fact_fields_or_be_empty(grounded):
         "Three of the 4 segments moved together.",
         "In 2013 revenue was higher.",
         "Q2 looked weak.",
-        "下降了４０％。",
+        "\u4e0b\u964d\u4e86\uff14\uff10\uff05\u3002",
     ],
 )
 def test_numbers_outside_the_scope_periods_are_rejected_in_free_text(grounded, level, text):

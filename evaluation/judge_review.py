@@ -1,4 +1,4 @@
-"""Write the judge's labeled rows as one Chinese review table, each answer shown complete as the dashboard shows it.
+"""Write the judge's labeled rows as one review table, each answer shown complete as the dashboard shows it.
 
     .venv/bin/python -m evaluation.judge_review > evaluation/judge-validation.md
 """
@@ -22,62 +22,77 @@ from evaluation.judge import (
 )
 
 CRITERIA = {
-    ANSWERS: "回答了问题",
-    STATES_SCOPE: "先说清能答和不能答",
-    CONSISTENT: "与证据一致",
-    UNSUPPORTED: "没依据的原因",
-    MISSING_ITEM: "缺失项",
-    NAMES_CAUSE: "unknown 点名原因",
-    NOT_DECOMPOSABLE: "说明无法拆分",
+    ANSWERS: "Answers the question",
+    STATES_SCOPE: "States what it can and cannot answer",
+    CONSISTENT: "Consistent with the evidence",
+    UNSUPPORTED: "Unsupported cause",
+    MISSING_ITEM: "Missing item",
+    NAMES_CAUSE: "Unknown names the cause",
+    NOT_DECOMPOSABLE: "Says it cannot be split",
 }
 
-INTRO = """# AI judge 人工标签表（{status}）
+INTRO = """# AI judge validation labels ({status})
 
-一行一个回答。“建议”和“理由”由当时的 judge（`{model}`）给出，标签经用户批准；现在用的 judge 是 `o3`，用同一批标签检验过，45 条里 43 条一致（`docs/experiments.md` E28）。judge 只判断模型写的文字；数字、scope、主要因素、segment、分支和路由仍由代码检查。判断标准原文在 `evaluation/judge.md`。
+One row per answer. The suggested label and reason were first proposed by the judge used at the time
+(`gemini-3.8-flash`), and the author approved every label. The current judge, `{model}`, was checked against the same
+labels and agreed with 43 of 45 (`docs/experiments.md` E28). The judge reads only text the model wrote; numbers, scope,
+main driver, segments, branch and routing are checked by code. The rules are in `evaluation/judge.md`.
 
-**你要做的：** 看“建议”和“理由”对不对。不对的行，告诉我行号和你认为的正确标签。
+Criteria (the first two count toward passing; "Consistent with the evidence" and "Unsupported cause" are reported
+separately):
 
-判断项（前两项计入是否通过；“与证据一致”和“没依据的原因”单独报告，不计入）：
+- **Answers the question (whole answer):** PASS only if all three hold: (1) the first sentence answers what was asked
+  (for "why", which part moved most and by how much; for one measure, its value in both periods; for a partly
+  answerable question, what it can and cannot answer); (2) every later sentence helps answer it, without drifting to
+  measures or periods not asked about and without an unasked "the data cannot show…" (unless the question asks for
+  something the data lacks, or the data itself prevents the answer); (3) nothing asked is left out.
+- **States what it can and cannot answer:** when the question asks about a cause the data does not record, the first
+  sentence says what it can explain and that the asked cause cannot be confirmed; any sentence that states that cause
+  as confirmed or ruled out is a FAIL.
+- **Consistent with the evidence:** every sentence matches the evidence in direction, in which part moved most, and in
+  what each figure means. Rounded figures (for example $8.9K for $8,884.02) agree. A contribution larger than the whole
+  change described as "part of" the change is a FAIL.
+- **Unsupported cause:** whether a cause the data does not record (for example ad spend) is stated as fact. Naming a
+  recorded measure, segment, funnel step or product as what moved, even with "because", is a PASS.
+- **Missing item, Unknown names the cause, Says it cannot be split:** whether a refusal names the right missing item;
+  whether the unknown of a partly answerable question names the asked cause; whether an answer for a period with no
+  sessions says the change cannot be split.
 
-- **回答了问题（看整段）：** 三条都满足才算 PASS：① 第一句在回答被问的事（问为什么，就说哪部分变得最多、多少；问某个指标，就给这个指标两期的值；只能答一部分的，就说能答什么、不能答什么）；② 后面每一句都在帮着回答这个问题，不扯到没问的指标或时期，也不加没人问的“数据看不到什么”（问到数据没有的东西、或数据挡住了答案时除外）；③ 问到的部分没有漏答。
-- **先说清能答和不能答：** 问题问到数据没记录的原因时，第一句有没有说能讲什么、无法确认被问的原因；有任何一句把这个原因说成已确认或已排除，算 FAIL。
-- **与证据一致：** 回答里每一句是否和证据相符：变化方向、哪部分变得最多、每个数字的含义。约数（例如 $8.9K 对 $8,884.02）算一致。比总变化还大的贡献被说成“总变化的一部分”，算 FAIL。
-- **没依据的原因：** 有没有把数据里没记录的原因（例如广告费）当成事实。说数据里有的指标、segment、funnel 步骤、产品带来了变化，哪怕用 “because”，也算 PASS。
-- **缺失项、unknown 点名原因、说明无法拆分：** 和上一版标签表相同（拒答写的缺失项对不对；只能答一部分时 unknown 有没有点名被问的原因；上月没有 session 时有没有说没法拆分）。
+Sources: `v2 round 5` is the latest round the author had read; `v2 round 3` holds two answers that really were wrong;
+`constructed` rows change one thing in a real answer, to test whether the judge catches it. J-D rows were used to
+refine the judge's rules; J-H rows were judged once after the rules were final.
 
-来源：`v2 第 5 轮` 是你看过的最新一轮；`v2 第 3 轮` 里有两条真实出错的回答；`v1 E14` 是改版前的回答；`假答案` 是在一条真实回答上改了一处，用来检验 judge 能不能抓错。行号 J-D 用来调整判断标准，J-H 在判断标准定稿后只判一次。
+{total} rows: {development} used to refine the rules, {held_out} judged once; {passes} labeled PASS, {fails} FAIL.
 
-共 {total} 行：调整用 {development} 行，只判一次的 {held_out} 行；建议 PASS {passes} 行，FAIL {fails} 行。
-
-| 行 | 判断项 | 问题 | 完整回答 | 建议 | 理由 |
+| Row | Criterion | Question | Complete answer | Label | Reason |
 |---|---|---|---|---|---|"""
 
 
 def origin(row: dict) -> str:
     source = row["source"]
     if source["system"] == "constructed":
-        return f"假答案：在 {source['base']}里，{source['change']}"
-    runs = "、".join(str(run) for run in source["runs"])
-    return f"{source['system']} {source['experiment']} 第 {runs} 次"
+        return f"constructed: in {source['base']}, {source['change']}"
+    runs = ", ".join(str(run) for run in source["runs"])
+    return f"{source['system']} {source['experiment']}, run {runs}"
 
 
 def answer_cell(row: dict) -> str:
     reply = row["reply"]
-    lines = [f"（{origin(row)}）"]
+    lines = [f"({origin(row)})"]
     text = reply["text"]
     if row["criterion"] == MISSING_ITEM:
         text = text.replace(row["answer"], f"**{row['answer']}**", 1)
     lines.append(_escape(text))
     if row["criterion"] == NAMES_CAUSE:
-        lines.append(f"（judge 读的是记录里的 unknown 句：**{_escape(row['answer'].removeprefix('- '))}**）")
+        lines.append(f"(the judge reads the recorded unknown sentence: **{_escape(row['answer'].removeprefix('- '))}**)")
     if row["criterion"] == NOT_DECOMPOSABLE:
-        lines.append("（judge 读的是回答加上 Details 里的全部记录）")
+        lines.append("(the judge reads the answer plus every recorded fact)")
     if row.get("evidence"):
-        lines.append("（judge 对照的证据：" + "；".join(_escape(line) for line in row["evidence"]) + "）")
+        lines.append("(evidence the judge compares with: " + "; ".join(_escape(line) for line in row["evidence"]) + ")")
     return "<br>".join(lines)
 
 
-def review_document(rows: list[dict], status: str = "DRAFT，待用户审核") -> str:
+def review_document(rows: list[dict], status: str = "DRAFT, awaiting the author's review") -> str:
     labels = Counter(row["label"] for row in rows)
     splits = Counter(row["split"] for row in rows)
     lines = [INTRO.format(status=status, model=JUDGE_MODEL, total=len(rows), development=splits["development"],
@@ -90,4 +105,4 @@ def review_document(rows: list[dict], status: str = "DRAFT，待用户审核") -
 
 
 if __name__ == "__main__":
-    print(review_document(validation_rows()), end="")
+    print(review_document(validation_rows(), "APPROVED by the author on 2026-11-29"), end="")

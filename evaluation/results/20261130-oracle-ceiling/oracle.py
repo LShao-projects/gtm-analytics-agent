@@ -192,7 +192,7 @@ def main():
         print(f"{cid:5} {result.status:13} code checks {flag:40} by code: {by_code or '-'} rejected: {rejected or '-'}")
     Path(sys.argv[1]).write_text(json.dumps(out, ensure_ascii=False, indent=1))
     table = Path(sys.argv[1]).with_name(f"answers_{Path(sys.argv[1]).stem}.md")
-    title = "完整回答：上限测试（Claude 代替模型" + ("，o3 判分）" if real_judge else "，judge 用替身）")
+    title = "Answers: ceiling check (Claude in place of the model" + (", graded by o3)" if real_judge else ", stand-in judge)")
     table.write_text(answers_table(records, cases, title))
     if real_judge is not None:
         client = real_judge.client

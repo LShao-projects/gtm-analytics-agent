@@ -24,4 +24,4 @@ def test_each_case_comes_from_the_first_folder_where_every_run_finished(tmp_path
 def test_a_question_asked_without_a_period_names_only_its_page():
     case = {"question": "How is average order value calculated?", "contract": {"type": "definition"},
             "page": {"name": "Executive Overview", "unapplied": []}}
-    assert question_cell(case) == "How is average order value calculated?<br>（页面设置：Executive Overview）"
+    assert question_cell(case) == "How is average order value calculated?<br>(page settings: Executive Overview)"

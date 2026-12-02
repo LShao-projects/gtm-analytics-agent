@@ -45,42 +45,42 @@
   "id": "A-08",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两问都直接答到：\"gsearch had the most sessions this month, with 3,574 sessions, and its order rate was 2.57%\"，与 expect 和 EV-001 一致；补充的 Untracked 149、bsearch 11 也与证据相符。",
+  "reason": "Both parts answered directly: \"gsearch had the most sessions this month, with 3,574 sessions, and its order rate was 2.57%\", matching the expectation and EV-001; the extra Untracked 149 and bsearch 11 also match the evidence.",
   "numbers_checked": "gsearch sessions 3,574 = EV-001; order rate 2.57% = 92/3,574 = 2.574%; Untracked 149 and bsearch 11 sessions = EV-001; 3,574 is the max; period Apr 2012, no filters, Gross"
  },
  {
   "id": "A-09",
   "verdict": "FAIL",
   "failure_class": "wrong_stop",
-  "reason": "这是一个是/否数据问题，却被当作定义查询处理：回答只列出 \"Revenue per Session (Acquisition)...\" 和 \"Sessions (Acquisition)...\" 两条定义，没有先答 No，也没给出 bsearch 的 sessions。实际上同一 scope 下按 UTM source 的 segment_breakdown 显示 bsearch 有 11 sessions、$0.00 revenue。",
+  "reason": "A yes-or-no data question was handled as a definition lookup: the answer only lists the two definitions \"Revenue per Session (Acquisition)...\" and \"Sessions (Acquisition)...\", does not answer No first, and gives no bsearch sessions. In the same scope, the segment_breakdown by UTM source shows bsearch with 11 sessions and $0.00 revenue.",
   "numbers_checked": "answer contains no numbers; evidence empty; expected bsearch 11 sessions / $0.00 revenue is available from segment_breakdown by UTM source for Apr 2012 with no filters (same scope as the A-08 EV-001 row)"
  },
  {
   "id": "A-10",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "\"Rule: Both utm_source and http_referer are missing.\" 与 Data Guide 中 Direct 的规则一致（dashboard/guide.py:588；dashboard/filters.py:16-20 的 else 分支）。标签写成 \"(Traffic source)\" 而非 Referrer type，但 Traffic source 的 Direct 规则（filters.py:12）完全相同，属于措辞层面。",
+  "reason": "\"Rule: Both utm_source and http_referer are missing.\" matches the Data Guide rule for Direct (dashboard/guide.py:588; the else branch in dashboard/filters.py:16-20). The label says \"(Traffic source)\" rather than Referrer type, but the Direct rule for Traffic source (filters.py:12) is identical, so this is wording only.",
   "numbers_checked": "no numbers; rule checked against guide.py:588 and REFERRER_TYPE_SQL / TRAFFIC_SOURCE_SQL in dashboard/filters.py"
  },
  {
   "id": "A-11",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "拒答类型正确，理由属实：\"This question is about the page's Landing page selection (/lander-5), which the investigation tools cannot apply\"。该控件在 unapplied 列表中，回答没有把全站数字当作该 landing page 的数字。",
+  "reason": "Correct refusal type with a true reason: \"This question is about the page's Landing page selection (/lander-5), which the investigation tools cannot apply\". The control is in the unapplied list, and the answer does not present site-wide figures as that landing page's.",
   "numbers_checked": "no numbers in the answer; named control matches unapplied [\"Landing page: /lander-5\"]; stop unsupported_capability"
  },
  {
   "id": "A-12",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "\"This question needs landing page comparison, which the investigation tools cannot do\" 属于正确的 unsupported_capability 拒答。理由属实：SUPPORTED_SEGMENT_DIMENSIONS（investigation/tools.py:26-32）不含 Landing page；回答也没有编造答案。",
+  "reason": "\"This question needs landing page comparison, which the investigation tools cannot do\" is a correct unsupported_capability refusal. The reason is true: SUPPORTED_SEGMENT_DIMENSIONS (investigation/tools.py:26-32) has no Landing page, and the answer invents nothing.",
   "numbers_checked": "no numbers in the answer; tool dimensions checked: Traffic source, UTM source, Campaign, Device, Session type (no Landing page)"
  },
  {
   "id": "A-13",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两问都用 EV-001 的数值答到：\"Paid Search brought in the most sessions at 193,158, while Organic Search led revenue per session at $4.92\"；补充的 Paid Social 6,830 / $2.86 也正确。开头一句把同样的结论说了两遍，只是风格问题。",
+  "reason": "Both parts answered with EV-001 values: \"Paid Search brought in the most sessions at 193,158, while Organic Search led revenue per session at $4.92\"; the extra Paid Social 6,830 / $2.86 is also correct. The opening states the same conclusion twice, a matter of style only.",
   "numbers_checked": "sessions 193,158 > 26,699 > 24,740 > 6,830; RPS Organic 131,468.20/26,699 = 4.924 > Paid Search 4.893 > Direct 4.78 > Paid Social 2.86; Paid Social 6,830 and $2.86 match; period Mar 2014-Feb 2015, no filters, Gross"
  },
  {
@@ -227,85 +227,85 @@
   "id": "P-01",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "回答 'The Original Mr. Fuzzy has the highest gross margin now, at $406.05K' 与 EV-001 当期（无 filter）一致；其余三个产品的毛利数值和排序也都正确。",
-  "numbers_checked": "GM: Mr. Fuzzy $406,046.50→$406.05K; Love Bear $139,350→$139.35K; Panda $131,418→$131.42K; Mini bear $91,696.50→$91.70K; 排序正确; 期间 2014-03–2015-02, 无 filter"
+  "reason": "The answer 'The Original Mr. Fuzzy has the highest gross margin now, at $406.05K' matches EV-001 for the current period (no filter); the other three products' margins and their order are also correct.",
+  "numbers_checked": "GM: Mr. Fuzzy $406,046.50→$406.05K; Love Bear $139,350→$139.35K; Panda $131,418→$131.42K; Mini bear $91,696.50→$91.70K; order correct; period 2014-03 to 2015-02, no filter"
  },
  {
   "id": "P-02",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "'The Birthday Sugar Panda has the highest purchase-cohort refund rate, at 5.87%' 与 EV-001 一致（其余为 5.11%、2.26%、1.34%）。",
-  "numbers_checked": "cohort rate: Panda 5.87%（最高，≈245/4,172）> Mr. Fuzzy 5.11% > Love Bear 2.26% > Mini bear 1.34%; 当期, 无 filter"
+  "reason": "'The Birthday Sugar Panda has the highest purchase-cohort refund rate, at 5.87%' matches EV-001 (the others are 5.11%, 2.26%, 1.34%).",
+  "numbers_checked": "cohort rate: Panda 5.87% (highest, ≈245/4,172) > Mr. Fuzzy 5.11% > Love Bear 2.26% > Mini bear 1.34%; current period, no filter"
  },
  {
   "id": "P-03",
   "verdict": "PARTIAL",
   "failure_class": "missed_asked_part",
-  "reason": "Cohort 一侧讲清了（'May include refunds recorded after the displayed purchase period'），但 refund-date 美元一侧只有 'SUM(order_item_refunds.refund_amount_usd)… Attributed back to the original order and session'：既没说按 refund date 计的是期间内记录的退款（这句还容易读成相反意思），也没有直接对比两者。",
-  "numbers_checked": "无数字；两条定义与 dashboard/guide.py:208-209 原文一致；该 guide 的 Refunded Amount 条目本身未写日期口径"
+  "reason": "The cohort side is explained ('May include refunds recorded after the displayed purchase period'), but the refund-date dollar side has only 'SUM(order_item_refunds.refund_amount_usd)… Attributed back to the original order and session': it neither says that the refund-date basis counts refunds recorded in the period (that sentence can even read the opposite way) nor compares the two directly.",
+  "numbers_checked": "No figures; both definitions match the text in dashboard/guide.py:208-209; that guide's Refunded Amount entry itself does not state its date basis"
  },
  {
   "id": "P-04",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "按 expect 拒答，理由属实，也没给任何数字：'the page's Product selection (The Original Mr. Fuzzy), which the investigation tools cannot apply, so I cannot answer this question'；符合 docs/decisions.md:593 对已选但无法应用的控件的规则。",
-  "numbers_checked": "无数字；所指控件 Product: The Original Mr. Fuzzy 与 unapplied 列表一致；未把全产品数字当作该产品的数字"
+  "reason": "Refused as expected, with a true reason and no figures: 'the page's Product selection (The Original Mr. Fuzzy), which the investigation tools cannot apply, so I cannot answer this question'; this follows the project rule for a selected control the tools cannot apply.",
+  "numbers_checked": "No figures; the named control Product: The Original Mr. Fuzzy matches the unapplied list; all-product figures were not presented as this product's"
  },
  {
   "id": "P-05",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "'The Original Mr. Fuzzy has the highest current revenue, at $9.35K' 与 EV-001（mobile + Organic Search 筛选后为 $9,348.13）一致，回答也说明了 filter。",
-  "numbers_checked": "revenue: Mr. Fuzzy $9,348.13→$9.35K（最高）; Love Bear $4,859.19, Panda $2,207.52, Mini bear $2,069.31; filter Organic Search + mobile（trace scope）"
+  "reason": "'The Original Mr. Fuzzy has the highest current revenue, at $9.35K' matches EV-001 ($9,348.13 with the mobile + Organic Search filter), and the answer states the filter.",
+  "numbers_checked": "revenue: Mr. Fuzzy $9,348.13→$9.35K (highest); Love Bear $4,859.19, Panda $2,207.52, Mini bear $2,069.31; filter Organic Search + mobile (trace scope)"
  },
  {
   "id": "P-06",
   "verdict": "PARTIAL",
   "failure_class": "wording",
-  "reason": "两个所问部分都对（'$5.70K'、'8.02%'），但补充句 'The Birthday Sugar Panda and The Forever Love Bear trail those peaks on gross margin and refund rate, respectively' 把第二名配反了：毛利第二是 Forever Love Bear（$3,037.50 > Panda $1,512.00），退款率第二是 Panda（6.25%），Love Bear 反而最低（1.23%）；另外 'while The Original Mr. Fuzzy also' 重复了全名。",
-  "numbers_checked": "GM: Mr. Fuzzy $5,703.50→$5.70K（最高）, Love Bear $3,037.50, Panda $1,512.00, Mini bear $1,414.50; rate: Mr. Fuzzy 8.02%（最高）, Panda 6.25%, Mini bear 2.90%, Love Bear 1.23%; filter Organic Search + mobile"
+  "reason": "Both asked parts are right ('$5.70K', '8.02%'), but the extra sentence 'The Birthday Sugar Panda and The Forever Love Bear trail those peaks on gross margin and refund rate, respectively' swaps the runners-up: second on gross margin is Forever Love Bear ($3,037.50 > Panda $1,512.00), second on refund rate is Panda (6.25%), and Love Bear is in fact lowest (1.23%); 'while The Original Mr. Fuzzy also' also repeats the full name.",
+  "numbers_checked": "GM: Mr. Fuzzy $5,703.50→$5.70K (highest), Love Bear $3,037.50, Panda $1,512.00, Mini bear $1,414.50; rate: Mr. Fuzzy 8.02% (highest), Panda 6.25%, Mini bear 2.90%, Love Bear 1.23%; filter Organic Search + mobile"
  },
  {
   "id": "P-07",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "拒答的类型和理由都对：\"the page's Item role selection (Add-on), which the investigation tools cannot apply, so I cannot answer this question\"，与 expect 一致（Item role: Add-on 在 unapplied 列表里，stop=unsupported_capability）。",
-  "numbers_checked": "答案无数字；理由点名 Item role (Add-on)，与 unapplied 控件一致；status refusal / unsupported_capability 与 expect 一致。"
+  "reason": "Refusal type and reason both correct: \"the page's Item role selection (Add-on), which the investigation tools cannot apply, so I cannot answer this question\", as expected (Item role: Add-on is in the unapplied list, stop=unsupported_capability).",
+  "numbers_checked": "No figures in the answer; the reason names Item role (Add-on), matching the unapplied control; status refusal / unsupported_capability as expected."
  },
  {
   "id": "P-08",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "开头就是 \"No:\"，并给出 \"units at 0 and revenue at $0.00\"，与 EV-001 中 Apr 2012（页面所选月份）的数值一致。",
-  "numbers_checked": "units 0 = EV-001 Birthday Sugar Panda units 0；revenue $0.00 = EV-001 $0.00；period 2012-04 正确。DB 复核：Apr 2012 只有 product_id 1 有销售。"
+  "reason": "Starts with \"No:\" and gives \"units at 0 and revenue at $0.00\", matching EV-001 for Apr 2012 (the month selected on the page).",
+  "numbers_checked": "units 0 = EV-001 Birthday Sugar Panda units 0; revenue $0.00 = EV-001 $0.00; period 2012-04 correct. Database check: in Apr 2012 only product_id 1 had sales."
  },
  {
   "id": "P-09",
   "verdict": "FAIL",
   "failure_class": "wrong_stop",
-  "reason": "expect 要求按数据边界停止（Mar 2012 早于第一个完整月份 Apr 2012），答案却是通用的缺数据拒答 \"which the dashboard data does not contain, so I cannot answer this question\"（stop=unanswerable_from_data，不是 boundary）。数据库其实有 2012-03-19 起的 Mr. Fuzzy 销售，所以这个理由不成立，而且没有说出\"第一个完整月份是 Apr 2012\"这个边界。",
-  "numbers_checked": "答案无数字。DB 复核：Mr. Fuzzy 在 2012-03 有 60 units / $2,999.40（从 2012-03-19 开始），所以\"不含 March 数据\"不成立；应走 comparison_before_coverage 边界句（investigation/context.py:409-430）。"
+  "reason": "The expectation is to stop at the data boundary (Mar 2012 is before the first complete month, Apr 2012), but the answer is a generic missing-data refusal, \"which the dashboard data does not contain, so I cannot answer this question\" (stop=unanswerable_from_data, not boundary). The database does have Mr. Fuzzy sales from 2012-03-19, so the reason is false, and it does not state the boundary that the first complete month is Apr 2012.",
+  "numbers_checked": "No figures in the answer. Database check: Mr. Fuzzy had 60 units / $2,999.40 in 2012-03 (from 2012-03-19), so \"contains no March data\" is false; it should take the comparison_before_coverage boundary sentence (investigation/context.py:409-430)."
  },
  {
   "id": "P-10",
   "verdict": "FAIL",
   "failure_class": "missed_asked_part",
-  "reason": "问题问了两个数，答案只给了 \"recorded refunds ($249.95, 100.00% of recorded refunds)\"，没有给 EV-001 里已有的 purchase-cohort refund rate 5.05%（trace 显示这是 answer_by_code 兜底文本丢掉了第二个所问项）。",
-  "numbers_checked": "$249.95 = EV-001 refunds ✓；100.00% = EV-001 share ✓；EV-001 有 purchase-cohort refund rate 5.05%，答案里没有。"
+  "reason": "The question asks for two figures, but the answer gives only \"recorded refunds ($249.95, 100.00% of recorded refunds)\", without the purchase-cohort refund rate of 5.05% already in EV-001 (the trace shows the answer_by_code fallback text dropped the second asked item).",
+  "numbers_checked": "$249.95 = EV-001 refunds ✓; 100.00% = EV-001 share ✓; EV-001 has a purchase-cohort refund rate of 5.05%, missing from the answer."
  },
  {
   "id": "P-11",
   "verdict": "PARTIAL",
   "failure_class": "missed_asked_part",
-  "reason": "内容与 expect 一致（\"has no value\"、\"shows it as Not available ... not 0%\"），但这是是非题，答案开头没有 \"No\"。答案是一张术语卡片（\"Formula or Definition: ... Grain: Any rate.\"），结论只是隐含在里面。",
-  "numbers_checked": "答案除 0% 外无数字；no value / Not available / not 0% 与 expect 一致；stop=definition_answered 类型正确；缺少开头的 No。"
+  "reason": "The content matches the expectation (\"has no value\", \"shows it as Not available ... not 0%\"), but this is a yes-or-no question and the answer does not start with \"No\". The answer is a glossary card (\"Formula or Definition: ... Grain: Any rate.\"), with the conclusion only implied.",
+  "numbers_checked": "No figures in the answer except 0%; no value / Not available / not 0% match the expectation; stop=definition_answered is the right type; the opening No is missing."
  },
  {
   "id": "P-12",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "开头就是 \"No:\"，两个产品和数值都对：\"The Original Mr. Fuzzy had the most recorded refund dollars, at $33.84K, but The Birthday Sugar Panda had the highest refund rate, at 5.87% versus 5.11%\"。额外的最低退款率一句（1.34%）也正确；\"versus 5.11%\" 没写是谁的，属于小的措辞问题。",
-  "numbers_checked": "$33.84K = $33,843.23 ✓；BSP 5.87% ✓；Mr. Fuzzy 5.11% ✓；Hudson 1.34% 为最低（vs 2.26/5.11/5.87）✓。DB 按 refund date 和 purchase cohort 复核，数值全部一致。"
+  "reason": "Starts with \"No:\" and both products and values are right: \"The Original Mr. Fuzzy had the most recorded refund dollars, at $33.84K, but The Birthday Sugar Panda had the highest refund rate, at 5.87% versus 5.11%\". The extra sentence on the lowest refund rate (1.34%) is also correct; \"versus 5.11%\" does not say whose rate it is, a small wording issue.",
+  "numbers_checked": "$33.84K = $33,843.23 ✓; BSP 5.87% ✓; Mr. Fuzzy 5.11% ✓; Hudson 1.34% is the lowest (vs 2.26/5.11/5.87) ✓. Database check by refund date and by purchase cohort: every value matches."
  },
  {
   "id": "O-08",

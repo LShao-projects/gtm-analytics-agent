@@ -103,7 +103,7 @@ All files sit in one folder; this map says which step of the loop above each one
 
 | File | What it does |
 |---|---|
-| [`results/`](results/) | One folder per run: `summary.md`, `answers.md`, `runs.jsonl` (full traces) and `code_under_test.patch` (uncommitted code the run used) |
+| [`results/`](results/) | One folder per run: `summary.md`, `answers.md`, `runs.jsonl` (full traces) |
 | [`t3_results.py`](t3_results.py) → [`results/t3-results.md`](results/t3-results.md) (T3 only) | Joins T3's two run folders (the quota ran out partway) into one result table |
 
 ### Other

@@ -264,7 +264,7 @@ def main() -> None:
     )
     summary = summarize(records, grades, header)
     (out / "summary.md").write_text(summary)
-    (out / "answers.md").write_text(answers_table(records, cases, f"完整回答：{out.name}"))
+    (out / "answers.md").write_text(answers_table(records, cases, f"Answers: {out.name}"))
     print(summary)
     print(f"Saved to {out}")
 

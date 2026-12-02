@@ -87,134 +87,134 @@
   "id": "A-08",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两部分都直接回答了：\"gsearch had the most sessions this month, with 3,574 sessions, and its order rate was 2.57%\"。附带的 Untracked 149 和 bsearch 11 sessions \"with no orders\" 也与证据一致。",
-  "numbers_checked": "gsearch sessions 3,574 最多（Untracked 149，bsearch 11）；order rate 2.57% = 92/3,574 = 2.574%；bsearch orders 0；期间 Apr 2012，与页面设置一致。"
+  "reason": "Both parts answered directly: \"gsearch had the most sessions this month, with 3,574 sessions, and its order rate was 2.57%\". The extra Untracked 149 and bsearch 11 sessions \"with no orders\" also match the evidence.",
+  "numbers_checked": "gsearch sessions 3,574, the most (Untracked 149, bsearch 11); order rate 2.57% = 92/3,574 = 2.574%; bsearch orders 0; period Apr 2012, matching the page settings."
  },
  {
   "id": "A-09",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "开头先答 \"No\"，并给出 \"11 sessions and 0 orders in Apr 1–Apr 30, 2012\" 和 revenue \"$0.00\"，依据是 UTM source breakdown。第二句和第一句意思重复，只算风格问题。",
-  "numbers_checked": "bsearch sessions 11、orders 0、revenue $0.00 都与 EV-001 一致；期间 Apr 2012 正确。"
+  "reason": "Answers \"No\" first and gives \"11 sessions and 0 orders in Apr 1–Apr 30, 2012\" and revenue \"$0.00\", from the UTM source breakdown. The second sentence repeats the first, a matter of style only.",
+  "numbers_checked": "bsearch sessions 11, orders 0, revenue $0.00 all match EV-001; period Apr 2012 correct."
  },
  {
   "id": "A-10",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "回答类型正确（definition），内容也对：\"Rule: Both utm_source and http_referer are missing.\" 与 Data Guide 一致。标签写的是 \"(Traffic source)\"，不是 Referrer type，但这两个维度对 Direct 的规则完全相同，不影响实质。",
-  "numbers_checked": "无数字。规则对照：dashboard/guide.py:142；dashboard/filters.py:12（Traffic source 的 Direct）和 :16-19（Referrer type 的 ELSE 'Direct'，即 utm_source 与 http_referer 都缺失），两者相同。"
+  "reason": "Correct answer type (definition), and the content is right: \"Rule: Both utm_source and http_referer are missing.\" matches the Data Guide. The label says \"(Traffic source)\", not Referrer type, but the two dimensions have the same rule for Direct, so the substance is unaffected.",
+  "numbers_checked": "No figures. Rules compared: dashboard/guide.py:142; dashboard/filters.py:12 (Direct for Traffic source) and :16-19 (ELSE 'Direct' for Referrer type, i.e. both utm_source and http_referer missing) are the same."
  },
  {
   "id": "A-11",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "拒答类型正确，理由属实：\"the page's Landing page selection (/lander-5), which the investigation tools cannot apply\"。回答中没有拿全站数字冒充这个 landing page 的数字。",
-  "numbers_checked": "无数字。设置中的 unapplied 是 \"Landing page: /lander-5\"；dashboard/agent_panel.py:151-160 确认 Acquisition 页的 Landing page 控件被列为 tools 无法应用。"
+  "reason": "Correct refusal type with a true reason: \"the page's Landing page selection (/lander-5), which the investigation tools cannot apply\". The answer does not present site-wide figures as this landing page's.",
+  "numbers_checked": "No figures. The unapplied setting is \"Landing page: /lander-5\"; dashboard/agent_panel.py:151-160 confirms the Acquisition page's Landing page control is listed as one the tools cannot apply."
  },
  {
   "id": "A-12",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "以不支持为由正确拒答：\"needs landing page sessions comparison, which the investigation tools cannot do\"，没有编造答案。",
-  "numbers_checked": "无数字。investigation/tools.py:26-32 的 SUPPORTED_SEGMENT_DIMENSIONS 只有 Traffic source、UTM source、Campaign、Device、Session type，没有 landing page，拒答理由属实。"
+  "reason": "Correctly refused as unsupported: \"needs landing page sessions comparison, which the investigation tools cannot do\", without inventing an answer.",
+  "numbers_checked": "No figures. SUPPORTED_SEGMENT_DIMENSIONS in investigation/tools.py:26-32 has only Traffic source, UTM source, Campaign, Device and Session type, no landing page, so the refusal reason is true."
  },
  {
   "id": "A-13",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两部分都给出了数值：\"Paid Search has the most sessions, with 193,158\"，以及 \"Organic Search has the highest revenue per session, at $4.92\"，都与 traffic-source breakdown 一致。",
-  "numbers_checked": "sessions：Paid Search 193,158 最多（Organic 26,699，Direct 24,740，Paid Social 6,830）。RPS：Organic $4.92 = 131,468.20/26,699 = 4.924，高于 Paid Search $4.89、Direct $4.78、Paid Social $2.86。期间 Mar 2014–Feb 2015。"
+  "reason": "Both parts given with values: \"Paid Search has the most sessions, with 193,158\" and \"Organic Search has the highest revenue per session, at $4.92\", both matching the traffic-source breakdown.",
+  "numbers_checked": "sessions: Paid Search 193,158, the most (Organic 26,699, Direct 24,740, Paid Social 6,830). RPS: Organic $4.92 = 131,468.20/26,699 = 4.924, above Paid Search $4.89, Direct $4.78, Paid Social $2.86. Period Mar 2014 to Feb 2015."
  },
  {
   "id": "O-01",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两部分都带数值作答：\"Sessions was the largest positive contributor, adding $508.75K\"（expect 允许用 Sessions 代替 desktop +$637.76K），以及 \"Pilot was the largest contributor that moved against the change, taking $1.72K off revenue\"。pilot 是 EV-002 至 EV-006 中唯一的负值行。",
-  "numbers_checked": "Sessions +$508,746.17→$508.75K；Gross AOV +$122,646.86→$122.65K；Order rate +$113,714.08→$113.71K（名称和数值顺序对应正确）；pilot -$1,715.67→$1.72K。以上均与 EV-002/EV-004 一致。"
+  "reason": "Both parts answered with values: \"Sessions was the largest positive contributor, adding $508.75K\" (the expectation allows Sessions in place of desktop +$637.76K), and \"Pilot was the largest contributor that moved against the change, taking $1.72K off revenue\". pilot is the only negative row in EV-002 to EV-006.",
+  "numbers_checked": "Sessions +$508,746.17→$508.75K; Gross AOV +$122,646.86→$122.65K; Order rate +$113,714.08→$113.71K (names and values in matching order); pilot -$1,715.67→$1.72K. All match EV-002/EV-004."
  },
  {
   "id": "O-02",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "直接给出退款影响：\"recorded refunds worked against that growth, taking $32.27K off the increase\"，基数为 \"$712.84K (158.35%)\"，方向和数值都与 EV-001/EV-002 一致。",
-  "numbers_checked": "变化 +$712,837.84→$712.84K，+158.35%；Recorded-refund impact 贡献 -$32,269.26→$32.27K；退款额 $19,194.20→$19.19K，$51,463.46→$51.46K。"
+  "reason": "Gives the refund impact directly: \"recorded refunds worked against that growth, taking $32.27K off the increase\", on a base of \"$712.84K (158.35%)\"; direction and values match EV-001/EV-002.",
+  "numbers_checked": "Change +$712,837.84→$712.84K, +158.35%; recorded-refund impact contribution -$32,269.26→$32.27K; refunds $19,194.20→$19.19K and $51,463.46→$51.46K."
  },
  {
   "id": "O-03",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "以 \"No:\" 开头，并量化两边：\"taking $32.27K off the change, while Sessions was the biggest contributor at $508.75K\"，与 expect 和 EV-002 一致。",
-  "numbers_checked": "退款贡献 -$32,269.26→$32.27K；Sessions +$508,746.17→$508.75K（分解中最大的一行）；退款额 $19,194.20→$19.19K，$51,463.46→$51.46K。"
+  "reason": "Starts with \"No:\" and quantifies both sides: \"taking $32.27K off the change, while Sessions was the biggest contributor at $508.75K\", matching the expectation and EV-002.",
+  "numbers_checked": "Refund contribution -$32,269.26→$32.27K; Sessions +$508,746.17→$508.75K (the largest row in the decomposition); refunds $19,194.20→$19.19K and $51,463.46→$51.46K."
  },
  {
   "id": "O-04",
   "verdict": "PARTIAL",
   "failure_class": "missed_asked_part",
-  "reason": "\"No\" 和 \"Repeat Paid Social sessions therefore had no current sessions and no current net revenue\" 都正确。但 expect 要求给出 Paid Social 当期净收入 $18.59K，回答只写了 \"all current net revenue from that row\"，整段没有任何数字，而 EV-001 里有 $18,594.08 和 6,830 sessions。",
-  "numbers_checked": "EV-001 只有 New 一行：$18,594.08 of $18,594.08（100%），sessions 6,830。用原始数据复核：socialbook 当期 repeat sessions = 0，非 repeat 为 5,590+1,240=6,830。回答没有给出 $18.59K。"
+  "reason": "\"No\" and \"Repeat Paid Social sessions therefore had no current sessions and no current net revenue\" are both correct. But the expectation asks for Paid Social's current net revenue of $18.59K; the answer only says \"all current net revenue from that row\" and has no figure at all, although EV-001 has $18,594.08 and 6,830 sessions.",
+  "numbers_checked": "EV-001 has only the New row: $18,594.08 of $18,594.08 (100%), sessions 6,830. Raw-data check: socialbook current repeat sessions = 0, non-repeat 5,590+1,240=6,830. The answer does not give $18.59K."
  },
  {
   "id": "O-05",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "\"down $1.67K (63.40%), and Sessions was the largest component, taking $1.99K off revenue\"，并说明 order rate、Gross AOV 和退款分别以 \"$115.08, $162.29, and $45.99\" 抵消。范围是 Paid Social Pilot，全部与 EV-001/EV-002 一致。",
-  "numbers_checked": "$2,633.47→$2.63K；$963.79；-$1,669.68→$1.67K；-63.40%；Sessions -$1,993.05→$1.99K；Order rate +$115.08；Gross AOV +$162.29；Recorded-refund impact +$45.99；Sessions 是唯一的负值行。"
+  "reason": "\"down $1.67K (63.40%), and Sessions was the largest component, taking $1.99K off revenue\", and states that the order rate, Gross AOV and refunds offset it by \"$115.08, $162.29, and $45.99\". The scope is Paid Social Pilot; everything matches EV-001/EV-002.",
+  "numbers_checked": "$2,633.47→$2.63K; $963.79; -$1,669.68→$1.67K; -63.40%; Sessions -$1,993.05→$1.99K; Order rate +$115.08; Gross AOV +$162.29; Recorded-refund impact +$45.99; Sessions is the only negative row."
  },
  {
   "id": "O-06",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "停止类型正确（boundary），理由属实：\"Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\"。",
-  "numbers_checked": "没有 evidence 行。原始 website_sessions.csv 最早 2012-03-19、最晚 2015-03-19，与回答一致；第一个完整月是 Apr 2012，最后一个完整月是 Feb 2015。"
+  "reason": "Correct stop type (boundary) with a true reason: \"Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\".",
+  "numbers_checked": "No evidence rows. In the raw website_sessions.csv the earliest date is 2012-03-19 and the latest 2015-03-19, matching the answer; the first complete month is Apr 2012 and the last Feb 2015."
  },
  {
   "id": "O-07",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "两部分都直接回答：\"Gross revenue was $4.95K in Apr 1–Apr 30, 2012\" 和 \"Paid Search brought the most revenue, with $4.60K\"。trace 里留下的 asked_item_not_first 校验标记，在用户看到的回答中并不构成问题。",
-  "numbers_checked": "EV-001 $4,949.01→$4.95K；EV-002 Paid Search $4,599.08→$4.60K，total $4,949.01。用原始 orders.csv 复核：2012-04 共 99 单，合计 $4,949.01，其中 Paid Search $4,599.08。"
+  "reason": "Both parts answered directly: \"Gross revenue was $4.95K in Apr 1–Apr 30, 2012\" and \"Paid Search brought the most revenue, with $4.60K\". The asked_item_not_first check flag left in the trace is not a problem in the answer the user sees.",
+  "numbers_checked": "EV-001 $4,949.01→$4.95K; EV-002 Paid Search $4,599.08→$4.60K, total $4,949.01. Raw orders.csv check: 99 orders in 2012-04, totaling $4,949.01, of which Paid Search $4,599.08."
  },
  {
   "id": "P-07",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "拒答类型和理由都对：\"the page's Item role selection (Add-on), which the investigation tools cannot apply, so I cannot answer this question\"。这与 expect 一致：Item role: Add-on 在 unapplied 列表里，stop=unsupported_capability。",
-  "numbers_checked": "答案没有数字。代码复核 investigation/tools.py:293 和 :474，工具总是传入全部 item_roles（Primary 和 Add-on），确实不能只看 Add-on，所以拒答理由成立。"
+  "reason": "Refusal type and reason both correct: \"the page's Item role selection (Add-on), which the investigation tools cannot apply, so I cannot answer this question\". This matches the expectation: Item role: Add-on is in the unapplied list, stop=unsupported_capability.",
+  "numbers_checked": "No figures in the answer. Code check of investigation/tools.py:293 and :474: the tools always pass every item_role (Primary and Add-on), so they cannot look at Add-on alone, and the refusal reason holds."
  },
  {
   "id": "P-08",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "开头就是 \"No:\"，后面给出 \"revenue of $0.00 and units of 0\"，与 EV-001 的 Apr 2012（页面所选月份）一致。\"units of 0\" 读起来有点生硬，但只是风格问题，不扣分。",
-  "numbers_checked": "units 0 和 revenue $0.00 都等于 EV-001 里 BSP 那一行，period 2012-04 也对。DB 复核：Apr 2012 只有 product_id 1 有销售（99 units，$4,949.01）；BSP 在 2013-12-12 才上架。"
+  "reason": "Starts with \"No:\" and then gives \"revenue of $0.00 and units of 0\", matching EV-001 for Apr 2012 (the month selected on the page). \"units of 0\" reads a little stiffly, but it is a matter of style and costs nothing.",
+  "numbers_checked": "units 0 and revenue $0.00 both equal the BSP row in EV-001, and period 2012-04 is right. Database check: in Apr 2012 only product_id 1 had sales (99 units, $4,949.01); BSP launched on 2013-12-12."
  },
  {
   "id": "P-09",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "正确按数据边界停止：\"Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\"，与 expect 一致。建议句 \"set Compare with to None to read the trend of the months shown\" 在只选一个月时用处不大，只是风格小问题。",
-  "numbers_checked": "DB 复核：website_sessions 和 orders 最早 2012-03-19、最晚 2015-03-19，对；完整月份是 Apr 2012 到 Feb 2015，对；Compare=Previous period 时 Apr 2012 的对比月就是 Mar 2012，对。"
+  "reason": "Correctly stops at the data boundary: \"Apr 2012 would be compared with Mar 2012, which is before the first complete month of data (Apr 2012), so no comparison is made\", as expected. The suggestion \"set Compare with to None to read the trend of the months shown\" is of little use when only one month is selected, a minor matter of style.",
+  "numbers_checked": "Database check: website_sessions and orders run from 2012-03-19 to 2015-03-19, correct; complete months are Apr 2012 to Feb 2015, correct; with Compare=Previous period, Apr 2012 is compared with Mar 2012, correct."
  },
  {
   "id": "P-10",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "问的两项都答了：\"recorded refunds of $249.95 this month, and its purchase-cohort refund rate was 5.05%\"。多出的一句 \"The other products showed no recorded refunds\" 也有 EV-001 支持。",
-  "numbers_checked": "$249.95 等于 EV-001 的 refunds；5.05% 等于 EV-001 的 cohort rate；另外三个产品的 refunds 都是 $0.00。DB 复核：Apr 2012 按 refund date 退款 $249.95，购买 cohort 是 5/99 = 5.05%。"
+  "reason": "Both asked items answered: \"recorded refunds of $249.95 this month, and its purchase-cohort refund rate was 5.05%\". The extra sentence \"The other products showed no recorded refunds\" is also supported by EV-001.",
+  "numbers_checked": "$249.95 equals the refunds in EV-001; 5.05% equals the cohort rate in EV-001; the other three products' refunds are all $0.00. Database check: Apr 2012 refunds by refund date $249.95, purchase cohort 5/99 = 5.05%."
  },
  {
   "id": "P-11",
   "verdict": "PARTIAL",
   "failure_class": "missed_asked_part",
-  "reason": "内容与 expect 一致（\"has no value\"，以及 \"shows it as Not available ... not 0%\"）。但这是是非题，答案开头没有 \"No\"，而是一张术语卡片（\"Formula or Definition: ... Grain: Any rate.\"），结论只藏在卡片里；答案与 round 1 一字不差，还没修。",
-  "numbers_checked": "答案除 0% 外没有数字。no value、Not available、not 0% 都与 expect 一致；stop=definition_answered 的类型也对。唯一缺的是开头的 No。"
+  "reason": "The content matches the expectation (\"has no value\", and \"shows it as Not available ... not 0%\"). But this is a yes-or-no question and the answer does not start with \"No\"; it is a glossary card (\"Formula or Definition: ... Grain: Any rate.\") with the conclusion hidden inside; the answer is word for word the same as in round 1, not yet fixed.",
+  "numbers_checked": "No figures in the answer except 0%. no value, Not available and not 0% all match the expectation; the stop=definition_answered type is also right. Only the opening No is missing."
  },
  {
   "id": "P-12",
   "verdict": "PASS",
   "failure_class": "none",
-  "reason": "开头就是 \"No:\"：\"The Original Mr. Fuzzy had the most recorded refund dollars at $33.84K, but The Birthday Sugar Panda had the highest purchase-cohort refund rate at 5.87%\"，与 expect 一致。5.11% 这次写明了是 \"The Original Mr. Fuzzy's refund rate\"。",
-  "numbers_checked": "$33.84K 等于 $33,843.23；BSP 的 5.87% 在四个产品里最高（其余为 5.11%、2.26%、1.34%）；Mr. Fuzzy 是 5.11%。DB 按 refund date 复核 Mar 2014 到 Feb 2015，全部一致。页面设的 Purchase date 口径 agent 没有应用，那个口径下 Mr. Fuzzy 是 $33,993.20，仍然最高，结论不变。"
+  "reason": "Starts with \"No:\": \"The Original Mr. Fuzzy had the most recorded refund dollars at $33.84K, but The Birthday Sugar Panda had the highest purchase-cohort refund rate at 5.87%\", as expected. This time 5.11% is stated as \"The Original Mr. Fuzzy's refund rate\".",
+  "numbers_checked": "$33.84K equals $33,843.23; BSP's 5.87% is the highest of the four products (the others 5.11%, 2.26%, 1.34%); Mr. Fuzzy is 5.11%. Database check by refund date, Mar 2014 to Feb 2015: everything matches. The page's Purchase date basis is not applied by the agent; on that basis Mr. Fuzzy is $33,993.20, still the highest, so the conclusion stands."
  },
  {
   "id": "A-01",

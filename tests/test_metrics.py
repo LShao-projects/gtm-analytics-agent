@@ -1,3 +1,5 @@
+"""The dashboard's metric queries: KPIs, trends, acquisition, funnel, product and basket figures, and contributions."""
+
 import sqlite3
 
 import pandas as pd

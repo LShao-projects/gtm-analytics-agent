@@ -1,3 +1,5 @@
+"""Shared data types: the dashboard context, resolved scope, asks, clarification requests, claims and reports."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,7 +10,8 @@ from dashboard.models import DatePeriod, FilterSpec
 
 ComparisonMode = Literal["None", "Previous period", "Previous year"]
 RevenueBasis = Literal["Gross", "Net"]
-# "default": the month before the one the question names, used when the page sets no comparison for it.
+# "default": the period of the same length just before the current one, used when neither the question nor the page
+# sets a comparison for it; "previous": carried over from the earlier question's scope in a follow-up.
 ScopeSource = Literal["question", "dashboard", "previous", "default"]
 ClarificationField = Literal[
     "question",

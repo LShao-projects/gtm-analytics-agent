@@ -1,3 +1,5 @@
+"""Filter choices for a period: only the session values, pages and products in it, refund-only products included."""
+
 import sqlite3
 
 from dashboard.models import DatePeriod, FilterSpec

@@ -1,3 +1,5 @@
+"""Plotly figures for the dashboard: trend lines, ranked, contribution and comparison bars, and the funnel."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -71,6 +73,7 @@ def _base_layout(figure: go.Figure, *, height: int = CHART_HEIGHT) -> go.Figure:
 def empty_figure(
     message: str = "No data for the selected filters", *, height: int = EMPTY_CHART_HEIGHT
 ) -> go.Figure:
+    """Return a blank figure with hidden axes that shows `message` in its center."""
     figure = go.Figure()
     figure.add_annotation(
         text=message,
@@ -193,6 +196,10 @@ def trend_chart(
     hover_context: str | None = None,
     display_title: bool = True,
 ) -> go.Figure:
+    """Return a line chart of `y` by `x`, or an empty figure when there is nothing to plot.
+
+    A `comparison` frame adds a dotted line matched point by point, and the hover then shows both values and the change.
+    """
     current_has_columns = not frame.empty and x in frame and y in frame
     comparison_has_columns = (
         comparison is not None
@@ -387,6 +394,7 @@ def ranked_bar(
     color: str = NAVY,
     display_title: bool = True,
 ) -> go.Figure:
+    """Return horizontal bars of `value` by `category`, largest at the top, each labeled with its value."""
     if frame.empty or category not in frame or value not in frame:
         return empty_figure()
     frame = _numeric_column(frame, value).dropna(subset=[value])
@@ -445,6 +453,7 @@ def ranked_bar(
 
 
 def funnel_chart(frame: pd.DataFrame) -> go.Figure:
+    """Return a funnel chart of a `funnel_summary` frame, each stage labeled with its sessions and total conversion."""
     if frame.empty:
         return empty_figure()
     figure = go.Figure(

@@ -1,3 +1,5 @@
+"""The report and evidence validators: references, fact claims, uncited numbers, stop reasons and reconciliation."""
+
 import pytest
 
 from investigation.context import resolve_scope

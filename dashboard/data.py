@@ -1,3 +1,5 @@
+"""Read-only access to the local SQLite database: schema validation, reporting-month coverage and queries."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -34,15 +36,19 @@ REQUIRED_COLUMNS = {
 
 
 class DatabaseValidationError(RuntimeError):
+    """Raised when the database file is missing or unreadable or lacks a required table or column."""
     pass
 
 
 class DatabaseQueryError(RuntimeError):
+    """Raised when a read-only query against the database fails."""
     pass
 
 
 @dataclass(frozen=True)
 class DatabaseMetadata:
+    """The validated database's path, required-table count, first session time and each fact table's latest time."""
+
     path: Path
     table_count: int
     session_min: str | None
@@ -58,6 +64,7 @@ def _read_only_uri(path: Path) -> str:
 
 
 def validate_database(path: str | Path = DEFAULT_DATABASE) -> DatabaseMetadata:
+    """Check the required tables and columns and return the database's metadata, or raise DatabaseValidationError."""
     database_path = Path(path)
     if not database_path.is_file():
         raise DatabaseValidationError(
@@ -161,6 +168,7 @@ def query_df(
     sql: str,
     params: Sequence[object] = (),
 ) -> pd.DataFrame:
+    """Run a parameterized query on a read-only connection and return the rows; raise DatabaseQueryError on failure."""
     database_path = Path(path)
     try:
         with sqlite3.connect(_read_only_uri(database_path), uri=True) as connection:

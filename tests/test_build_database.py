@@ -1,3 +1,5 @@
+"""The database build from the six Maven CSV files: row counts, "NULL" text stored as NULL, and planner statistics."""
+
 import csv
 import sqlite3
 

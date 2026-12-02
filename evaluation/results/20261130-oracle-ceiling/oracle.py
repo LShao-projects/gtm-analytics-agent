@@ -1,9 +1,11 @@
-"""Ceiling test: Claude (this session) plays the model; the real orchestrator, checks and grader run unchanged.
+"""Ceiling test: Claude (Opus 5.5) plays the model by hand; the real orchestrator, checks and grader run unchanged.
 
 Pass 1: readings and tool choices written by hand from each question and its page settings; the answer is left to
 code. Pass 2 (--answers FILE): the same, with answers written by hand from pass 1's evidence lines.
 The judge is replaced by a stand-in that passes every text check and records which ones were asked, so only the
-code-graded checks can fail here, and no paid API is called. With --judge the real judge (o3) grades the text instead.
+code-graded checks can fail here, and no paid API is called. With --judge the real judge grades the text instead;
+oracle_pass2_o3.json is that run, graded by o3. judge_client() takes a model name, so main() must call it with no
+argument to reach o3.
 """
 
 import json
@@ -30,7 +32,7 @@ DIMENSIONS = ("Traffic source", "Campaign", "Device", "Session type")
 BRANCH = {"Order rate": "funnel_steps", "Recorded-refund impact": "product_refunds"}
 WHY = "how revenue changed and where the change came from"
 
-# My reading of each question (question and page settings only; no gold expectations).
+# Hand-written reading of each question, from the question and its page settings only (no gold expectations).
 READINGS = {
     "D-01": R("supported_investigation", focus="revenue", answerable_part=WHY, revenue_basis="Gross"),
     "D-02": R("supported_investigation", focus="revenue", answerable_part=WHY),
@@ -75,12 +77,15 @@ LINE = re.compile(r"^(EV-\d+) \((\w+)(?:, ([^)]+))?\)")
 
 
 class Oracle:
+    """Plays the model for one case: its hand-written reading, rule-based tool choices, then any hand-written answer."""
+
     name = "oracle:claude-opus-5.5-by-hand"
 
     def __init__(self, case_id: str, answers: dict[str, str]):
         self.case_id, self.answers = case_id, answers
 
     def decide(self, view):
+        """Returns the reading, the definition lookup, the next tools not yet called, or the finish."""
         reading = READINGS[self.case_id]
         if view.phase == "classify":
             return reading
@@ -123,6 +128,7 @@ class StandInJudge:
 
 
 def main():
+    """Runs and grades each case that has a reading, then writes the results (argv[1]) and their answers table."""
     answers_path = sys.argv[sys.argv.index("--answers") + 1] if "--answers" in sys.argv else None
     answers = json.loads(Path(answers_path).read_text()) if answers_path else {}
     cases = load_cases()

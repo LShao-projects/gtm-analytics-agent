@@ -1,3 +1,5 @@
+"""Database validation (required tables and columns, the dates each fact table covers) and query error wrapping."""
+
 import sqlite3
 
 import pytest

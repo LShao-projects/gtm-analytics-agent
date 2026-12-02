@@ -1,3 +1,5 @@
+"""Readable display labels for raw source values: ad content, UTM sources and page URLs."""
+
 from __future__ import annotations
 
 
@@ -39,6 +41,7 @@ PAGE_URL_LABELS = {
 
 
 def display_label(value: str) -> str:
+    """Return the mapped display label for a raw value, or the value title-cased with underscores as spaces."""
     if value in AD_CONTENT_LABELS:
         return AD_CONTENT_LABELS[value]
     if value in SOURCE_LABELS:

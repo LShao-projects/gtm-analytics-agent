@@ -1,16 +1,15 @@
 """The final test set (T3): the dashboard's most common questions, plus probes of known problems.
 
-T3 tests the agent as committed in `final agent and T3 test` (`agent v5 add calculation tool` plus one fix to
-`investigation/context.py`; the uncommitted change the runs used is exactly that commit's change to the file). It has
-two parts:
+T3 tests the agent code of commit `412bb0e` (the run summaries record `cc8ba81` plus uncommitted changes; for the
+agent, those changes are exactly `412bb0e`'s fix to `investigation/context.py`). It has two parts:
 
 - **Main set (T3-01 to T3-20):** the questions people most often ask on each page, the way the dashboard is used.
   The intent of each item (what the user wants to know) and its page settings are fixed here; the wording is written
   by a different model (`evaluation/write_t3_questions.py`), so no item is phrased to suit the agent.
 - **Probes (P-01 to P-08):** one item for each known problem, fixed or not, reported apart from the main score.
 
-Periods are drawn at random (fixed seed) from windows of several shapes, leaving out every page setting a development
-case uses and every month a development case asks about on its own, so each item's expected figures are new.
+Periods are drawn at random (fixed seed) from windows of several shapes, leaving out every period an earlier case uses
+(see `used_settings`) and every month an earlier case asks about on its own, so each item's expected figures are new.
 """
 
 from __future__ import annotations
@@ -23,15 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SLOTS_FILE = ROOT / "t3_slots.json"
 QUESTIONS_FILE = ROOT / "t3_questions.json"
-# Draft 1 (seed 20261201) was discarded before any run: reading its questions showed that the committed agent asked
-# which months to use when a question said "from last month" on a one-month page compared with the month before. The
-# agent was fixed and committed, and the set was drawn and written again with this seed; nothing in the agent changes
-# after this draw. Draft 1's files are kept as t3_draft1_slots.json, t3_draft1_questions.json and t3_draft1_review.md.
+# Seed of the window draw; main() saves it with the drawn items in t3_slots.json.
 SEED = 20261202
 OVERVIEW, ACQUISITION, FUNNEL, PRODUCTS = "Executive Overview", "Acquisition", "Website Funnel", "Products & Refunds"
 PURCHASE_DATE = "Refund basis: Purchase date (the agent dates refunds by refund date)"
 
-# Window shapes: (start, end, compare) candidates.
+# Candidate months and quarters for the window shapes; _windows turns a shape into (start, end, compare) windows.
 MONTHS = [f"{year}-{month:02d}" for year in range(2012, 2016) for month in range(1, 13)
           if "2012-05" <= f"{year}-{month:02d}" <= "2015-02"]
 QUARTERS = [(f"{year}-{start:02d}", f"{year}-{start + 2:02d}") for year in (2012, 2013, 2014)
@@ -146,8 +142,9 @@ PROBES = [
 
 
 def used_settings() -> tuple[set[tuple], set[str]]:
-    """Every page setting an earlier case uses, and every month an earlier case asks about on its own (T3's own case
-    files, including a discarded draft's, are not earlier cases)."""
+    """The periods (first and last month) that earlier cases use, and the month of each one-month period among them.
+    Earlier cases are the case files in `evaluation/cases/` outside split `test3` (the periods of their page and
+    scope) and the experiment case modules `evaluation/results/20261201-*/cases*.py` (every period written in them)."""
     settings: set[tuple] = set()
     single: set[str] = set()
     for path in sorted((ROOT / "cases").glob("*.json")):
@@ -201,6 +198,7 @@ def draw() -> list[dict]:
 
 
 def main() -> None:
+    """Draw every item's window, save the seed and the items to `t3_slots.json`, and print one line per item."""
     items = draw()
     SLOTS_FILE.write_text(json.dumps({"seed": SEED, "items": items}, indent=2, ensure_ascii=False) + "\n")
     for item in items:

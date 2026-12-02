@@ -30,6 +30,7 @@ class Definition:
 
     @property
     def topic(self) -> str:
+        """The exact label `lookup` takes for this entry, such as "Executive Overview / Revenue"."""
         return f"{self.context} / {self.name}"
 
     @property
@@ -45,6 +46,7 @@ def _build() -> dict[str, Definition]:
     def add(
         name: str, context: str, fields: tuple[tuple[str, str], ...], source: str
     ) -> None:
+        """Add one entry to the catalog under its topic; a topic that is already there raises ValueError."""
         definition = Definition(name, context, fields, source)
         if definition.topic in catalog:
             raise ValueError(f"Duplicate Data Guide topic: {definition.topic}")
@@ -94,6 +96,7 @@ CATALOG: Mapping[str, Definition] = _build()
 
 
 def topic_labels() -> tuple[str, ...]:
+    """Every label `lookup` accepts, in catalog order."""
     return tuple(CATALOG)
 
 
@@ -107,7 +110,7 @@ def data_catalog_text() -> str:
 def lookup(
     topics: Iterable[str],
 ) -> tuple[tuple[Definition, ...], tuple[str, ...]]:
-    """Return the definitions for exact labels, and the labels that do not exist."""
+    """Return up to MAX_DEFINITIONS definitions for exact labels, and the labels that do not exist."""
     found: list[Definition] = []
     unknown: list[str] = []
     seen: set[str] = set()

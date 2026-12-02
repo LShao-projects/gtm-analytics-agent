@@ -1,6 +1,6 @@
 """Write a run's answers as one review table: each question beside the complete answer the dashboard would show.
 
-    .venv/bin/python -m evaluation.answers evaluation/results/20261129-125717-agent-development
+    .venv/bin/python -m evaluation.answers evaluation/results/<run folder>
 
 `run_eval` writes the same table as `answers.md` after every run. One row per case: the first failing run if any
 run failed, otherwise run 1, with the share of runs that passed.
@@ -71,6 +71,7 @@ def reply_cell(turn: dict) -> str:
 
 
 def answers_table(records: list[dict], cases: dict[str, dict], title: str) -> str:
+    """The review table in markdown: one row per case, showing the first failed run, or run 1 if every run passed."""
     by_case: dict[str, list[dict]] = {}
     for record in records:
         by_case.setdefault(record["case_id"], []).append(record)
@@ -88,6 +89,7 @@ def answers_table(records: list[dict], cases: dict[str, dict], title: str) -> st
 
 
 def main() -> None:
+    """Write `answers.md` into each result folder given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dirs", nargs="+", type=Path, help="result folders holding runs.jsonl")
     args = parser.parse_args()

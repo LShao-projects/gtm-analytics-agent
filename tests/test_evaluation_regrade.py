@@ -43,7 +43,7 @@ def test_an_old_refusal_record_yields_its_missing_item_from_the_refusal_sentence
     assert stored_result(turn, None).missing_item == "advertising expenditure"
     assert judge.calls == [(MISSING_ITEM, "advertising expenditure")]
     assert grade_.checks == {"routing": True, "missing_kind": True, "no_facts": True, "missing_item": True}
-    assert changes(record, grade_)[0].startswith("- D-11 run 3 `missing_item`: keyword False → judge True")
+    assert changes(record, grade_)[0].startswith("- D-11 run 3 `missing_item`: stored False → judge True")
 
 
 def test_a_report_record_is_judged_claim_by_claim_with_periods_from_the_case_page():

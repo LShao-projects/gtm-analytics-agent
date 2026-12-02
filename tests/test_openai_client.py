@@ -1,3 +1,5 @@
+"""The OpenAI client on a fake API: strict-schema step parsing, token counts, call spacing, errors and judge calls."""
+
 import json
 from types import SimpleNamespace
 

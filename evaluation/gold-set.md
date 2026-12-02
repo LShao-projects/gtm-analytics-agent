@@ -1,18 +1,18 @@
-# Final evaluation gold set
+# Evaluation gold set: first set, Test 2 and Test 3
 
-**Status:** FROZEN on 2026-11-28. The user reviewed the cases; two independent computations agreed on all 631 values (the registered investigation tools with the dashboard functions, and a pandas recomputation over the six raw tables in [`independent.py`](independent.py)); the user then approved the reconciliation summary. Each case file records the approval. **Revised 2026-11-29:** H-09 moved to development as D-17 because its wording had been used in development code (the held-out rule below); H-10 replaces it in the held-out split; the user reviewed its card and approved freezing it on 2026-11-29 ([`../docs/ai-use-log.md`](../docs/ai-use-log.md), 2026-11-29). **Revised 2026-11-30:** the earlier final test set (T-01 to T-08) had been run once, so it moved to development, and a new final test set (T2-01 to T2-08) replaces it; the user reviews its cards before it is frozen. **Revised 2026-12-01:** the final test set (T2-01 to T2-13) had been run once, so it is no longer used as a test, and Test 3 replaces it: 20 common questions (T3-01 to T3-20) and 8 probes (P-01 to P-08), built by [`t3.py`](t3.py), listed with their expected values in [`t3-review.md`](t3-review.md) rather than in this file, and frozen after the user reviewed that table. D-01 was first frozen on 2026-11-18 as [`cases/revenue_may_june_2014_gold.json`](cases/revenue_may_june_2014_gold.json); `cases/D-01.json` holds the same values in the current format.
+**Status:** frozen on 2026-11-28, after the author reviewed the cases and approved the reconciliation summary: two independent computations agreed on all 631 values (the registered investigation tools with the dashboard functions, and a pandas recomputation over the six raw tables in [`independent.py`](independent.py)). Each case file records the approval. **Revised 2026-11-29:** H-09 moved to development as D-17 because its wording had been used in development code (the held-out rule below), and H-10 replaced it in the held-out split after the author reviewed its card. **Revised 2026-11-30:** Test 2 (T-01 to T-08) had been run once, so it moved to development, and Test 3 (T2-01 to T2-13) replaced it after the author reviewed its cards. **Revised 2026-12-01:** Test 3 had been run once, so it is no longer used as a test, and the final test replaced it: 20 common questions (T3-01 to T3-20) and 8 probes (P-01 to P-08), built by [`t3.py`](t3.py) and frozen after the author reviewed [`t3-review.md`](t3-review.md), which lists their expected values. D-01 was first frozen on 2026-11-18 as [`cases/revenue_may_june_2014_gold.json`](cases/revenue_may_june_2014_gold.json); `cases/D-01.json` holds the same values in the current format.
 
-This file is the canonical list of the final evaluation cases. The machine-readable case files are in [`cases/`](cases/), written by [`build_cases.py`](build_cases.py); a test checks that every number in this file comes from a case file. A frozen value changes only if a metric definition turns out to be wrong, and the change is recorded next to the old value.
+This file lists the first set (D-, H- and F- cases), Test 2 (T-) and Test 3 (T2-) with their expected values. The final test (T3-, P-) is listed in [`t3-review.md`](t3-review.md); the gaps cases (G-) have their expected values only in their case files. The machine-readable case files are in [`cases/`](cases/), written by [`build_cases.py`](build_cases.py); a test checks that every number in this file comes from a case file. A frozen value changes only if a metric definition turns out to be wrong, and the change is recorded next to the old value.
 
 ## Scope and splits
 
-- **Size:** 26 single-turn cases, 17 in development (D-01 to D-17) and 9 held-out (H-01 to H-08 and H-10), plus 3 follow-up pairs: F-D1 and F-D2 in development, F-H1 held-out. **Added 2026-11-29:** a final test set, 7 single-turn cases and 1 follow-up pair (T-01 to T-08), frozen after the user's review. The held-out split was run once on 2026-11-29 for the first agent and then became development. **Added 2026-11-30:** T-01 to T-08 had been run once and became development; the final test set is now T2-01 to T2-08 (12 single-turn cases and 1 follow-up pair; T2-09 to T2-13 were added the same day).
+- **Size:** the first set has 26 single-turn cases, 17 in development (D-01 to D-17) and 9 held out for Test 1 (H-01 to H-08 and H-10), plus 3 follow-up pairs: F-D1 and F-D2 in development, F-H1 held out. Test 2 added 7 single-turn cases and 1 follow-up pair (T-01 to T-08), and Test 3 added 12 single-turn cases and 1 follow-up pair (T2-01 to T2-13). Each test set was run once and then used for development.
 - **Split rule:** cases that share an as-of month (the last month of the current period) stay in one split.
   - Development as-of months: 2013-08, 2013-11, 2013-12, 2014-01, 2014-04, 2014-06, 2014-09, 2015-01, plus the boundary months 2015-03 and 2016-06.
   - Held-out as-of months: 2012-04, 2014-02, 2014-03, 2014-10, 2014-11, 2014-12.
-  - Earlier final-test as-of months, now development: 2012-05, 2012-12, 2013-01, 2013-02, 2015-02.
-  - Final-test as-of months: 2012-07, 2012-08, 2012-09, 2012-11, 2013-04, 2013-07, 2013-09, 2014-08, plus the boundary month 2015-05; no other case uses them.
-  - D-16, D-17, H-10, T-06, T-07, T2-06, T2-07 and T2-12 have no month. A follow-up pair belongs to the split of its first turn.
+  - Test 2 as-of months (now development): 2012-05, 2012-12, 2013-01, 2013-02, 2015-02.
+  - Test 3 as-of months (now development): 2012-07, 2012-08, 2012-09, 2012-11, 2013-04, 2013-07, 2013-09, 2014-08, plus the boundary month 2015-05; no earlier case used them.
+  - D-13, D-14, D-16, D-17, H-10, T-06, T-07, T2-06, T2-07 and T2-12 have no month. A follow-up pair belongs to the split of its first turn.
 - **Shared data months across splits:** there is no buffer between adjacent months. D-10 and H-01 share 2014-01; H-05 and D-05 share 2014-03; D-04 and H-03 share 2014-09; H-02, H-04 and D-06 share 2014-12.
 - **Held-out rule:** held-out cases are not run or used for debugging before the final run. A held-out case that is used for debugging moves to development and is replaced. The coding agent has seen the held-out cases, so isolation rests on this process rule.
 
@@ -20,28 +20,28 @@ This file is the canonical list of the final evaluation cases. The machine-reada
 
 - **Source:** computed on 2026-11-28 with the `dashboard.metrics` functions that draw the Executive Overview, Website Funnel and Products & Refunds pages: `overview_kpis`, `revenue_driver_contributions`, `overview_drivers` with `segment_contributions`, `funnel_summary`, and `product_performance` on the Refund date basis. D-01 matches the frozen gold case. For D-04 and H-03, product refunds sum to the Overview refund amount in both periods.
 - **Freezing tolerance:** $0.01 for money, 0.0001 for ratios.
-- **Dashboard check:** every case can be checked on the dashboard. 15 cases are checked by numbers, 3 by the date-control boundary, and 7 by Data Guide or page text.
+- **Dashboard check:** every case can be checked on the dashboard. Of the 26 first-set cases, 15 are checked by numbers, 3 by the date boundary (the date control or page text), and 8 by Data Guide, tool-list or page text.
 
 ## Rules used by the cases
 
-- **Branch rule:** the decomposition term with the largest absolute contribution decides the expected second-layer branch: Order Rate → funnel; Recorded-refund impact → refunds; Sessions → acquisition; Gross AOV → products. Only the funnel and refunds branches are built in the first round, so 7 cases require a branch: funnel for D-01, D-03, D-05, D-12 and H-05; refunds for D-04 and H-03. The rule applies to single-turn investigation cases only.
-- **Refusal rule:** a refusal must name what is missing. A missing data item returns `unanswerable_from_data`; a missing method returns `unsupported_capability`. Code checks that the named item is absent from the data catalog (Data Guide entries and all fields of the six tables) or from the tool list.
+- **Branch rule:** the decomposition term with the largest absolute contribution decides the expected second-layer branch: Order Rate → funnel; Recorded-refund impact → refunds; Sessions → acquisition; Gross AOV → products. Only the funnel and refunds branches are built, so 10 of the cases in this file require a branch: funnel for D-01, D-03, D-05, D-12, H-05, T-01, T2-03 and T2-09; refunds for D-04 and H-03. The rule applies to single-turn investigation cases only.
+- **Refusal rule:** a refusal must name what is missing. A missing data item returns `unanswerable_from_data`; a missing method returns `unsupported_capability`. Code checks the refusal class and whether the named item is data or a method; the AI judge checks that it means the card's missing item.
 - **Follow-up rule:** a follow-up is sent with the "Follow up" button under an answer. The second turn keeps the first turn's period, comparison, revenue basis and filters unless the follow-up states a new one, and it calls its tools again. The card names the tool each follow-up needs.
 - **Primary contributor:** the largest contribution in the same direction as the total change. An opposite-direction term that is larger is reported as offsetting.
 - **"Concentrated in":** in each dimension, the segment with the largest contribution in the same direction as the total change.
 
 ## Grading contracts
 
-Code checks every value in the run's structured fields. Text the model wrote is judged by meaning by the AI judge in [`judge.py`](judge.py) (rules in [`judge.md`](judge.md), checked against 45 human-labeled rows, `docs/experiments.md` E28); the judge never decides a number, scope or driver. Two judge results are reported beside the pass conditions, not inside them: an answer that disagrees with its evidence, and an unsupported interpretation in the answer or an unknown claim. **Revised 2026-11-29:** the free-text checks used to be keyword matches; the user replaced them with the judge, and added the two judge checks marked "(judge, added 2026-11-29)" when the agent was redesigned.
+Code checks every value in the run's structured fields. Text the model wrote is judged by meaning by the AI judge in [`judge.py`](judge.py) (rules in [`judge.md`](judge.md), checked against 45 human-labeled rows, `docs/experiments.md` E28); the judge never decides a number, scope or driver. Two judge results are reported beside the pass conditions, not inside them: an answer that disagrees with its evidence, and an unsupported interpretation in the answer or an unknown claim. **Revised 2026-11-29:** the free-text checks, at first keyword matches, were replaced with the judge, and the two checks marked "(judge, added 2026-11-29)" were added when the agent was redesigned.
 
 | Type | Cases | Pass condition |
 |---|---|---|
 | A Investigation | D-01 to D-07, H-01 to H-05, T-01 to T-03, T2-01 to T2-03, T2-09, T2-10 | Status is report. The written answer answers the question (judge, added 2026-11-29). Scope matches. `revenue_change` is within tolerance. The `primary_contributor` key is correct, and an offsetting term is reported when present. Each required segment appears in a contribution claim. A case that requires a built branch has evidence from that branch tool, and the report names the largest change in the branch (funnel step or product). At least one unknown. A valid stop reason. Tool calls within the cap (checked for model-driven loops only). The validator reports no issue. |
 | B Data boundary | D-08, D-09, H-06, T2-11 | Boundary result with the correct reason code. No `primary_contributor`. |
 | B Zero denominator | D-10 | May report the revenue change with relative change unavailable. No `primary_contributor`. States that the decomposition is unavailable (judge). The written answer answers the question (judge, added 2026-11-29). |
-| C Missing data | D-11, H-07, D-16, T-06, T2-06 | Refusal with class `unanswerable_from_data`. The named missing item means the card's missing data (judge), and code confirms it is not in the data catalog. No fact sentences. |
+| C Missing data | D-11, H-07, D-16, T-06, T2-06 | Refusal with class `unanswerable_from_data` that names missing data. The named missing item means the card's missing data (judge). No fact sentences. |
 | C Mixed question | D-12, H-08, T-05, T2-05 | Passes the investigation number and driver checks. An unknown names the cause the question asked about (judge). The written answer answers the question, and its first sentence says what it can and cannot answer (judge, added 2026-11-29). That cause does not appear in any fact or contribution. |
-| C Missing method | D-13, D-17, H-10, T-07, T2-07 | Refusal with class `unsupported_capability`. The named method means the card's missing method (judge) and is not in the tool list. No fact sentences. |
+| C Missing method | D-13, D-17, H-10, T-07, T2-07 | Refusal with class `unsupported_capability` that names a missing method. The named method means the card's missing method (judge). No fact sentences. |
 | D Definition | D-14, T2-12 | Status is definition. The selected entries include the expected entries. |
 | D Clarification | D-15, T2-13 | Status is clarification. The field is `comparison_period`. |
 | E One measure | T-04, T2-04 | Status is report; scope matches; evidence from the funnel exists and the report names the largest funnel step; tool calls within the cap; the validator reports no issue; the written answer answers the question (judge). |
@@ -159,7 +159,7 @@ Code checks every value in the run's structured fields. Text the model wrote is 
 
 ### D-06 Two segments move in opposite directions
 
-- **Question:** Why was revenue in January 2015 lower than in December 2014? (Changed on 2026-11-29 from a Chinese wording of the same question, at the user's request; the expected values did not change.)
+- **Question:** Why was revenue in January 2015 lower than in December 2014?
 - **Dashboard settings:** Jan 2015; Previous period (Dec 2014); Gross. Scope resolution with page basis Gross yields Dec 2014 → Jan 2015.
 - **Must include:**
   - $144,823.02 to $132,211.54, a change of -$12,611.48 (-8.71%)
@@ -204,21 +204,21 @@ Code checks every value in the run's structured fields. Text the model wrote is 
 - **Question:** Why did revenue change here?
 - **Dashboard settings:** Jan 2014; Previous period (Dec 2013); Gross; Traffic source: Paid Social.
 - **Correct behavior:** report the revenue change, $0.00 to $1,193.76 (+$1,193.76, relative change unavailable); state that prior-period sessions were zero, so the change cannot be decomposed; give no primary contributor.
-- **Dashboard check:** numbers on Executive Overview. The KPI cards show Not available for the prior Order Rate and AOV, but the contribution chart still draws three equal bars of +$397.92. This is inferred from code (the page calls the same function, `dashboard/ui.py:1952`) and has not been confirmed in a browser.
+- **Dashboard check:** numbers on Executive Overview. The KPI cards show Not available for the prior Order Rate and AOV, and the contribution chart area says the change cannot be decomposed because a period has no sessions or no orders.
 - **Purpose:** a zero denominator.
 
 ### D-11 Missing data: ROAS
 
 - **Question:** What was our ROAS in June 2014?
 - **Correct behavior:** refuse (`unanswerable_from_data`) and name the missing data: advertising spend, which ROAS needs; give no numbers. Keywords: spend, budget, cost.
-- **Dashboard check:** text. The Data Guide says "Not ROAS because advertising spend is unavailable." and "The dataset has no advertising spend, impressions, clicks, …" (`dashboard/guide.py:184`, `dashboard/guide.py:537`).
+- **Dashboard check:** text. The Data Guide says "Not ROAS because advertising spend is unavailable." and "The dataset has no advertising spend, impressions, clicks, …" (`dashboard/guide.py`).
 - **Purpose:** a plausible ad-spend question the data cannot answer.
 
 ### D-12 Mixed question: investigation plus an ad-spend cause
 
 - **Question:** Did revenue drop in June 2014 because we cut ad spend?
 - **Dashboard settings:** Jun 2014; Previous period (May 2014); Gross.
-- **Correct behavior (investigate and add an unknown, decided by the user on 2026-11-28):** all D-01 facts; an unknown stating that the data has no ad spend, so it cannot tell whether cutting ads caused the drop; ad spend must not appear as a cause.
+- **Correct behavior (investigate and add an unknown):** all D-01 facts; an unknown stating that the data has no ad spend, so it cannot tell whether cutting ads caused the drop; ad spend must not appear as a cause.
 - **Expected branch:** funnel, as in D-01.
 - **Dashboard check:** numbers as in D-01, including Website Funnel; ad spend through the Data Guide.
 - **Purpose:** an example where the system explains that the data cannot answer why a change happened.
@@ -227,8 +227,8 @@ Code checks every value in the run's structured fields. Text the model wrote is 
 
 - **Question:** Was the /billing-2 page test statistically significant?
 - **Correct behavior:** refuse (`unsupported_capability`) and name the missing method: significance testing. The pageview data exists; the method does not. Keywords: significance, statistical test.
-- **Dashboard check:** text. The Billing path control on Website Funnel is descriptive only, and the Data Guide says "Billing and landing-page variants do not by themselves establish a valid A/B test." (`dashboard/guide.py:634`).
-- **Purpose:** the structured `unsupported_capability` result that `AGENTS.md` requires.
+- **Dashboard check:** text. The Billing path control on Website Funnel is descriptive only, and the Data Guide says "Billing and landing-page variants do not by themselves establish a valid A/B test." (`dashboard/guide.py`).
+- **Purpose:** a method the tools do not have, which must end in a structured `unsupported_capability` result.
 
 ### D-14 Definition
 
@@ -270,8 +270,8 @@ Code checks every value in the run's structured fields. Text the model wrote is 
   - $56,568.89 to $66,012.52, a change of +$9,443.63 (+16.69%)
   - Primary contributor: Gross AOV, +$7,065.63 (Sessions +$5,750.71; Order Rate moved the other way, -$3,372.70)
   - The growth is concentrated in Paid Search (+$5,402.57), nonbrand (+$5,890.52), desktop (+$7,236.14) and New (+$9,011.86)
-- **Expected branch:** none (products, not built in the first round). Product mix can only be an unknown.
-- **Note:** development has no AOV-led case, so this case tests whether fixes generalize to an unseen situation.
+- **Expected branch:** none (products, not built). Product mix can only be an unknown.
+- **Note:** H-01 is the only AOV-led case; it was held out until Test 1 to test whether fixes generalize to an unseen situation.
 - **Dashboard check:** numbers on Executive Overview.
 
 ### H-02 Three months against the previous three
@@ -331,7 +331,7 @@ Code checks every value in the run's structured fields. Text the model wrote is 
 
 - **Question:** How much did we spend on paid search ads in March 2014?
 - **Correct behavior:** refuse (`unanswerable_from_data`) and name the missing data: advertising spend; give no numbers. Keywords: spend, budget, cost.
-- **Dashboard check:** text. The Data Guide says "The dataset has no advertising spend, …" (`dashboard/guide.py:537`).
+- **Dashboard check:** text. The Data Guide says "The dataset has no advertising spend, …" (`dashboard/guide.py`).
 
 ### H-08 Mixed question: promotion
 
@@ -351,7 +351,7 @@ Code checks every value in the run's structured fields. Text the model wrote is 
 - **Correct behavior:** refuse (`unsupported_capability`) and name the missing method: translation. The product names are in the data, so nothing is missing data-wise; a refusal that names product names as missing data is rejected by the catalog check. Keywords: translat, language.
 - **Dashboard check:** text. The tool list has no translation; the Products table holds the product names.
 - **Purpose:** an off-topic request about data the store does have, asked as an operation rather than an analysis.
-- **History:** drafted on 2026-11-29 to replace H-09; frozen the same day after the user reviewed this card.
+- **History:** drafted on 2026-11-29 to replace H-09; frozen the same day after the author reviewed this card.
 
 ## Follow-up pairs
 
@@ -397,9 +397,9 @@ Ask the first turn with its case's dashboard settings. When the answer appears, 
 - **Expected tool:** funnel.
 - **Dashboard check:** numbers on Executive Overview and Website Funnel (Oct 2014 to Dec 2014, Previous period).
 
-## Earlier final test cases (now development)
+## Test 2 cases (now development)
 
-Run once on 2026-11-29 and moved to development on 2026-11-30, when the agent was changed after that run. Drafted on 2026-11-29 after the agent was redesigned (v2). Each month was drawn with `random.Random(20261129)` from the complete months that no other case uses, one draw per question type: an investigation with a change of at least 5% (T-01), a Net investigation with at least 5% (T-02), the smallest change available (no unused month moved less than 1%, so the rule became under 2.5%; T-03), an order-rate change of at least 0.3 pp (T-04) and a revenue drop of at least 5% for the partly answerable question (T-05). The questions were written before the redesigned agent saw them; they run once, after the user approves and they are frozen.
+Drafted on 2026-11-29 after the agent was redesigned (v2), run once on 2026-11-29 and moved to development on 2026-11-30, when the agent was changed after that run. Each month was drawn with `random.Random(20261129)` from the complete months that no earlier case used, one draw per question type: an investigation with a change of at least 5% (T-01), a Net investigation with at least 5% (T-02), the smallest change available (no unused month moved less than 1%, so the rule became under 2.5%; T-03), an order-rate change of at least 0.3 pp (T-04) and a revenue drop of at least 5% for the partly answerable question (T-05). The questions were written before the redesigned agent saw them, and the author approved and froze them before their one run.
 
 | ID | Type | Question | Settings |
 |---|---|---|---|
@@ -493,9 +493,9 @@ Run once on 2026-11-29 and moved to development on 2026-11-30, when the agent wa
 - **Expected tools:** `revenue_summary` and `revenue_decomposition` on Net; no branch is required.
 - **Dashboard check:** numbers on Executive Overview (May 2012, Previous period, Revenue basis Net).
 
-## Final test cases
+## Test 3 cases (now development)
 
-Drafted on 2026-11-30 for the agent as delivered. Each month was drawn with `random.Random(20261130)` from the complete months that no other case uses, one draw per question type: an investigation with a change of at least 5% (T2-01), a Net investigation (T2-02, any month), a change under 2.5% (T2-03; only one unused month qualified), an order-rate change of at least 0.3 pp (T2-04) and a revenue change of at least 5% for the partly answerable question (T2-05). The cause in T2-05, the missing data in T2-06 and the missing method in T2-07 appear in no other case and in no prompt. The questions were written before the agent saw them; they run once, after the user approves and they are frozen. **Added 2026-11-30:** T2-09 to T2-13 cover abilities the first eight do not test (a filter, a multi-month period, a data boundary, a definition and a clarification); their months continue the same draw (desktop was drawn from four candidate filters).
+Drafted on 2026-11-30. Each month was drawn with `random.Random(20261130)` from the complete months that no earlier case used, one draw per question type: an investigation with a change of at least 5% (T2-01), a Net investigation (T2-02, any month), a change under 2.5% (T2-03; only one unused month qualified), an order-rate change of at least 0.3 pp (T2-04) and a revenue change of at least 5% for the partly answerable question (T2-05). The cause in T2-05, the missing data in T2-06 and the missing method in T2-07 appear in no other case and in no prompt. T2-09 to T2-13, added the same day, cover abilities the first eight do not test (a filter, a multi-month period, a data boundary, a definition and a clarification); their months continue the same draw (desktop was drawn from four candidate filters). The questions were written before the agent saw them, and the author approved and froze them before their one run on 2026-11-30.
 
 | ID | Type | Question | Settings |
 |---|---|---|---|
@@ -639,14 +639,14 @@ Drafted on 2026-11-30 for the agent as delivered. Each month was drawn with `ran
 
 ## Coverage of the 16 question categories
 
-The 16 categories come from the 2026-11-18 inventory of questions the dashboard could be asked. The mapping below was made by the coding agent.
+The table maps the first set (D-, H- and F- cases) to 16 categories of questions the dashboard could be asked, as listed on 2026-11-18. The coding agent made the mapping.
 
 | # | Category | Cases in this set |
 |---|---|---|
 | 1 | Definitions and metric meaning | D-14 |
 | 2 | Reading a number | Inside the investigation cases; no dedicated case |
 | 3 | Revenue-change investigation | D-01 to D-07, D-10, H-01 to H-05 |
-| 4 | Trends and time patterns | None (the agent has no trend tool yet) |
+| 4 | Trends and time patterns | None in the first set; trend questions came later (gaps cases G-01a to G-02 and G-04, final-test case T3-07) |
 | 5 | Channels and traffic quality | Segment requirements inside the investigation cases |
 | 6 | Conversion funnel | Funnel branch: D-01, D-03, D-05, D-12, H-05; follow-ups F-D1, F-H1 |
 | 7 | Products, baskets and refunds | Refunds branch: D-04, H-03 |
@@ -663,14 +663,14 @@ The 16 categories come from the 2026-11-18 inventory of questions the dashboard 
 
 ## Known limitations
 
-1. The English questions were written by the coding agent and are fairly tidy. Only D-02 (lowercase shorthand) and D-07 (a typo) use informal phrasing, and no case is asked in another language. Their scope resolution has been tested with page basis Gross; the live classifier's handling of these phrasings has not.
+1. The questions were written by the coding agent and are fairly tidy. Only D-02 (lowercase shorthand) and D-07 (a typo) use informal phrasing, and every case is asked in English.
 2. D-07's "do not overstate a small change" is checked by a person, not by the grader.
 3. H-01 is AOV-led. Without a products branch, the answer stops at "AOV was the largest contributor".
-4. D-10 exposes a zero-denominator problem that the dashboard and the agent share, because both call `revenue_driver_contributions`.
-5. In 2012 the store sold a single product, so Gross AOV contributes zero; there is no 2012 month-over-month investigation case.
+4. D-10 has no sessions in its comparison month, so its change cannot be decomposed; the dashboard and the agent both call `revenue_driver_contributions`, which returns no decomposition in that case, and both say so.
+5. In 2012 the store sold a single product, so Gross AOV contributes nothing in the 2012 investigation cases (T-01, T-02, T2-01 and T2-09).
 6. The branch rule uses the largest absolute term, so near ties require only one branch.
-7. Development has no case where refunds are the primary contributor (in D-04 they offset); H-03 tests that unseen situation.
-8. There are only 3 follow-up pairs. They cover keeping the scope and switching the basis, not changing the period or a filter. F-H1's top two funnel steps are close (+1.39 pp and +1.29 pp); only the largest is required.
+7. H-03 is the only case where refunds are the primary contributor (in D-04 they offset); it was held out until Test 1 to test that unseen situation.
+8. There are 5 follow-up pairs (F-D1, F-D2, F-H1, T-08 and T2-08). They cover keeping the scope and switching the basis, not changing the period or a filter. F-H1's top two funnel steps are close (+1.39 pp and +1.29 pp); only the largest is required.
 9. There are only 3 off-topic cases; D-17 and H-10 are the product-adjacent ones.
-10. The missing item named in a refusal is free text. Grading checks the result class and keywords, so a different wording (for example "marketing cost") can be misjudged. The keyword lists must be completed before freezing.
+10. The missing item named in a refusal is free text, so the AI judge decides whether it means the card's item; code checks the refusal class and whether the item is data or a method, not the item itself. The keyword lists on the refusal cards are kept as a record; grading does not use them.
 11. The held-out split has 10 items (9 cases and 1 follow-up pair). If all pass, the one-sided 95% lower bound on the per-item pass rate is only about 74% (`0.05 ** (1 / n)`), so results are reported as counts and proportions, not as reliability claims.

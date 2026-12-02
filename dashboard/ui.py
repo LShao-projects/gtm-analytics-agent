@@ -1,3 +1,9 @@
+"""Streamlit dashboard shell: the top navigation, filter cards, cached metric queries and the four analysis pages.
+
+`render_app` draws the page chosen in the top navigation. The Data Guide takes the full width; an analysis page shows
+its filters, KPI cards, charts and detail tables beside the investigation agent panel.
+"""
+
 from __future__ import annotations
 
 from dataclasses import replace
@@ -137,6 +143,7 @@ CARD_FORMULAS = {
 }
 
 def inject_css() -> None:
+    """Add the dashboard's stylesheet, with the theme colors filled in, and the agent panel's stylesheet to the page."""
     st.markdown(
         """
         <style>
@@ -457,6 +464,7 @@ def _option_state_key(key: str, option: str) -> str:
 
 
 def format_filter_option(option: str) -> str:
+    """The readable label shown for a filter option value, e.g. "desktop" as "Desktop"."""
     return display_label(option)
 
 
@@ -483,6 +491,8 @@ def selection_summary(
     *,
     all_label: str,
 ) -> str:
+    """Short text for a filter's selection: all_label when every option is chosen, the label of a single choice,
+    "A + B" for two short ones, "N selected" otherwise, or "No ..." when nothing is chosen or no option is offered."""
     plural = _plural_filter_label(label)
     if not options:
         return f"No compatible {plural}"
@@ -516,7 +526,8 @@ def _active_selection_scope(
 def _effective_filter_values(
     options: tuple[str, ...], selected: tuple[str, ...]
 ) -> tuple[str, ...] | None:
-    """Use None for a true all-values filter while preserving an empty result set."""
+    """Return the filter value for a selection: None when every option is selected (no filter), () when there
+    are no options (the filter matches no rows), and the selected subset otherwise."""
     if not options:
         return ()
     if set(selected) == set(options):
@@ -529,6 +540,7 @@ def _filter_accessible_description(label: str, summary: str) -> str:
 
 
 def filter_trigger_label(label: str, summary: str) -> str:
+    """The filter's label followed by its selection summary, e.g. "Device: Desktop"."""
     return f"{label}: {summary}"
 
 
@@ -538,7 +550,12 @@ def _filter_selection_default(
     previous_options: tuple[str, ...],
     stored_all_mode: bool | None,
 ) -> tuple[tuple[str, ...], bool, tuple[str, ...]]:
-    """Resolve a durable All mode separately from an explicit value subset."""
+    """Return the combobox default, the All-mode flag and the earlier selections that are no longer offered.
+
+    A stored All flag wins; otherwise All mode holds when nothing, every current option or every earlier option was
+    selected. In All mode the default is empty, so the combobox shows its All placeholder; otherwise it is the earlier
+    selections that are still offered.
+    """
 
     selected = tuple(option for option in previous if option in options)
     removed = tuple(option for option in previous if option not in options)
@@ -560,6 +577,11 @@ def checkbox_group(
     *,
     all_label: str,
 ) -> tuple[str, ...]:
+    """Draw a multi-select filter and return its chosen options, or every option in All mode (none or all chosen).
+
+    The choice and its All mode persist in session state across reruns; chosen values the current options lack are
+    dropped with a toast. With no options, the filter is drawn disabled and returns ().
+    """
     generation = int(st.session_state.get("filter_reset_generation", 0))
     state_key = f"{key}__selected"
     all_mode_key = f"{key}__all"
@@ -648,6 +670,7 @@ def cached_session_dimension_values(
     filters: FilterSpec,
     dimension: str,
 ) -> tuple[str, ...]:
+    """Cached `session_dimension_values`: the values a session dimension takes in the period under the filters."""
     return session_dimension_values(path, period, filters, dimension)
 
 
@@ -655,6 +678,7 @@ def cached_session_dimension_values(
 def cached_acquisition_filter_options(
     path: str, period: DatePeriod, filters: FilterSpec
 ) -> dict[str, tuple[str, ...]]:
+    """Cached `acquisition_filter_options`: the ad content, referrer type and landing page options for the period."""
     return acquisition_filter_options(path, period, filters)
 
 
@@ -662,6 +686,7 @@ def cached_acquisition_filter_options(
 def cached_funnel_filter_options(
     path: str, period: DatePeriod, filters: FilterSpec
 ) -> dict[str, tuple[str, ...]]:
+    """Cached `funnel_filter_options`: the landing page and product-detail page options for the period."""
     return funnel_filter_options(path, period, filters)
 
 
@@ -669,31 +694,37 @@ def cached_funnel_filter_options(
 def cached_product_filter_options(
     path: str, period: DatePeriod, filters: FilterSpec
 ) -> dict[str, tuple[str, ...]]:
+    """Cached `product_filter_options`: the product, item role and order size options for the period."""
     return product_filter_options(path, period, filters)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_overview_kpis(path: str, filters: FilterSpec, period: DatePeriod, basis: str):
+    """Cached `overview_kpis`: the Executive Overview KPI values for the period on the chosen revenue basis."""
     return overview_kpis(path, filters, period, revenue_basis=basis)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_overview_trend(path: str, filters: FilterSpec, period: DatePeriod, grain: str, basis: str):
+    """Cached `overview_trend`: the Executive Overview metrics for each time-grain bucket of the period."""
     return overview_trend(path, filters, period, grain=grain, revenue_basis=basis)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_acquisition(path: str, filters: FilterSpec, period: DatePeriod, dimension: str, landings):
+    """Cached `acquisition_performance`: acquisition metrics by segment, limited to the chosen landing pages."""
     return acquisition_performance(path, filters, period, dimension=dimension, landing_pages=landings)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_funnel(path: str, filters: FilterSpec, period: DatePeriod, landings, products, version):
+    """Cached `funnel_summary`: one row per stage for the chosen landing pages, product pages and billing path."""
     return funnel_summary(path, filters, period, landing_pages=landings, product_pages=products, funnel_version=version)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_funnel_breakdown(path: str, filters: FilterSpec, period: DatePeriod, dimension: str, landings, products, version):
+    """Cached `funnel_breakdown`: sessions, thank-you sessions and final observed conversion by segment."""
     return funnel_breakdown(
         path,
         filters,
@@ -707,16 +738,19 @@ def cached_funnel_breakdown(path: str, filters: FilterSpec, period: DatePeriod, 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_products(path: str, filters: FilterSpec, period: DatePeriod, products, roles, sizes, basis):
+    """Cached `product_performance`: one row per product under the page's product controls and refund basis."""
     return product_performance(path, filters, period, products=products, item_roles=roles, order_sizes=sizes, date_basis=basis)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_product_trend(path: str, filters: FilterSpec, period: DatePeriod, products, roles, sizes, basis):
+    """Cached `product_trend`: the per-product rows of `product_performance` for each month of the period."""
     return product_trend(path, filters, period, products=products, item_roles=roles, order_sizes=sizes, date_basis=basis)
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
 def cached_basket(path: str, filters: FilterSpec, period: DatePeriod, products, roles, sizes):
+    """Cached `basket_mix`: orders, revenue and AOV by order size (single-item or multi-item)."""
     return basket_mix(path, filters, period, products=products, item_roles=roles, order_sizes=sizes)
 
 
@@ -899,7 +933,8 @@ def _metric_help(
 
 
 def _title_case(text: str) -> str:
-    """Use readable title case while keeping short connector words lowercase."""
+    """Turn a snake_case name or plain label into title case, lowercasing short connector words inside it and
+    uppercasing acronyms (UTM, COGS, AOV, KPI, ID)."""
     titled = text.replace("_", " ").strip().title()
     for word in ("And", "As", "At", "By", "For", "From", "In", "Of", "On", "Or", "Per", "The", "To", "Vs."):
         titled = titled.replace(f" {word} ", f" {word.lower()} ")
@@ -1182,6 +1217,8 @@ def render_metrics(
     context: dict[str, str] | None = None,
     label_overrides: dict[str, str] | None = None,
 ) -> None:
+    """Draw KPI cards, four to a row: each shows the value, its change on the comparison period and a tooltip with
+    the formula and the values by period."""
     label_overrides = label_overrides or {}
     for row_start in range(0, len(keys), 4):
         row_keys = keys[row_start : row_start + 4]
@@ -1320,7 +1357,7 @@ def _optional_float(value: object) -> float | None:
     return None if value is None or pd.isna(value) else float(value)
 
 
-# Column weights shared by every row of the filter cards so their controls line up; the first
+# Column weights shared by the four-column filter rows so their controls line up; the first
 # column is wider because it holds the Reporting window.
 FILTER_GRID = (1.15, 1, 1, 1)
 
@@ -1742,6 +1779,9 @@ def render_overview(
     controls: dict,
     global_scope: tuple[str, ...],
 ) -> None:
+    """Draw the Executive Overview: the context summary, KPI cards, the primary KPI's trend, the revenue change split
+    by driver and by segment (current revenue by segment without a comparison) and the segment detail table; an
+    empty state when neither period has records."""
     prior_period = comparison_period(period, compare)
     _context_chips(
         period,
@@ -2017,6 +2057,8 @@ def render_acquisition(
     controls: dict,
     global_scope: tuple[str, ...],
 ) -> None:
+    """Draw the Acquisition page: the context summary, KPI cards, the chosen metric by UTM source, campaign, device
+    and landing page, and the traffic-source detail table; an empty state when neither period has records."""
     scoped = replace(
         filters,
         ad_contents=controls["ad_contents"],
@@ -2166,6 +2208,8 @@ def render_funnel(
     controls: dict,
     global_scope: tuple[str, ...],
 ) -> None:
+    """Draw the Website Funnel page: the context summary, KPI cards, the ordered funnel, stage drop-off, final observed
+    conversion by the Compare by choice and the funnel detail table; an empty state when neither period has sessions."""
     prior_period = comparison_period(period, compare)
     _context_chips(
         period,
@@ -2360,6 +2404,8 @@ def render_products(
     controls: dict,
     global_scope: tuple[str, ...],
 ) -> None:
+    """Draw the Products & Refunds page: the context summary, KPI cards, product performance, refund exposure, basket
+    mix, the monthly product trend and the product detail table; an empty state when neither period has records."""
     prior_period = comparison_period(period, compare)
     _context_chips(
         period,
@@ -2613,6 +2659,7 @@ def render_products(
 
 
 def render_top_navigation() -> str:
+    """Draw the page selector in the top bar and return the chosen page (Executive Overview when none is chosen)."""
     return st.segmented_control(
         "Page",
         PAGES,
@@ -2626,6 +2673,8 @@ def render_top_navigation() -> str:
 
 
 def render_app(path: str | Path, metadata: DatabaseMetadata) -> None:
+    """Draw the app: the top bar, then either the Data Guide at full width or the chosen page's filters and content
+    with the agent panel docked to the right."""
     inject_css()
     path_string = str(path)
     with st.container(border=False, key="top_nav_shell"):

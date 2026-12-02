@@ -1,3 +1,5 @@
+"""Resolving a question's scope from the dashboard context: periods, comparison, basis, clarifications, data limits."""
+
 from dataclasses import FrozenInstanceError
 from datetime import timedelta
 from pathlib import Path

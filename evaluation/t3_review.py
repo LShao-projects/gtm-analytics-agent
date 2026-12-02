@@ -23,6 +23,7 @@ PASS_NEEDS = {
 
 
 def settings(page: dict | None) -> str:
+    """The page name and its settings in words: period, comparison, Net basis, filters and a control not applied."""
     if not page or not page.get("current"):
         return f"{(page or {}).get('name', 'Executive Overview')}; no period"
     parts = [page["name"], DatePeriod.from_months(*page["current"]).label,
@@ -37,6 +38,7 @@ def settings(page: dict | None) -> str:
 
 
 def key_values(case: dict) -> str:
+    """The expected values a pass depends on, in a few words for the case's contract type."""
     kind, expected, contract = case["contract"]["type"], case["expected"], case["contract"]
     if kind in ("investigation", "measure_question"):
         bits = [f"revenue change {expected['revenue_change']:+,.2f}", f"main driver {expected['primary_contributor']}"]
@@ -52,11 +54,13 @@ def key_values(case: dict) -> str:
         return f"top: {expected['top']}" + (f"; rows {', '.join(contract['rows'])}" if contract.get("rows") else "")
     if kind == "figure":
         first = contract.get("starts_with") or expected["figures"].get("starts_with")
-        return ", ".join(expected["required_text"]) + (f"; starts with {first}" if first else "")
+        parts = (", ".join(expected["required_text"]), f"starts with {first}" if first else "")
+        return "; ".join(part for part in parts if part)
     return ", ".join(contract.get("entries", []))
 
 
 def main() -> None:
+    """Write `t3-review.md` from the test3 case files and print its table rows."""
     cases = [json.loads(path.read_text()) for path in sorted((ROOT / "cases").glob("*.json"))]
     cases = sorted((case for case in cases if case["split"] == "test3"),
                    key=lambda case: (case["case_id"].startswith("P-"), case["case_id"]))

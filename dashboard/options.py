@@ -1,3 +1,5 @@
+"""Filter choices drawn from the data: the values present under the selected period and filters, in display order."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -43,6 +45,7 @@ def session_dimension_values(
     filters: FilterSpec,
     dimension: str,
 ) -> tuple[str, ...]:
+    """Return the values of a session `dimension` present in the period's filtered sessions, in display order."""
     expressions = {
         "traffic_source": TRAFFIC_SOURCE_SQL.format(alias="s"),
         "campaign": "COALESCE(NULLIF(s.utm_campaign, 'NULL'), 'Untracked')",
@@ -105,6 +108,7 @@ def acquisition_filter_options(
     period: DatePeriod,
     filters: FilterSpec,
 ) -> dict[str, tuple[str, ...]]:
+    """Return the ad-content, referrer-type and landing-page values present in the period's filtered sessions."""
     return {
         "ad": session_dimension_values(path, period, filters, "ad"),
         "referrer": session_dimension_values(path, period, filters, "referrer"),
@@ -117,6 +121,7 @@ def funnel_filter_options(
     period: DatePeriod,
     filters: FilterSpec,
 ) -> dict[str, tuple[str, ...]]:
+    """Return the landing pages and the product-detail pages viewed in the period's filtered sessions."""
     where, params = build_session_predicate(filters, period, alias="s")
     marks = ",".join("?" for _ in PRODUCT_URLS)
     frame = query_df(
@@ -141,6 +146,7 @@ def product_filter_options(
     period: DatePeriod,
     filters: FilterSpec,
 ) -> dict[str, tuple[str, ...]]:
+    """Return the products, item roles and order sizes of items sold or refunded in the period under the filters."""
     where, dimension_params = build_session_predicate(
         filters, period, alias="s", include_period=False
     )

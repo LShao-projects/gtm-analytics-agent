@@ -42,7 +42,8 @@ def _reporting_pairs() -> list[tuple[str, str]]:
 
 
 def _check_scope(scope: ResolvedScope) -> None:
-    """Every registered tool reconciles and every fact template renders and validates."""
+    """On one scope, the summary, the decomposition and the segment contributions for every supported dimension
+    reconcile, and the revenue-change, primary-contributor and contribution claims validate and render."""
     registry = EvidenceRegistry()
     tools = InvestigationTools(DEFAULT_DATABASE, registry)
     summary = tools.revenue_summary(scope)

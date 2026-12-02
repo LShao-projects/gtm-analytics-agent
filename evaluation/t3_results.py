@@ -45,6 +45,7 @@ def _failed(runs: list[dict]) -> str:
 
 
 def table(chosen: dict[str, tuple[str, list[dict]]], baseline: dict[str, list[dict]] | None) -> str:
+    """The results in markdown: unfinished cases, then the main set and the probes, each with totals and case rows."""
     cases = {path.stem: json.loads(path.read_text()) for path in CASE_DIR.glob("*.json")}
     missing = sorted(case_id for case_id, case in cases.items() if case["split"] == "test3" and case_id not in chosen)
     lines = ["# T3 results", ""]
@@ -77,6 +78,7 @@ def table(chosen: dict[str, tuple[str, list[dict]]], baseline: dict[str, list[di
 
 
 def main() -> None:
+    """Join the agent folders, add the baseline when one is given, and write and print the results table."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dirs", nargs="+", type=Path, help="agent result folders, first run first")
     parser.add_argument("--baseline", type=Path, help="the baseline's result folder")

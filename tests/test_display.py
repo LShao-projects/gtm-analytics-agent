@@ -1,3 +1,5 @@
+"""Table display settings: which columns show as currency, and the alignment and format of each dataframe column."""
+
 import pandas as pd
 
 from dashboard.display import dataframe_column_config, is_currency_column

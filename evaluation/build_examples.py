@@ -74,7 +74,8 @@ def decisions(turn: dict) -> list[dict]:
             current.update(type="finish", answer=turn["answer_template"])
     for step in steps:
         if step["type"] == "tools" and not step["calls"]:
-            # A finish the agent answered by adding evidence; only the final answer is recorded.
+            # A finish that code answered by adding the evidence the question needs: the trace keeps no answer for it,
+            # so it reuses the final answer.
             step.update(type="finish", answer=turn["answer_template"])
         if step["type"] == "finish":
             step.update(unknown=unknown, stop_reason=turn["stop_reason"] if turn["status"] == "report" else
@@ -98,6 +99,7 @@ def setup_label(settings: dict | None) -> str:
 
 
 def example(page: str, case_id: str, folder: str, cases: dict) -> dict:
+    """One dashboard example from the case's first passing run in the folder: its turns, settings, label and source."""
     rows = [json.loads(line) for line in (RESULTS_DIR / folder / "runs.jsonl").read_text().splitlines()]
     record = next(row for row in rows if row["case_id"] == case_id and row["grade"]["passed"])
     case = cases[case_id]
@@ -138,6 +140,7 @@ def with_rendered_answers(examples: list[dict]) -> list[dict]:
 
 
 def main() -> None:
+    """Write every chosen example, with its rendered answers, to `dashboard/examples.json`."""
     cases = load_cases()
     examples = with_rendered_answers([example(page, case_id, folder, cases) for page, case_id, folder in CHOSEN])
     OUTPUT.write_text(json.dumps(examples, ensure_ascii=False, indent=1) + "\n")

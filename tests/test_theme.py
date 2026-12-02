@@ -1,3 +1,5 @@
+"""Theme colors: text contrast meets WCAG AA, and chart and comparison colors stay apart from the status colors."""
+
 from dashboard.theme import (
     BACKGROUND,
     CHART_PALETTE,

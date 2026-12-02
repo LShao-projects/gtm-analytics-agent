@@ -1,3 +1,5 @@
+"""The investigation loop run with scripted models: routes, budgets, answer checks and repairs, and follow-up turns."""
+
 import itertools
 from dataclasses import replace
 import json
@@ -1371,8 +1373,7 @@ def test_a_partly_answerable_answer_that_repeats_the_limit_is_sent_back_once():
 
 
 def test_a_partly_answerable_yes_or_no_question_keeps_its_no(analytics_db):
-    """"Does the data prove that cutting ad spend caused the drop?" asks yes or no: its No stands after the opening that
-    says what can and cannot be answered."""
+    """A partly answerable yes-or-no question keeps its "No" after the opening on what can and cannot be answered."""
     asked = replace(PARTIAL, yes_no=True)
     answer = ("No: revenue changed {EV-001:change}, as sessions added {EV-002:Sessions:size}, partly offset by the order "
               "rate ({EV-002:Order rate}).")

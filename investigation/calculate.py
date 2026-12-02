@@ -40,6 +40,7 @@ def calculate(formula: str, registry: EvidenceRegistry) -> dict[str, object]:
     inputs: list[dict[str, object]] = []
 
     def read(match: re.Match[str]) -> str:
+        """Add the value a reference names to the inputs and return the placeholder that stands for it."""
         record = registry.get(match.group(1))
         if record is None:
             raise CalculationError(f"{match.group(0)}: no evidence has that ID")
@@ -61,6 +62,7 @@ def calculate(formula: str, registry: EvidenceRegistry) -> dict[str, object]:
         raise CalculationError(_NOT_ARITHMETIC) from error
 
     def run(node: ast.AST) -> float | None:
+        """The value of a parsed formula node; None when an input has no value or a divisor is zero."""
         if isinstance(node, ast.BinOp) and type(node.op) in _OPERATORS:
             left, right = run(node.left), run(node.right)
             if left is None or right is None or (isinstance(node.op, ast.Div) and right == 0):

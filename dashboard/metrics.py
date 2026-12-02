@@ -1,3 +1,5 @@
+"""Dashboard metrics from SQLite: KPIs, trends, revenue-change contributions, acquisition, funnel and products."""
+
 from __future__ import annotations
 
 from itertools import permutations
@@ -55,6 +57,10 @@ def overview_kpis(
     *,
     revenue_basis: str = "Gross",
 ) -> dict[str, float | int]:
+    """Return the period's revenue, order, session, margin and refund KPIs under the session filters.
+
+    Each fact counts by its own date; a rate with a zero denominator is NA; `revenue` follows `revenue_basis`.
+    """
     if revenue_basis not in {"Gross", "Net"}:
         raise ValueError(f"Unsupported revenue basis: {revenue_basis}")
     sessions_cte, session_params = _filtered_sessions_cte(filters, period)
@@ -156,6 +162,7 @@ def overview_trend(
     grain: str = "Month",
     revenue_basis: str = "Gross",
 ) -> pd.DataFrame:
+    """Return the overview KPIs for every `grain` bucket in the period; buckets without events have zero counts."""
     if revenue_basis not in {"Gross", "Net"}:
         raise ValueError(f"Unsupported revenue basis: {revenue_basis}")
     sessions_cte, session_params = _filtered_sessions_cte(filters, period)
@@ -243,12 +250,13 @@ def revenue_driver_contributions(
 ) -> pd.DataFrame:
     """Return an order-independent accounting decomposition of revenue change.
 
-    The three gross-revenue terms use the Shapley value across every ordering of
-    sessions, order rate, and gross AOV. If event-period orders exist without
-    event-period sessions, an explicit timing residual preserves reconciliation.
-    Net revenue adds the signed impact of recorded refunds. These are accounting
-    contributions, not causal effects. When a factor is undefined in either period
-    (no sessions or no orders), the decomposition is unavailable and the frame is empty.
+    The three gross-revenue terms are Shapley values over every ordering of
+    sessions, order rate, and gross AOV. If the gross-revenue change differs from
+    their sum by at least half a cent, an "Order/session timing residual" row
+    reconciles it. Net revenue adds the signed impact of recorded refunds. These
+    are accounting contributions, not causal effects. The frame is empty when
+    prior is None or a factor is missing or NA in either period (overview_kpis
+    gives NA for a period with no sessions or no orders).
     """
 
     columns = [
@@ -289,6 +297,7 @@ def revenue_driver_contributions(
     contributions = {key: 0.0 for key in factor_keys}
 
     def gross_revenue(values: dict[str, float]) -> float:
+        """Return gross revenue as sessions × order rate × gross AOV."""
         return values["sessions"] * values["conversion_rate"] * values["aov"]
 
     orderings = tuple(permutations(factor_keys))
@@ -425,6 +434,10 @@ def acquisition_performance(
     dimension: str = "Traffic source",
     landing_pages: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
+    """Return sessions, orders, gross revenue, margin and per-session rates for each `dimension` segment.
+
+    Rows sort by revenue, highest first; `landing_pages` keeps only sessions whose first pageview is one of them.
+    """
     if dimension not in DIMENSION_EXPRESSIONS:
         raise ValueError(f"Unsupported acquisition dimension: {dimension}")
     landing_clause = ""
@@ -498,6 +511,10 @@ def overview_drivers(
     dimension: str = "Traffic source",
     revenue_basis: str = "Gross",
 ) -> pd.DataFrame:
+    """Return sessions, orders, revenue, margin, refunds and per-session rates for each session `dimension` segment.
+
+    `revenue` follows `revenue_basis`; rows sort by revenue, highest first.
+    """
     if revenue_basis not in {"Gross", "Net"}:
         raise ValueError(f"Unsupported revenue basis: {revenue_basis}")
     if dimension not in SESSION_DIMENSION_EXPRESSIONS:
@@ -659,6 +676,10 @@ def funnel_summary(
     product_pages: tuple[str, ...] | None = None,
     funnel_version: str = "All",
 ) -> pd.DataFrame:
+    """Return one row per funnel stage with sessions reached in order, step and total conversion, and drop-off.
+
+    `landing_pages` narrows the session cohort; `product_pages` and `funnel_version` set the product and billing URLs.
+    """
     ctes, params = _funnel_ctes(filters, period, product_pages, funnel_version)
     cohort_filter = _funnel_cohort_filter(landing_pages, product_pages, params)
     result = query_df(
@@ -715,6 +736,7 @@ def funnel_breakdown(
     product_pages: tuple[str, ...] | None = None,
     funnel_version: str = "All",
 ) -> pd.DataFrame:
+    """Return each `compare_by` segment's cohort sessions, thank-you sessions (`orders`) and conversion rate."""
     segment_columns = {
         "Device": "device_type",
         "Traffic source": "traffic_source",
@@ -795,6 +817,10 @@ def product_performance(
     order_sizes: tuple[str, ...],
     date_basis: str = "Purchase date",
 ) -> pd.DataFrame:
+    """Return units, revenue, COGS, refunds, margin and rates for each selected product, at order-item grain.
+
+    Refunds count by item purchase date or by refund date, per `date_basis`.
+    """
     result_columns = [
         "product", "units", "revenue", "cogs", "addon_units", "units_refunded",
         "refunded_amount", "gross_margin", "net_revenue", "refund_rate", "addon_unit_share",
@@ -893,6 +919,7 @@ def product_trend(
     order_sizes: tuple[str, ...],
     date_basis: str = "Purchase date",
 ) -> pd.DataFrame:
+    """Return `product_performance` for each calendar month of the period, with a `period` column."""
     rows = []
     current = period.start
     while current < period.end:
@@ -913,6 +940,10 @@ def product_trend(
 
 
 def aggregate_product_trend(frame: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """Combine a `product_trend` frame into one `metric` value per period, summed across products.
+
+    Refund rate and add-on unit share are recomputed from the summed units rather than summed.
+    """
     if frame.empty:
         return pd.DataFrame(columns=["period", metric])
     if metric == "refund_rate":
@@ -939,6 +970,10 @@ def basket_mix(
     item_roles: tuple[str, ...] | None = None,
     order_sizes: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
+    """Return orders, gross revenue and AOV for Single-item and Multi-item orders in the period.
+
+    Product and item-role filters keep orders that contain at least one matching item.
+    """
     _validate_product_filter_values(item_roles or (), order_sizes or ())
     dimension_where, dimension_params = _dimension_where(filters, period, alias="s")
     start, end = period.sql_bounds()

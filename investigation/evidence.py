@@ -1,3 +1,5 @@
+"""Immutable evidence records for tool results, and the registry that numbers them (EV-001, EV-002, ...)."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -49,6 +51,7 @@ class EvidenceRecord:
     payload: tuple[tuple[str, FrozenValue], ...]
 
     def as_dict(self) -> dict[str, object]:
+        """The payload with its nested values as plain dictionaries and lists."""
         return {key: _thaw(value) for key, value in self.payload}
 
 
@@ -61,6 +64,7 @@ class EvidenceRegistry:
 
     @property
     def records(self) -> tuple[EvidenceRecord, ...]:
+        """Every registered record, in ID order."""
         return tuple(self._records)
 
     def register(
@@ -69,6 +73,7 @@ class EvidenceRegistry:
         scope: ResolvedScope,
         payload: Mapping[str, object],
     ) -> EvidenceRecord:
+        """Store a tool result under the next ID; the same tool, scope and payload return the existing record."""
         frozen_payload = tuple(
             (str(key), _freeze(value)) for key, value in sorted(payload.items())
         )
@@ -87,6 +92,7 @@ class EvidenceRegistry:
         return record
 
     def get(self, evidence_id: str) -> EvidenceRecord | None:
+        """The record with this evidence ID, or None when no record has it."""
         return next(
             (record for record in self._records if record.evidence_id == evidence_id),
             None,

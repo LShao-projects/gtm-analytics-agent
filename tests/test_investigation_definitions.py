@@ -1,3 +1,5 @@
+"""The definitions catalog: entries quoted verbatim from the Data Guide, unique labels, and lookup by exact label."""
+
 import pytest
 
 from dashboard.guide import (

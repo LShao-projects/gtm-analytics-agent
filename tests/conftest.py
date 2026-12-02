@@ -1,3 +1,5 @@
+"""The analytics_db fixture: a small Maven-schema database with a few sessions, pageviews, orders and one refund."""
+
 import sqlite3
 
 import pytest

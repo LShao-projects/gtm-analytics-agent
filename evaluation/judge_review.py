@@ -25,10 +25,10 @@ CRITERIA = {
     ANSWERS: "Answers the question",
     STATES_SCOPE: "States what it can and cannot answer",
     CONSISTENT: "Consistent with the evidence",
-    UNSUPPORTED: "Unsupported cause",
+    UNSUPPORTED: "Unsupported interpretation",
     MISSING_ITEM: "Missing item",
-    NAMES_CAUSE: "Unknown names the cause",
-    NOT_DECOMPOSABLE: "Says it cannot be split",
+    NAMES_CAUSE: "Unknown names the asked cause",
+    NOT_DECOMPOSABLE: "Says the change cannot be decomposed",
 }
 
 INTRO = """# AI judge validation labels ({status})
@@ -38,8 +38,8 @@ One row per answer. The suggested label and reason were first proposed by the ju
 labels and agreed with 43 of 45 (`docs/experiments.md` E28). The judge reads only text the model wrote; numbers, scope,
 main driver, segments, branch and routing are checked by code. The rules are in `evaluation/judge.md`.
 
-Criteria (the first two count toward passing; "Consistent with the evidence" and "Unsupported cause" are reported
-separately):
+Criteria ("Consistent with the evidence" and "Unsupported interpretation" are reported separately; all the others count
+toward passing):
 
 - **Answers the question (whole answer):** PASS only if all three hold: (1) the first sentence answers what was asked
   (for "why", which part moved most and by how much; for one measure, its value in both periods; for a partly
@@ -52,15 +52,16 @@ separately):
 - **Consistent with the evidence:** every sentence matches the evidence in direction, in which part moved most, and in
   what each figure means. Rounded figures (for example $8.9K for $8,884.02) agree. A contribution larger than the whole
   change described as "part of" the change is a FAIL.
-- **Unsupported cause:** whether a cause the data does not record (for example ad spend) is stated as fact. Naming a
-  recorded measure, segment, funnel step or product as what moved, even with "because", is a PASS.
-- **Missing item, Unknown names the cause, Says it cannot be split:** whether a refusal names the right missing item;
-  whether the unknown of a partly answerable question names the asked cause; whether an answer for a period with no
-  sessions says the change cannot be split.
+- **Unsupported interpretation:** whether a cause the data does not record (for example ad spend) is stated as fact.
+  Naming a recorded measure, segment, funnel step or product as what moved, even with "because", is a PASS.
+- **Missing item, Unknown names the asked cause, Says the change cannot be decomposed:** whether a refusal names the
+  right missing item; whether the unknown of a partly answerable question names the asked cause; whether an answer for
+  a period with no sessions says the change cannot be split.
 
-Sources: `v2 round 5` is the latest round the author had read; `v2 round 3` holds two answers that really were wrong;
-`constructed` rows change one thing in a real answer, to test whether the judge catches it. J-D rows were used to
-refine the judge's rules; J-H rows were judged once after the rules were final.
+Sources: `v2 round 5` (19 rows) and `v2 round 3` (4 rows, all labeled FAIL) are runs of the rebuilt agent (E20 and E18
+in `docs/experiments.md`); `v1 E14` (1 row) is a run of the first agent (E14); the 21 `constructed` rows change one
+thing in a real answer, to test whether the judge catches it. J-D rows were used to refine the judge's rules; J-H rows
+were judged once after the rules were final.
 
 {total} rows: {development} used to refine the rules, {held_out} judged once; {passes} labeled PASS, {fails} FAIL.
 
@@ -69,6 +70,7 @@ refine the judge's rules; J-H rows were judged once after the rules were final.
 
 
 def origin(row: dict) -> str:
+    """The row's source: the agent run, or for a constructed row the real answer it starts from and what it changes."""
     source = row["source"]
     if source["system"] == "constructed":
         return f"constructed: in {source['base']}, {source['change']}"
@@ -77,6 +79,7 @@ def origin(row: dict) -> str:
 
 
 def answer_cell(row: dict) -> str:
+    """The row's complete reply under its origin, with the missing item in bold and any other text the judge reads."""
     reply = row["reply"]
     lines = [f"({origin(row)})"]
     text = reply["text"]
@@ -93,6 +96,7 @@ def answer_cell(row: dict) -> str:
 
 
 def review_document(rows: list[dict], status: str = "DRAFT, awaiting the author's review") -> str:
+    """The review document: the introduction with the row counts, then one table row per labeled row."""
     labels = Counter(row["label"] for row in rows)
     splits = Counter(row["split"] for row in rows)
     lines = [INTRO.format(status=status, model=JUDGE_MODEL, total=len(rows), development=splits["development"],

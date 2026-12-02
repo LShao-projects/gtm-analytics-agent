@@ -36,7 +36,8 @@ class ModelView:
 
 
 FOCUSES = ("revenue", "order_rate", "sessions", "aov", "refunds")
-# The parts of a revenue change a question may ask about, and the measures a breakdown row may be asked for.
+# The parts of a revenue change a question may ask about, and the measures an ask may name: a breakdown row's field
+# or a revenue_summary measure.
 ASK_TERMS = ("Sessions", "Order rate", "Gross AOV", "Recorded-refund impact")
 ASK_MEASURES = tuple(sorted({name for _, _, _, fields in BREAKDOWN_FIELDS.values() for name in fields}
                             | set(SUMMARY_MEASURES)))
@@ -56,7 +57,7 @@ class ClassifyDecision:
     thought: str = ""
     asks_change: bool = True
     revenue_basis: str | None = None
-    # What the question asks for, in order; empty when the reading names nothing more specific than the change.
+    # What the question asks for, in order (at most MAX_ASKS); empty when the reading lists none.
     asks: tuple[Ask, ...] = ()
     # Whether the question asks yes or no, so the answer starts with Yes or No.
     yes_no: bool = False
@@ -64,6 +65,8 @@ class ClassifyDecision:
 
 @dataclass(frozen=True)
 class ToolDecision:
+    """One tool call the model chose: the tool, its arguments and the thought behind it."""
+
     tool: str
     arguments: dict[str, object] = field(default_factory=dict)
     thought: str = ""
@@ -93,6 +96,8 @@ class FinishDecision:
 
 @dataclass(frozen=True)
 class LookupDecision:
+    """The define step's choice: the Data Guide labels whose definitions answer the question."""
+
     topics: tuple[str, ...]
 
 
@@ -100,9 +105,13 @@ Decision = ClassifyDecision | ToolDecision | ToolBatch | FinishDecision | Lookup
 
 
 class ModelClient(Protocol):
+    """The model interface the orchestrator calls: a name that identifies the model, and a decision for each step."""
+
     name: str
 
-    def decide(self, view: ModelView) -> Decision: ...
+    def decide(self, view: ModelView) -> Decision:
+        """The decision for the step `view` describes: a reading, tool calls, a finished answer or Data Guide labels."""
+        ...
 
 
 class ScriptedClient:
@@ -115,6 +124,7 @@ class ScriptedClient:
         self.views: list[ModelView] = []
 
     def decide(self, view: ModelView) -> Decision:
+        """Record the view and return the next scripted decision; a scripted exception is raised instead."""
         self.views.append(view)
         if not self._decisions:
             raise ProviderError("The scripted model has no decisions left")
@@ -196,6 +206,7 @@ def _strict_schema(schema: type[BaseModel]) -> dict:
     from openai.lib._pydantic import to_strict_json_schema
 
     def strip(node):
+        """A copy of `node` without default or title keywords at any depth; names under properties and $defs stay."""
         if isinstance(node, dict):
             return {
                 key: ({name: strip(field) for name, field in value.items()} if key in ("properties", "$defs") else strip(value))
@@ -251,6 +262,7 @@ class OpenAIClient:
         return self.model.startswith(("gpt-5", "o"))
 
     def decide(self, view: ModelView) -> Decision:
+        """Ask the model for the step `view` describes and return its decision."""
         return _decide(self, view)
 
     def generate(self, contents: str, schema: type[BaseModel], *, system_instruction: str) -> BaseModel:

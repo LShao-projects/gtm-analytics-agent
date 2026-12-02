@@ -1,3 +1,5 @@
+"""The Streamlit app: navigation, page layout and order, each page's figures and copy, and the query-error message."""
+
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest

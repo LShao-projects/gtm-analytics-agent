@@ -2,13 +2,16 @@
 
 Read the question first (its class, the measure it asks about, whether it asks about a change, the revenue basis it
 names, and what can and cannot be answered). Then refuse, quote Data Guide definitions, or resolve scope from that
-reading and run a bounded loop of thought and tool calls (one step may list several calls). Before a finish is
+reading, the page's settings and the months, quarters and years the question names (June 2014, 2014-06, Q1 2014,
+2013). A scope that still misses something or is unclear gets a clarifying question, and one outside the data's
+coverage stops at that boundary; otherwise run a bounded loop of thought and tool calls (one step may list several
+calls). Code overrides the reading in a few cases: from words in the question it refuses a what-if question or one
+about a page control the tools cannot apply, and asks for months instead of refusing a question that counts back in
+time (last week); it also checks a refusal that blames a period against the data's coverage. Before a finish is
 accepted, code adds any evidence the question's focus still needs and asks the model to finish again with it. The
 model writes a short answer, whose numbers code fills in from the evidence, and one sentence on what the data cannot
-show; code records the facts behind the answer from the evidence, checks the answer's structure, and stops
-deliberately. Apart from reading the months, quarters and years a question names (June 2014, 2014-06, Q1 2014, 2013)
-and noticing time words it cannot turn into whole months (last month, a week), no step matches words in the question
-or the answer.
+show; code records the facts behind the answer from the evidence, checks the answer's structure, and stops with an
+explicit stop reason.
 """
 
 from __future__ import annotations
@@ -114,7 +117,8 @@ NOT_AVAILABLE_REFUSAL = "The investigation tools do not give {}, so I cannot ans
 # Words that refer to what the reader selected on the page ("this billing path", "the selected product").
 _SELECTION = re.compile(r"\b(?:this|that|these|selected|chosen|current)\s+(?:\w+\s+){0,2}"
                         r"(?:page|path|product|role|items?|size|landing|billing|cohort)", re.IGNORECASE)
-# A question about what would have happened under other conditions.
+# A question about what would have happened under other conditions, in English or Chinese: the \u escapes match the
+# Chinese for "suppose", and "if" followed by "would" with no ASCII or full-width question mark between them.
 _COUNTERFACTUAL = re.compile(
     r"\bwould\b[^?.]*\bhave\s+been\b|\bwould\s+(?:revenue|sales|it|orders|sessions|conversion)\s+have\b"
     r"|\bwhat\s+if\b|\u5047\u5982|\u5982\u679c[^?\uff1f]*\u4f1a",
@@ -161,6 +165,9 @@ FOCUS_BRANCH = {"order_rate": "funnel_steps", "refunds": "product_refunds"}
 
 @dataclass(frozen=True)
 class Budgets:
+    """The limits on one run: tool calls, repeated calls, steps without new evidence, loop iterations, wall time in
+    seconds, repairs after a rejected model step, and calculations."""
+
     max_tool_calls: int = 8
     max_repeated_calls: int = 1
     max_no_new_evidence: int = 2
@@ -191,6 +198,9 @@ class PreviousTurn:
 
 @dataclass(frozen=True)
 class TraceStep:
+    """One step of the run's trace: its number, kind and detail, the evidence it returned and whether that evidence
+    was new, and the seconds since the run began."""
+
     index: int
     kind: str
     detail: str
@@ -201,6 +211,9 @@ class TraceStep:
 
 @dataclass(frozen=True)
 class InvestigationResult:
+    """The outcome of one run: its status, stop reason, question class, trace and evidence, and what it ends with (a
+    report and its answer, definitions, a clarifying question, a refusal, a boundary sentence or a failure's issues)."""
+
     status: Literal["report", "definition", "clarification", "refusal", "boundary", "failure"]
     stop_reason: str
     question_class: str | None
@@ -222,6 +235,7 @@ class InvestigationResult:
 
 
 def trace_to_json(result: InvestigationResult) -> str:
+    """The result's model, status, stop reason, question class, answer, trace steps and issues as indented JSON."""
     return json.dumps(
         {
             "model": result.model,
@@ -263,7 +277,10 @@ def _page_summary(context: DashboardContext | None) -> str:
 
 def describe_evidence(record: EvidenceRecord) -> str:
     """One evidence line, as the model and the consistency judge read it: the primary fact, every row with its values
-    in both periods, the labels to cite, the rows' shares of the change and the row that moved most against it."""
+    (both periods for a change tool, one period for a trend or one-period breakdown), the labels to cite, and, for a
+    change tool, the rows' shares of the change and the row that moved most against it. The summary gives its measures
+    instead of rows, a calculation its formula and result, and an unavailable record why the change cannot be
+    decomposed."""
     payload = record.as_dict()
     if payload.get("available") is False:
         return f"{record.evidence_id} ({record.tool_name}): unavailable. {UNAVAILABLE_DECOMPOSITION} Keys: none."
@@ -324,17 +341,21 @@ def investigate(
     budgets: Budgets = Budgets(),
     clock: Callable[[], float] = time.monotonic,
 ) -> InvestigationResult:
+    """Answer one question within the budgets: read it, then refuse, quote definitions, ask a clarifying question,
+    stop at the data's boundary, or investigate with the tools; return the result with its trace."""
     start = clock()
     trace: list[TraceStep] = []
     registry = tools.registry
     seen: set[str] = set()
 
     def add(kind: str, detail: str, evidence_id=None, new=None) -> None:
+        """Append a numbered step to the trace, timed from the start of the run."""
         trace.append(
             TraceStep(len(trace) + 1, kind, detail, evidence_id, new, round(clock() - start, 3))
         )
 
     def result(status, stop_reason, question_class, **fields) -> InvestigationResult:
+        """An InvestigationResult with the trace so far, all the evidence gathered and the model's name."""
         return InvestigationResult(
             status,
             stop_reason,
@@ -346,6 +367,7 @@ def investigate(
         )
 
     def failure(code: str, question_class, issues=()) -> InvestigationResult:
+        """Record the failure in the trace and return a failure result, with the code as its stop reason."""
         add("failure", code)
         return result("failure", code, question_class, issues=tuple(issues))
 
@@ -455,9 +477,8 @@ def investigate(
             return result("boundary", outside, question_class,
                           sentences=(boundary_sentence(outside, context.coverage, probe),))
     if (question_class in REFUSAL_KINDS and context is not None and _PERIOD_WORDS.search(reading.missing_item or "")):
-        # "How did this month compare with April 2014?" names the comparison itself, which the tools can do: a refusal
-        # that blames the comparison is replaced by the investigation when code reads both periods from the question
-        # and the page and they are inside the data.
+        # A refusal that blames a missing period or comparison is replaced by the investigation when the question
+        # itself names the comparison period and both periods are inside the data: the tools can compare them.
         probe = resolve_scope(question, context, asks_change=True, revenue_basis=reading.revenue_basis)
         if (isinstance(probe, ResolvedScope) and probe.comparison_period_source == "question"
                 and boundary_reason(probe, context.coverage) is None):
@@ -510,6 +531,8 @@ def investigate(
         return result("boundary", boundary, question_class, sentences=(boundary_sentence(boundary, coverage, scope),))
 
     def stopped(reason: str) -> InvestigationResult:
+        """End a run that ran out of a budget before the model finished: report the facts the evidence so far supports
+        and the limit reached, in an answer code writes, or fail when that report does not validate."""
         add("stop", reason)
         claims = list(_evidence_claims(registry))
         claims.append(
@@ -525,6 +548,8 @@ def investigate(
         return _report_result(report, reason, "the run stopped before the model finished", with_limit=True)
 
     def answer_problems(answer: str) -> list[ValidationIssue]:
+        """The issues the answer checks find in an answer, with tighter word and sentence limits for the facts of a
+        partly answerable one."""
         if question_class == PARTIAL:
             return answer_issues(answer, scope, registry, PARTIAL_FACT_WORDS, PARTIAL_FACT_SENTENCES, focus, question,
                                  reading.asks, partial=True)
@@ -553,9 +578,8 @@ def investigate(
     ) -> InvestigationResult:
         sentences = tuple(render_claim(claim, registry) for claim in report.claims)
         if report.answer and question_class == PARTIAL and not reading.yes_no:
-            # A partly answerable question that does not ask yes or no keeps no leading Yes or No: after "I can show …,
-            # but not whether …" it reads as an answer to the part the data cannot show. One that asks yes or no ("does
-            # the data prove…?", "were refunds the main reason?") keeps its No.
+            # Unless the question asks yes or no, a leading Yes or No after "I can show …, but not …" would read as an
+            # answer to the part the data cannot show, so it is removed.
             report = replace(report, answer=_without_yes_or_no(report.answer))
         if report.answer:
             answer = render_answer(
@@ -676,7 +700,8 @@ def investigate(
                 except (ToolInputError, UnsupportedToolError, TypeError) as error:
                     add("tool_error", f"{label}: {error}", new=False)
                     if not calculation:
-                        # A formula that does not compute is fixed at the next step; the calculation budget bounds it.
+                        # A failed tool call counts as a step without new evidence; a failed formula does not, since
+                        # the model can fix it at the next step within the calculation budget.
                         no_new += 1
                         if no_new >= budgets.max_no_new_evidence:
                             return stopped("diminishing_information")
@@ -719,8 +744,9 @@ def investigate(
             if not claim_issues:
                 claim_issues = list(validate_report(report, registry, question).issues)
             if claim_issues and repairs >= budgets.max_repairs:
-                # On the last try a sentence of the model's that is not part of the answer (the unknown) no longer sinks
-                # the answer: code writes the unknown itself and checks the answer on its own.
+                # With no repairs left, problems outside the answer do not sink it: if the finish passes with the
+                # recorded facts, code's own unknown sentence, a valid stop reason and a figure-free not_available, it
+                # is used, and the answer is then checked on its own.
                 settled = replace(
                     decision,
                     claims=(*facts, Claim(_default_unknown(question_class, reading), "unknown")),
@@ -736,8 +762,8 @@ def investigate(
             issues = claim_issues + (answer_problems(decision.answer) if decision.answer and not claim_issues else [])
             not_available = decision.not_available if not claim_issues else ""
             if not_available:
-                # The answer says first what the evidence cannot give, so what it leads with and covers is not checked
-                # against the asks that thing would have answered.
+                # The answer opens by saying what the tools do not give, so the shape checks (SHAPE_CODES: what it
+                # leads with and covers) are dropped.
                 add("not_available", not_available)
                 issues = [issue for issue in issues if issue.code not in SHAPE_CODES]
                 if not decision.answer.strip():
@@ -758,8 +784,8 @@ def investigate(
                 earlier = (report, decision.stop_reason, not_available)
             if repairs >= budgets.max_repairs:
                 if shape_only:
-                    # What the answer leads with is a matter of shape: the model's answer stands, since one written by
-                    # code would answer the question's asks no better.
+                    # Only shape checks still fail and the answer leads with a value: the model's answer stands, since
+                    # a code-written one would cover the asks no better.
                     add("answer_kept", "the model's answer is kept although it still fails: "
                         + "; ".join(sorted({issue.code for issue in issues})))
                     add("finish", decision.stop_reason)
@@ -818,6 +844,8 @@ def _follow_up_scope(
         return resolved
 
     def source(value: str) -> str:
+        """Where a scope value came from: the question or a default as is, otherwise the earlier scope ("previous"),
+        which stood in for the page."""
         return value if value in ("question", "default") else "previous"
 
     comparison, comparison_source = resolved.comparison_period, resolved.comparison_period_source
@@ -947,8 +975,9 @@ def _closing_limit(answer: str) -> tuple[str, str | None]:
 
 
 def _evidence_claims(registry) -> tuple[Claim, ...]:
-    """The facts the called evidence supports, recorded by code rather than the model: the revenue change, the primary
-    contributor of every decomposition, segment or branch record, and each contributor that offsets part of the change."""
+    """The facts the called evidence supports, recorded by code rather than the model: the revenue change, the headline
+    fact of each trend or one-period breakdown, the primary contributor of every available decomposition, segment or
+    branch record, and each contributor that offsets part of the change."""
     claims: list[Claim] = []
     for record in registry.records:
         if record.tool_name == "revenue_summary":
@@ -997,10 +1026,11 @@ def _needed_calls(
 ) -> list[tuple[str, dict[str, object]]]:
     """The calls the reading needs that the evidence does not have yet, in the order they run.
 
-    First the calls whose rows answer what the question asks for (its asks). Then, for a question about a change, the
-    decomposition; a revenue question also needs the summary, the four segment breakdowns and the branch of the term
-    that moved most; an order-rate or refunds question needs its own branch. A question about a change on a page with
-    no comparison period reads the trend of the page's months.
+    First the calls whose rows answer what the question asks for (its asks). Then, when the scope has a comparison
+    period, a revenue question needs the summary, the decomposition, the segment contributions for the four revenue
+    dimensions and the branch of the term that moved most (when it has one); any other question needs the
+    decomposition, and an order-rate or refunds question also its own branch. A question about a change over several
+    months with no comparison period reads their monthly trend.
     """
     wanted = _ask_calls(asks, scope, asks_change)
     if scope.comparison_period is None:
@@ -1021,9 +1051,9 @@ def _needed_calls(
 
 
 def _as_sentence(claim: Claim) -> Claim:
-    """A model's unknown sentence with its missing full stop added by code, which needs no repair from the model. One
-    that starts in lower case is left as it is: it is usually a fragment ("whether ad spend caused it"), which the
-    model rewrites."""
+    """A model's unknown sentence with its missing full stop added by code, which needs no repair from the model. A
+    sentence that already ends in . ! or ? (ASCII or the Chinese full-width forms) is kept, and one that starts in
+    lower case is left as it is: it is usually a fragment ("whether ad spend caused it"), which the model rewrites."""
     text = claim.text.strip()
     if claim.level != "unknown" or not text or not text[0].isupper() or text[-1] in ".!?\u3002\uff01\uff1f":
         return claim

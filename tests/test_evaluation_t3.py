@@ -1,4 +1,4 @@
-"""Test 3's tooling: combining run folders, and answer tables for questions asked without a period."""
+"""Joining the final test's (T3) run folders, and the answers.md cell of a question asked without a period."""
 
 import json
 

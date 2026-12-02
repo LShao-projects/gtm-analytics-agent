@@ -1,3 +1,5 @@
+"""Data Guide page: source tables and joins, derived dimensions and metric definitions, profiled from the database."""
+
 from __future__ import annotations
 
 from html import escape
@@ -218,6 +220,7 @@ METRIC_GUIDES = {
 
 
 def table_profile(path: str | Path, table: str) -> dict[str, object]:
+    """Return a source table's row count and its first and last `created_at` timestamps."""
     if table not in TABLE_SPECS:
         raise ValueError(f"Unsupported guide table: {table}")
     row = query_df(
@@ -228,6 +231,7 @@ def table_profile(path: str | Path, table: str) -> dict[str, object]:
 
 
 def table_sample(path: str | Path, table: str, limit: int = 5) -> pd.DataFrame:
+    """Return the first `limit` rows (1 to 20) of a source table, ordered by its primary key."""
     if table not in TABLE_SPECS:
         raise ValueError(f"Unsupported guide table: {table}")
     if not 1 <= limit <= 20:
@@ -237,6 +241,7 @@ def table_sample(path: str | Path, table: str, limit: int = 5) -> pd.DataFrame:
 
 
 def traffic_source_distribution(path: str | Path) -> pd.DataFrame:
+    """Return the session count of each derived traffic source with the rule that assigns it, largest first."""
     expression = TRAFFIC_SOURCE_SQL.format(alias="s")
     frame = query_df(
         path,
@@ -252,6 +257,7 @@ def traffic_source_distribution(path: str | Path) -> pd.DataFrame:
 
 
 def campaign_distribution(path: str | Path) -> pd.DataFrame:
+    """Return each campaign's raw value, meaning and session count across all sessions."""
     counts = query_df(
         path,
         """
@@ -282,6 +288,7 @@ def campaign_distribution(path: str | Path) -> pd.DataFrame:
 
 
 def url_inventory(path: str | Path) -> pd.DataFrame:
+    """Return every page URL with its pageview and distinct-session counts, sorted by URL."""
     return query_df(
         path,
         """
@@ -296,6 +303,7 @@ def url_inventory(path: str | Path) -> pd.DataFrame:
 
 
 def masked_value_inventory() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return the masked ad-content and landing-page values, each with its display label and what is known about it."""
     ad_rows = [
         {
             "raw_value": raw_value,
@@ -316,6 +324,7 @@ def masked_value_inventory() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def fact_freshness_inventory(metadata: DatabaseMetadata) -> pd.DataFrame:
+    """Return the last observed date of each fact table, from the database metadata."""
     facts = (
         ("website_sessions", metadata.session_max),
         ("website_pageviews", metadata.pageview_max),
@@ -533,7 +542,7 @@ def _render_raw_data(path: str | Path, metadata: DatabaseMetadata) -> None:
     st.markdown("#### Data-quality boundaries")
     st.markdown(
         """
-- The source declares primary keys but no foreign-key or NOT NULL constraints; logical integrity is checked separately.
+- The source declares primary keys but no foreign-key or NOT NULL constraints; the current data has no orphan rows.
 - Text `NULL` and SQL `NULL` are normalized as missing acquisition values.
 - March 2012 and March 2015 do not satisfy the core-fact month-coverage heuristic. Shared reporting presets therefore use April 2012 through February 2015.
 - Refund events extend into April 2015. Their later freshness does not extend the shared reporting calendar.
@@ -643,6 +652,7 @@ def _render_metrics_and_charts() -> None:
 
 
 def render_data_guide(path: str | Path, metadata: DatabaseMetadata) -> None:
+    """Render the Data Guide page with the selected section: raw data, derived dimensions, or metrics and charts."""
     st.markdown("<h1 class='page-title'>Data Guide</h1>", unsafe_allow_html=True)
     st.markdown(
         "<div class='page-subtitle'>Trace the dashboard from raw tables to derived business rules and displayed metrics.</div>",

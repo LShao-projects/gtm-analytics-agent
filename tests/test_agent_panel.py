@@ -1,3 +1,5 @@
+"""The agent panel: the page context it reads, its layout, and how it shows answers, refusals, definitions, evidence."""
+
 import pytest
 from streamlit.testing.v1 import AppTest
 

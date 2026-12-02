@@ -2,9 +2,9 @@
 
 One row per experiment, E1 to E44, in the order they were run (2026-11-17 to 2026-12-01). "Agent" is the
 investigation agent; "baseline" is the fixed-query baseline with no LLM ([`evaluation/baseline.py`](../evaluation/baseline.py)).
-Item scores count questions that passed every run; the run folders named here are in
-[`evaluation/results/`](../evaluation/results/), described in its [README](../evaluation/results/README.md). How the
-evaluation works is in [`evaluation/README.md`](../evaluation/README.md).
+Item scores count questions that passed every run. The run folders kept in the repository are described in
+[`evaluation/results/README.md`](../evaluation/results/README.md); how the evaluation works is in
+[`evaluation/README.md`](../evaluation/README.md).
 
 Models: from E6 to E27 (2026-11-18 to the first hour of 2026-11-30) the agent used Google's `gemini-3-flash-preview`
 and the judge `gemini-3.8-flash`, through Google Cloud.
@@ -68,8 +68,8 @@ agent was rebuilt to read the question first and answer it directly, and an AI j
 | E29 | OpenAI | Agent switched to `gpt-5.4-mini`, 29 questions | 17/29 |
 | E30 | OpenAI | Reading several JSON steps in one model reply, 6-question check | 3/6 (1/6 before) |
 | E31–E33 | OpenAI | Rounds 10–12: reply parsing, answer checks | 27/29 each round |
-| E34 | Claude in place of the agent's model; o3 judge | **Ceiling check**: Claude (Opus 5.5) made the model's three decisions (read the question, choose tools, write the answer) without seeing expected answers; everything else unchanged | 29/29, so the pipeline and grading can pass every case; the remaining failures come from model and judge variability |
-| E35 | OpenAI | Development set on the final code | 24/29 |
+| E34 | Claude in place of the agent's model; o3 judge | **Ceiling check**: Claude (Opus 5.5) made the model's three decisions (read the question, choose tools, write the answer) without seeing expected answers; everything else unchanged | 29/29, so the pipeline and grading can pass each of these 29 questions; on them the remaining failures come from model and judge variability |
+| E35 | OpenAI | Development set rerun, 29 questions, 1 run each | 24/29 |
 | E36 | OpenAI | First sentence must give the value asked about; 37 development questions | 35/37 |
 | E37 | OpenAI | **Test 3**: new test set, run once | **Agent 11/13, baseline 9/13**; agent number or scope errors 0/24 |
 
@@ -77,7 +77,7 @@ agent was rebuilt to read the question first and answer it directly, and an AI j
 
 | ID | Model | What was tested | Result |
 |---|---|---|---|
-| E38 | OpenAI | Three gaps found by sweeping every page setting (no comparison period, one-period questions, page filters); 14 new development questions, 1,525 values agree | 11/14, 11/14, 12/14 over three rounds |
+| E38 | OpenAI | Three gaps found by sweeping every page setting (no comparison period, one-period questions, page filters); 14 new development questions (401 values; all 1,525 values then in the case files agree) | 11/14, 11/14, 12/14 over three rounds |
 | E39 | OpenAI | 50 questions asked through the live dashboard on all pages, with filters, by an AI agent (GPT) operating the page | 30 pass, 3 partial, 17 fail; fixes listed in the project README |
 | E40 | OpenAI | Second 50 live-dashboard questions after those fixes, asked by an AI agent (GPT) operating the page | 35 pass, 4 partial, 11 fail |
 | E41 | OpenAI; graded by Claude reviewers | Fix loop on the E40 questions, graded by 8 Claude review agents; then new questions of the fixed failure classes | Round 3: 46/50 on the E40 questions (development, not a test); new questions 8/10 |
@@ -88,4 +88,4 @@ agent was rebuilt to read the question first and answer it directly, and an AI j
 
 | ID | Model | What was tested | Result |
 |---|---|---|---|
-| E44 | OpenAI | **Final test**: the 20 most common dashboard questions (worded by `gpt-5.5`, approved by the author, frozen, run once, 3 runs each) and 8 probes of known problems; 303 values agree between the two computations | **Agent 15/20 (54/60 runs), baseline 7/20.** Agent number or period errors 0/57. Probes: agent 3/8, baseline 1/8. One-sided 95% lower bound of 15/20 is about 54%. The run was split over two folders because the API quota ran out partway; [`evaluation/results/t3-results.md`](../evaluation/results/t3-results.md) joins them |
+| E44 | OpenAI | **Final test**: the 20 most common dashboard questions (worded by `gpt-5.5`, approved by the author, frozen, run once, 3 runs each) and 8 probes of known problems; 303 values agree between the two computations | **Agent 15/20 (54/60 runs), baseline 7/20.** Agent number or scope errors 0/57. Probes: agent 3/8, baseline 1/8. One-sided 95% lower bound of 15/20 is about 54%. The run was split over two folders because the API quota ran out partway; [`evaluation/results/t3-results.md`](../evaluation/results/t3-results.md) joins them A first draw of the questions (seed 20261201) was discarded before any run: its questions showed the agent asking which months to use for "from last month" on a one-month page; the agent was fixed and the set was drawn and worded again with seed 20261202. |

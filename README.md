@@ -125,7 +125,7 @@ The agent calls OpenAI `gpt-5.4-mini-2026-03-17` through the Responses API with 
 .venv/bin/python -m pytest -q
 ```
 
-613 tests in 31 files cover the metric layer, dashboard behavior, the agent's tools, validator and orchestrator, and the evaluation code; each file is named after the module it checks (`tests/test_metrics.py` checks `dashboard/metrics.py`). They use a scripted model and a fake OpenAI client, so they need no API key and cost nothing. Most use a small SQLite fixture (`tests/conftest.py`); tests that need the real database, including the recomputation of every frozen case, are skipped if it is not built.
+613 tests in 31 files cover the metric layer, dashboard behavior, the agent's tools, validator and orchestrator, and the evaluation code; most files are named after the module they check (`tests/test_metrics.py` checks `dashboard/metrics.py`). They use a scripted model and a fake OpenAI client, so they need no API key and cost nothing. Most use a small SQLite fixture (`tests/conftest.py`); tests that need the real database, including the recomputation of every frozen case, are skipped if it is not built.
 
 ## Evaluation
 
@@ -143,14 +143,15 @@ set is new. The loop, the files behind each step and how to reproduce every resu
 - **Baseline:** the same tools, scope rules and checks, with keyword routing, a fixed set of tool calls and answers
   written by code ([`evaluation/baseline.py`](evaluation/baseline.py)).
 - **Ceiling check:** with Claude (Opus 5.5) making the model's three decisions without seeing the expected answers, all
-  29 original development questions passed, so the remaining failures come from the model and the judge, not from a
-  case the pipeline cannot pass (E34).
+  29 original development questions passed, so on those questions the failures come from the model and the judge, not
+  from a case the pipeline cannot pass (E34).
 - **Final test failures:** of the six failed runs, two were agent errors: T3-04 gave the order rate's change but not
   where in the funnel it moved, and T3-06 reversed a growth formula, saying average order value fell 19.79% when it
   rose 24.67%. The other four answered correctly but added a sentence on another measure, which the judge's rule
   counts as off-topic.
-- **Probes:** 8 extra questions, one per known problem, reported apart: agent 3/8, baseline 1/8. The three fixed
-  problems held in every run; three are still present (Limitations).
+- **Probes:** 8 extra questions, one per known problem, reported apart: agent 3/8, baseline 1/8. P-01, P-03 and P-05,
+  probes of problems fixed during development, passed every run; the other five failed, three of them on the problems
+  listed under Limitations.
 - **Cost:** about $1.84 for the final test at list prices, including the judge. Results are combined from two run
   folders because the API quota ran out partway ([`evaluation/results/t3-results.md`](evaluation/results/t3-results.md)).
 
@@ -171,7 +172,8 @@ every experiment):
    page filters), and three rounds of 50 questions asked through the live dashboard found more. Fixes included the
    trend and one-period tools, follow-ups that keep their scope, and the `calculate` tool, after which questions that
    need one more calculation went from 0/11 to 8/11.
-5. **Final test (E44):** 20 new common questions, worded by another model (`gpt-5.5`) that saw only the dashboard.
+5. **Final test (E44):** 20 new common questions, worded by another model (`gpt-5.5`) that saw only a description of the
+   dashboard and each question's page, settings and intent.
 
 ## Limitations
 
@@ -215,6 +217,6 @@ every experiment):
 - **Coding assistant:** Claude (Opus 5.5) helped write the code, tests and documentation, drafted the earlier test
   questions, reviewed answers in one fix loop (E41), and made the model's decisions in the ceiling check (E34).
 - **Other models in the evaluation:** `gpt-5.5` worded the final test's questions; an AI agent (GPT) asked the
-  live-dashboard questions in E39 to E42.
+  live-dashboard questions in E39, E40 and E42.
 - **The author** chose the project direction, reviewed and approved every test set and the 45 judge labels, read the
   agent's answers after each round, and decided each change.

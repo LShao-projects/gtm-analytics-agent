@@ -1,3 +1,7 @@
+"""A question's scope from its words and the dashboard's settings: the periods it names or the page shows, its revenue
+basis, the time words the agent cannot turn into whole months, and whether the periods fall within complete months of
+data."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -50,11 +54,13 @@ _EXPLICIT_MONTH_PATTERNS = (
         re.IGNORECASE,
     ),
     re.compile(r"\b(?P<year>20\d{2})-(?P<month>0?[1-9]|1[0-2])\b"),
+    # The Chinese form: the year, then the month's number, with the characters for year and month.
     re.compile(r"(?P<year>20\d{2})\s*\u5e74\s*(?P<month>1[0-2]|0?[1-9])\s*\u6708"),
 )
 
 
 _YEAR = r"(?P<year>20\d{2})"
+# A quarter's number as an ordinal ("first", "1st") or as a Chinese numeral from one to four.
 _QUARTER_WORDS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4,
                   "\u4e00": 1, "\u4e8c": 2, "\u4e09": 3, "\u56db": 4}
 _QUARTER_PATTERNS = (
@@ -62,16 +68,18 @@ _QUARTER_PATTERNS = (
     re.compile(rf"\b{_YEAR}\s*Q(?P<quarter>[1-4])\b", re.IGNORECASE),
     re.compile(rf"\b(?P<quarter>first|second|third|fourth|1st|2nd|3rd|4th)\s+quarter\s+(?:of\s+)?{_YEAR}\b",
                re.IGNORECASE),
+    # The Chinese form: the year, then the quarter's number, with the characters for year and quarter.
     re.compile(rf"{_YEAR}\s*\u5e74\s*\u7b2c?\s*(?P<quarter>[\u4e00\u4e8c\u4e09\u56db1-4])\s*\u5b63\u5ea6?"),
 )
 _YEAR_PATTERN = re.compile(r"(?<![\d-])(?P<year>20\d{2})(?![\d-])")
 _BARE_MONTH = re.compile(rf"\b(?P<month>{_MONTH_NAME_PATTERN})\b\.?", re.IGNORECASE)
 # Month names that are also common words count only when written with a capital letter.
 _WORD_MONTHS = {"may", "march"}
-# Time words the agent cannot turn into whole months; a question using one is asked which months it means.
-# "This month", "this quarter" and "these months" mean the period the page shows, so they are not among them.
-# A time counted back from today ("last week", or its Chinese form): the reader means a past period the agent asks about, even when
-# the question would otherwise be refused for its grain. A time counted forward ("next three months") is not among them.
+# _COUNTED_BACK: a time counted back from today ("last week", "yesterday", or a Chinese equivalent); a time counted
+# forward ("next three months") is not included. Such a question asks about a past period, so the agent asks which
+# months it means even when it would otherwise refuse the question as unsupported (for a weekly grain, for example).
+# _UNREADABLE_TIME: time words the agent cannot turn into whole months (see unreadable_time). Neither pattern matches
+# "this month", "this quarter" or "these months", which mean the period the page shows.
 _COUNTED_BACK = re.compile(
     r"\b(?:last|previous|past|prior|recent)\s+(?:\d+\s+|few\s+|couple\s+of\s+|two\s+|three\s+|six\s+"
     r"|twelve\s+)?(?:days?|weeks?|months?|quarters?|years?)\b"
@@ -206,6 +214,7 @@ def _revenue_basis(
     )
 
 
+# Words that look ahead, in English (next, coming, forecast, prediction, projection, will) or Chinese.
 _LOOKS_AHEAD = re.compile(r"\b(?:next|coming|forecast\w*|predict\w*|project(?:ed|ion)?|will)\b|\u9884\u6d4b|\u672a\u6765|\u4e0b\u4e2a?\u6708|\u660e\u5e74",
                           re.IGNORECASE)
 
@@ -231,10 +240,12 @@ def counts_back(question: str) -> bool:
 
 
 _COUNT_WORDS = {"two": 2, "three": 3, "six": 6, "twelve": 12}
+# A year counted back ("last year", "the previous year"), or its Chinese form.
 _YEAR_BACK = re.compile(r"\b(?:last|previous|past|prior)\s+years?\b|\u53bb\u5e74", re.IGNORECASE)
 _MONTHS_BACK = re.compile(r"\b(?:last|previous|past|prior|recent)\s+(\d+|two|three|six|twelve)\s+months?\b",
                           re.IGNORECASE)
 # One unit counted back with no number ("last month", "the previous quarter"), and the months in that unit.
+# _UNIT_BACK also matches the Chinese forms of last month and last quarter.
 _UNIT_BACK = re.compile(r"\b(?:last|previous|past|prior)\s+(month|quarter|year)\b|(\u4e0a\u4e2a?\u6708)|(\u4e0a\u4e00?\u5b63\u5ea6)",
                         re.IGNORECASE)
 _UNIT_MONTHS = {"month": 1, "quarter": 3, "year": 12}
@@ -243,8 +254,7 @@ _UNIT_MONTHS = {"month": 1, "quarter": 3, "year": 12}
 def _restates_page(text: str, context: DashboardContext | None) -> bool:
     """Whether a time counted back only restates the page's own setting: "the previous year" on a page that compares
     with the previous year; "last month" (or quarter, or year) on a page that shows one such unit and compares it with
-    the one before, or with no period yet, which then asks which comparison period to use; or "the last six months" on
-    a page that shows six months."""
+    the one before or with nothing; or "the last six months" on a page that shows six months."""
     if context is None or context.current_period is None:
         return False
     if _YEAR_BACK.fullmatch(text) and context.comparison_mode == "Previous year":
@@ -427,7 +437,8 @@ _BOUNDARY_TEXT = {
 
 
 def data_coverage(metadata: DatabaseMetadata) -> DataCoverage | None:
-    """The dashboard's complete reporting months and the source edges for one database."""
+    """The first and last complete reporting months the dashboard offers, the date the source data starts and the date
+    the core data ends, for one database; None when it has no complete reporting months."""
     months = reporting_months(metadata)
     final = core_end(metadata)
     if not months or final is None or not metadata.session_min:

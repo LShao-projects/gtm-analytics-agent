@@ -65,6 +65,8 @@ FOCUS_WORDS = (
     ("sessions", ("session", "traffic", "visit")),
 )
 # The baseline reads scope by keywords too: whether the question asks about a change, and the revenue basis it names.
+# The \u escapes are the Chinese words for why, change, compare, fall, decrease, rise and growth (CHANGE_WORDS), gross
+# and total revenue (GROSS_WORDS) and net revenue (NET_WORDS).
 CHANGE_WORDS = re.compile(
     r"\b(why|change|changed|compare|comparison|versus|vs\.?|decline|declined|"
     r"decrease|decreased|drop|dropped|increase|increased|grew|growth)\b|"
@@ -148,6 +150,7 @@ class FixedQueryClient:
         return steps
 
     def decide(self, view: ModelView) -> Decision:
+        """The keyword reading, a Data Guide lookup, the next planned tool call, or a finish after the last call."""
         if view.phase == "classify":
             return ClassifyDecision(
                 classify(view.question),

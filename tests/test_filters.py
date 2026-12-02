@@ -1,3 +1,5 @@
+"""Reporting periods and comparison periods, campaign choices per traffic source, and the SQL filter on sessions."""
+
 from datetime import datetime
 
 from dashboard.filters import (

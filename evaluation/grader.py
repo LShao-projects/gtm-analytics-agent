@@ -1,9 +1,10 @@
-"""Grade one run against a frozen case file.
+"""Grade one run against its case file.
 
-Checks follow the contract types in `evaluation/gold-set.md`. Code checks every value that can be computed from the
-run's structured fields. Model-written text is judged by meaning with the AI judge in `evaluation/judge.py`: whether
-a report's answer answers the question, whether a mixed question's answer first says what it can and cannot answer,
-the missing item a refusal names, whether an unknown names the cause a mixed question asked about, and whether a
+Checks follow the contract types in `evaluation/gold-set.md`; the trend, breakdown and figure contracts of the G-, T3-
+and P- cases are described in `evaluation/README.md`. Code checks every value that can be computed from the run's
+structured fields. Model-written text is judged by meaning with the AI judge in `evaluation/judge.py`: whether a
+report's answer answers the question, whether a mixed question's answer first says what it can and cannot answer, the
+missing item a refusal names, whether an unknown names the cause a mixed question asked about, and whether a
 zero-denominator report says the change cannot be decomposed. Two judge results are reported beside the checks: an
 unsupported interpretation in the answer or an unknown claim, and an answer that disagrees with its evidence. Uncited
 numbers in free-text claims are counted by code.
@@ -45,6 +46,8 @@ TERM_WORDS = {"Sessions": ("session", "visit", "traffic"), "Order rate": ("order
 
 @dataclass
 class Grade:
+    """One run's grade: the checks that decide passing, the judge's verdicts, and the measures reported beside them."""
+
     case_id: str
     checks: dict[str, bool] = field(default_factory=dict)
     judgments: dict[str, Verdict] = field(default_factory=dict)
@@ -56,30 +59,37 @@ class Grade:
 
     @property
     def passed(self) -> bool:
+        """Whether every check passed."""
         return all(self.checks.values())
 
     @property
     def unsupported_interpretations(self) -> int:
+        """How many of the judged answer and claims the judge failed as unsupported interpretations."""
         return sum(not verdict.passed for _, verdict in self.interpretations)
 
     @property
     def inconsistent(self) -> bool:
+        """Whether the judge found that the answer disagrees with its evidence."""
         return self.consistency is not None and not self.consistency.passed
 
     @property
     def unjudgeable(self) -> list[str]:
+        """The text checks the judge labeled UNJUDGEABLE."""
         return [name for name, verdict in self.judgments.items() if verdict.label == "UNJUDGEABLE"]
 
     @property
     def completeness(self) -> float:
+        """The share of checks passed; 1.0 when there are none."""
         return sum(self.checks.values()) / len(self.checks) if self.checks else 1.0
 
     @property
     def numeric_or_scope_error(self) -> bool:
+        """Whether the scope check or the revenue-change check failed."""
         return not (self.checks.get("scope", True) and self.checks.get("revenue_change", True))
 
     @property
     def driver_correct(self) -> bool | None:
+        """Whether the main driver and the required segments were found; None without a main-driver check."""
         if "primary" not in self.checks:
             return None
         return self.checks["primary"] and self.checks.get("segments", True)
@@ -123,6 +133,7 @@ class _Run:
         self.claims = result.report.claims if result.report else ()
 
     def cited(self, fact: str, tool: str | None = None):
+        """Each claim of this fact with the first record it cites (from `tool` if given) and that record's payload."""
         for claim in self.claims:
             if claim.fact != fact or not claim.evidence_ids:
                 continue
@@ -131,6 +142,7 @@ class _Run:
                 yield claim, record, record.as_dict()
 
     def revenue_change(self, expected: float, tolerance: float) -> bool:
+        """Whether a cited `revenue_summary` record holds the expected revenue change, within the tolerance."""
         return any(
             payload.get("absolute_change") is not None
             and abs(payload["absolute_change"] - expected) <= tolerance
@@ -138,15 +150,18 @@ class _Run:
         )
 
     def primary(self, expected: str) -> bool:
+        """Whether a main-contributor claim cites a decomposition whose main contributor is the expected one."""
         return any(
             _primary(payload) == expected
             for _, _, payload in self.cited("primary_contributor", "revenue_decomposition")
         )
 
     def has_primary(self) -> bool:
+        """Whether any claim names a main contributor from a revenue decomposition."""
         return any(True for _ in self.cited("primary_contributor", "revenue_decomposition"))
 
     def segment(self, dimension: str, segment: str) -> bool:
+        """Whether a claim on the dimension's segments names the segment, as a contribution or as the main one."""
         for fact in ("contribution", "primary_contributor"):
             for claim, _, payload in self.cited(fact, "segment_contributions"):
                 if payload.get("dimension") != dimension:
@@ -157,6 +172,7 @@ class _Run:
         return False
 
     def branch(self, tool: str, item: str | None) -> bool:
+        """Whether a claim on the branch tool's evidence names the item, as a contribution or as the main row."""
         if any(claim.key == item for claim, _, _ in self.cited("contribution", tool)):
             return True
         for _, record, payload in self.cited("primary_contributor", tool):
@@ -171,6 +187,7 @@ def text_checks(case: dict, result, judge: JudgeFn) -> tuple[dict[str, bool], di
     judgments: dict[str, Verdict] = {}
 
     def judged(name: str, criterion: str, answer: str | None) -> bool:
+        """Judge one text check and keep its verdict; missing text fails without a call."""
         if not answer:
             return False
         judgments[name] = judge(criterion, source(criterion, case), answer)

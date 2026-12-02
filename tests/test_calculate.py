@@ -1,4 +1,5 @@
-"""The calculate tool and the values the evidence now names: arithmetic on evidence, never on typed numbers."""
+"""The calculate tool and the evidence values that formulas and answers cite: arithmetic on evidence, never on
+typed numbers."""
 
 import pytest
 
@@ -194,7 +195,7 @@ def test_a_formula_that_does_not_compute_goes_back_to_the_model_and_the_calculat
     errors = [step.detail for step in result.trace if step.kind == "tool_error"]
     assert "typed number" in errors[0] and "calculation budget reached" in errors[1]
     assert "typed number" in client.views[3].last_error
-    # With its one calculation spent on the bad formula, the answer cites what it has and the run still ends.
+    # The bad formula spends the one calculation, so the answer citing the refused one is rejected; the run still ends.
     assert result.status in ("report", "failure")
 
 

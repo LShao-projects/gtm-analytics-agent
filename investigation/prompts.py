@@ -1,4 +1,4 @@
-"""Model instructions: the investigation behavior and the report contract."""
+"""Model instructions for each phase (classify, investigate with its answer contract, define) and each step's prompt."""
 
 from __future__ import annotations
 
@@ -312,6 +312,8 @@ asks what a good value is, or for advice), return an empty topics list.
 
 
 def build_prompt(view) -> str:
+    """The prompt for one model step: the question and what its phase works from (the rules and page to classify or
+    define, or the scope, reading and evidence to investigate), plus any earlier question and the last rejection."""
     lines = [f"Question: {view.question}"]
     if view.previous:
         lines.append(

@@ -1,3 +1,5 @@
+"""Display labels for raw traffic source, ad content and page URL values."""
+
 from dashboard.labels import display_label
 
 

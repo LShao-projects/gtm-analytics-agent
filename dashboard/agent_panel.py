@@ -1,7 +1,8 @@
 """Read-only investigation agent panel: a chat column docked to the right of the dashboard.
 
-The panel is open by default and collapses to a narrow rail. It reads the page's global filters
-and revenue basis; only showing an example replay sets them, to the settings the example was asked with.
+The panel is open by default and collapses to a narrow rail. It reads the page's period, comparison, filters, page
+controls and revenue basis. It changes the page's settings only when the viewer shows an example replay, which sets
+the period, comparison, revenue basis and global filters to the ones the example was asked with.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ LEVEL_LABELS = {
     "hypothesis": "Hypothesis (untested)",
     "unknown": "Unknown",
 }
-# Where a status has a code-rendered body, say who wrote its words; other statuses have none.
+# Provenance note shown in the investigation trace for reports and definitions; other statuses show none.
 _PROVENANCE = {
     "report": "Every number is filled in by code from the evidence; the model chose the facts and wrote the wording.",
     "definition": "Definitions are quoted by code from the Data Guide; the model only chose which ones.",
@@ -130,6 +131,8 @@ def build_context(
     revenue_basis: str,
     unapplied: tuple[str, ...] = (),
 ) -> DashboardContext:
+    """The context a question is asked with: the page, the period and the comparison period its mode gives, the
+    filters, the revenue basis and the page controls the agent cannot apply."""
     return DashboardContext(
         page=page,
         current_period=period,
@@ -142,7 +145,8 @@ def build_context(
 
 
 def _chosen(label: str, values: object) -> str | None:
-    """ "Label: a, b" for a control narrowed to some values; None when it keeps every value."""
+    """Return "Label: a, b" for a control narrowed to some values, "Label: none" for an empty tuple, or None when
+    values is None (the control keeps every value)."""
     if values is None:
         return None
     return f"{label}: {', '.join(map(str, values)) or 'none'}"
@@ -151,9 +155,10 @@ def _chosen(label: str, values: object) -> str | None:
 def agent_filters(page: str, filters: FilterSpec, controls: Mapping[str, object]) -> tuple[FilterSpec, tuple[str, ...]]:
     """The filters the agent applies on this page, and the page controls its tools cannot apply.
 
-    Ad content and referrer type are session filters the tools share with the dashboard. Landing page, product-detail
-    page, billing path and the product choices change what the page shows but no tool can apply them, so they are
-    listed for the reader instead of being dropped silently.
+    On Acquisition, ad content and referrer type are session filters the tools share with the dashboard. Landing page,
+    product-detail page, billing path, the product, item-role and order-size choices, a Purchase date refund basis and
+    a time grain other than Month change what the page shows but no tool can apply them, so they are listed for the
+    reader instead of being dropped silently.
     """
     if page == "Acquisition":
         filters = replace(filters, ad_contents=controls.get("ad_contents"), referrer_types=controls.get("referrers"))
@@ -182,6 +187,8 @@ def agent_filters(page: str, filters: FilterSpec, controls: Mapping[str, object]
 
 
 def context_caption(context: DashboardContext, basis_note: str = "") -> str:
+    """The context line shown with each question: page, period versus comparison, active filters, revenue basis with
+    its note, and the page controls the agent does not apply."""
     comparison = (
         context.comparison_period.label if context.comparison_period else "no comparison"
     )
@@ -199,14 +206,15 @@ def context_caption(context: DashboardContext, basis_note: str = "") -> str:
 
 
 def page_revenue_basis(controls: Mapping[str, object]) -> tuple[str, str]:
-    """The basis the page is showing, and a note when the page has no basis control."""
+    """The revenue basis the page shows, and a note when it has no Gross/Net control (Gross is then the default)."""
     basis = controls.get("basis")
     if basis in ("Gross", "Net"):
         return str(basis), ""
     return "Gross", " (default; this page has no basis control)"
 
 
-# Evidence measure -> (display name, value format); anything not listed is a dollar amount.
+# Evidence measure -> display name, or (display name, value format) when it is not a dollar amount; an unlisted
+# measure is a dollar amount labeled with its key in title case.
 MEASURES = {
     "revenue": "Revenue",
     "gross_revenue": "Gross Revenue",
@@ -278,7 +286,7 @@ EVIDENCE_METHODS = {
 
 
 def evidence_frames(result: InvestigationResult) -> list[tuple[str, pd.DataFrame]]:
-    """One narrow, formatted table per evidence record, readable in the drawer."""
+    """One narrow, formatted (title, table) pair per evidence record, for the panel's Evidence expander."""
     frames = []
     for record in result.evidence:
         payload = record.as_dict()
@@ -427,6 +435,7 @@ def _points(comparison: float | None, current: float | None) -> str:
 
 
 def trace_frame(result: InvestigationResult) -> pd.DataFrame:
+    """The trace as a table, one row per step: kind, detail, evidence ID and seconds since the run started."""
     return pd.DataFrame(
         {
             "Step": [step.index for step in result.trace],

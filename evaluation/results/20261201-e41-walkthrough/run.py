@@ -1,6 +1,7 @@
-"""Run the E40 cases through the dashboard panel's agent entry (build_context + investigate) and save each run.
+"""Run the E40 cases (or, with CASES_MODULE=heldout or heldout2, the held-out ones) through the dashboard panel's
+agent entry (build_context + investigate) and save each run. From the repository root:
 
-    PYTHONPATH=. .venv/bin/python run.py OUT.jsonl [ID,ID,...]
+    PYTHONPATH=. .venv/bin/python evaluation/results/20261201-e41-walkthrough/run.py OUT.jsonl [ID,ID,...]
 """
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,7 @@ clients = []
 
 
 def run(case):
+    """Runs one case with a live client and returns its output row, or a crash row if the run raised."""
     case_id, page, period, compare, filters, basis, unapplied, question, expect = case
     client = live_client()
     clients.append(client)

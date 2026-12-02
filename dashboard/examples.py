@@ -1,8 +1,8 @@
-"""Example replays: recorded runs of the agent, replayed through the unchanged pipeline without a model call.
+"""Example replays: recorded runs of the agent, replayed through the same pipeline as a live run without a model call.
 
-`examples.json` (written by `evaluation/build_examples.py`) holds, for each example, the dashboard settings the case was
-asked with and the model's recorded decisions for each turn. Replaying them recomputes the tools, checks and answer, so
-someone without an API key can see what the agent does on each page.
+`examples.json` (written by `evaluation/build_examples.py`) holds, for each example, the dashboard settings its
+evaluation case was asked with and the model's recorded decisions for each turn. Replaying them recomputes the tools,
+checks and answer, so someone without an API key can see what the agent does on each page.
 """
 
 from __future__ import annotations
@@ -39,10 +39,12 @@ FILTER_CONTROLS = (
 
 @cache
 def load_examples() -> tuple[dict, ...]:
+    """Every example in `examples.json`, read once and cached; empty when the file does not exist."""
     return tuple(json.loads(EXAMPLES_PATH.read_text())) if EXAMPLES_PATH.exists() else ()
 
 
 def examples_for(page: str) -> list[dict]:
+    """The examples asked on the given dashboard page, in the order `examples.json` lists them."""
     return [example for example in load_examples() if example["page"] == page]
 
 

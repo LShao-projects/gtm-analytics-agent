@@ -82,6 +82,7 @@ def decomposition(prior: dict, current: dict, basis: str) -> dict[str, float] | 
     a1, b1, c1 = (current[key] for key in factors)
 
     def share(change: float, x0: float, x1: float, y0: float, y1: float) -> float:
+        """One factor's Shapley share: its change times the other two factors' product, averaged over the six orders."""
         return change * (2 * x0 * y0 + 2 * x1 * y1 + x0 * y1 + x1 * y0) / 6
 
     result = {
@@ -104,6 +105,7 @@ class RawData:
         with closing(sqlite3.connect(f"file:{Path(path)}?mode=ro", uri=True)) as connection:
 
             def read(sql: str) -> pd.DataFrame:
+                """One SELECT over the read-only connection, as a DataFrame."""
                 return pd.read_sql_query(sql, connection)
 
             sessions = read(
@@ -162,6 +164,7 @@ class RawData:
         return frame[mask]
 
     def kpis(self, window: Window, filters: dict, basis: str) -> dict:
+        """One window's sessions, orders, gross, refunded and net revenue, revenue on the basis, order rate and AOV."""
         sessions = len(self._select(self.sessions, window, filters))
         orders = self._select(self.orders, window, filters)
         gross = float(orders["price_usd"].sum())
@@ -181,9 +184,11 @@ class RawData:
     def segment_deltas(
         self, dimension: str, current: Window, comparison: Window, filters: dict, basis: str
     ) -> dict[str, float]:
+        """Each segment's revenue change in one dimension, from the comparison window to the current one."""
         column = DIMENSION_COLUMNS[dimension]
 
         def revenue(window: Window) -> pd.Series:
+            """Each segment's revenue in one window: gross, less refunds when the basis is not Gross."""
             gross = self._select(self.orders, window, filters).groupby(column)["price_usd"].sum()
             if basis == "Gross":
                 return gross
@@ -249,6 +254,7 @@ class RawData:
         return {str(name): {"revenue": float(row["sum"]), "units": int(row["count"])} for name, row in grouped.iterrows()}
 
     def product_refunds(self, window: Window, filters: dict) -> dict[str, float]:
+        """Each product's refunded amount in one window, dated by the refund."""
         selected = self._select(self.refunds, window, filters)
         return selected.groupby("product_name")["refund_amount_usd"].sum().to_dict()
 

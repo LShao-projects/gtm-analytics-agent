@@ -1,10 +1,10 @@
 """AI judge for the grader's checks on text the model wrote, following the course's hybrid evaluation.
 
-Code checks every value that can be computed. The judge reads only model-written text: the missing item a refusal
-names, the unknowns of a mixed question, the sentences of a zero-denominator report, and each hypothesis or unknown
-claim. Each criterion in `judge.md` is judged in its own call and returns one of its labels (PASS, FAIL or
-UNJUDGEABLE) with the quoted words that decide it and a reason. Verdicts are cached by their full input, so judging
-the same text again makes no model call.
+Code checks every value that can be computed. The judge reads only model-written text: a report's written answer, the
+missing item a refusal names, the unknowns of a mixed question, the sentences of a zero-denominator report, and each
+hypothesis or unknown claim. Each criterion in `judge.md` is judged in its own call and returns one of its labels
+(PASS, FAIL or UNJUDGEABLE) with the quoted words that decide it and a reason. Verdicts are cached by their full input,
+so judging the same text again makes no model call.
 
 The judge is checked against human-labeled rows in `judge_validation.json` (review copy: `judge-validation.md`, written
 by `evaluation/judge_review.py`); the held-out rows are judged once:
@@ -44,7 +44,7 @@ UNSUPPORTED = "Unsupported interpretation"
 ANSWERS = "Answers the question"
 STATES_SCOPE = "States what it can and cannot answer"
 CONSISTENT = "Consistent with the evidence"
-# Criteria judged from the question alone; the others also read the case card.
+# Criteria judged without the case card (the consistency check also reads evidence lines); the others read it too.
 QUESTION_ONLY = (UNSUPPORTED, ANSWERS, CONSISTENT)
 
 INSTRUCTIONS = (
@@ -56,12 +56,15 @@ INSTRUCTIONS = (
 
 @dataclass(frozen=True)
 class Verdict:
+    """One judge verdict: the label, the quoted words of the answer that decide it, and a one-sentence reason."""
+
     label: str
     evidence: str
     reason: str
 
     @property
     def passed(self) -> bool:
+        """Whether the label is PASS."""
         return self.label == "PASS"
 
 
@@ -76,6 +79,7 @@ def rules(path: Path = CRITERIA_PATH) -> dict[str, str]:
 
 
 def allowed_labels(rule: str) -> tuple[str, ...]:
+    """The labels on the rule's `Labels:` line; a rule without that line is an error."""
     match = re.search(r"^Labels: (.+)$", rule, flags=re.MULTILINE)
     if match is None:
         raise ValueError("A judge rule needs a 'Labels:' line")
@@ -118,6 +122,7 @@ def source(criterion: str, case: dict, evidence: tuple[str, ...] = ()) -> str:
 
 
 def bullets(texts) -> str:
+    """The texts as bullet lines, one `- ` line per text."""
     return "\n".join(f"- {text}" for text in texts)
 
 
@@ -161,10 +166,12 @@ def judge_client(model: str | None = None):
 
 
 def load_case(case_id: str) -> dict:
+    """One case file, read from `evaluation/cases/`."""
     return json.loads((CASE_DIR / f"{case_id}.json").read_text())
 
 
 def validation_rows(split: str | None = None, path: Path = VALIDATION_PATH) -> list[dict]:
+    """The human-labeled validation rows, only one split's when a split is given."""
     rows = json.loads(path.read_text())["rows"]
     return [row for row in rows if split is None or row["split"] == split]
 
@@ -180,6 +187,7 @@ def validate(rows: list[dict], judge: JudgeFn) -> list[dict]:
 
 
 def main() -> None:
+    """Judge one split of the labeled rows and print each verdict, the agreement with the labels and the token use."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--validate", choices=("development", "held_out"), required=True)
     parser.add_argument("--final", action="store_true", help="required for the held-out rows, which are judged once")

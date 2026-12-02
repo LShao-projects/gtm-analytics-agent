@@ -1,3 +1,5 @@
+"""The investigation tools on a small database: reconciled read-only queries, the evidence registry, input checks."""
+
 import hashlib
 
 import pytest

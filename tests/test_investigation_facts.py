@@ -1,3 +1,5 @@
+"""Sentences code writes from evidence: fact templates, contributor choice, answer references and number formats."""
+
 import pytest
 
 from dashboard.ui import _format_exact_value

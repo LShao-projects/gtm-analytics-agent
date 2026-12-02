@@ -1,6 +1,6 @@
 """Re-grade stored runs with the AI judge, keeping every check that code computed.
 
-    .venv/bin/python -m evaluation.regrade evaluation/results/20261129-131916-agent-held_out
+    .venv/bin/python -m evaluation.regrade evaluation/results/<run folder>
 
 The structured checks come from the stored grade. The judge re-scores the checks on model-written text and every
 hypothesis or unknown claim from the stored text, so no system runs again. Writes `regraded.jsonl` and `regraded.md`
@@ -22,7 +22,7 @@ from evaluation.judge import Judge, JudgeFn, judge_client
 from evaluation.run_eval import grade_record, load_cases, summarize
 from investigation.models import Claim
 
-# Runs saved before `missing_item` was stored carry it only in the refusal sentence built in investigation/orchestrator.py.
+# Stored runs without a `missing_item` field: the item is read from the refusal sentence those runs recorded.
 _REFUSAL_ITEM = re.compile(
     r"This question needs (.+), which the (?:dashboard data does not contain|investigation tools cannot do)\."
 )
@@ -51,6 +51,8 @@ def stored_result(turn: dict, page: dict | None) -> SimpleNamespace:
 
 
 def regrade(record: dict, case: dict, judge: JudgeFn) -> Grade:
+    """One stored run graded again: its stored structured checks plus the judge's verdicts on its text. A run whose
+    scope check failed is refused, since its report periods are not the case page's."""
     stored = record["grade"]
     if stored["checks"].get("scope") is False:
         raise ValueError(f"{record['case_id']} run {record['run']}: the report's periods differ from the case page")
@@ -70,18 +72,19 @@ def regrade(record: dict, case: dict, judge: JudgeFn) -> Grade:
 
 
 def changes(record: dict, grade_: Grade) -> list[str]:
-    """Text checks whose result differs from the stored keyword grade, with the judge's quoted evidence."""
+    """Text checks whose result differs from the stored grade, with the judge's quoted evidence."""
     lines = []
     for name in TEXT_CHECKS:
         before, after = record["grade"]["checks"].get(name), grade_.checks.get(name)
         if before is not None and before != after:
             verdict = grade_.judgments.get(name)
             why = f": judge quoted \"{verdict.evidence}\"; {verdict.reason}" if verdict else ": no text to judge"
-            lines.append(f"- {record['case_id']} run {record['run']} `{name}`: keyword {before} → judge {after}{why}")
+            lines.append(f"- {record['case_id']} run {record['run']} `{name}`: stored {before} → judge {after}{why}")
     return lines
 
 
 def main() -> None:
+    """Re-grade each result folder given and write `regraded.jsonl` and `regraded.md` next to its `runs.jsonl`."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dirs", nargs="+", type=Path, help="result folders holding runs.jsonl")
     args = parser.parse_args()
@@ -107,7 +110,7 @@ def main() -> None:
             "",
             f"- Re-graded: {datetime.now():%Y-%m-%d %H:%M:%S} with `python -m evaluation.regrade {directory}`",
             f"- Structured checks are the stored ones; text checks and interpretations are judged by {client.name}.",
-            f"- Stored keyword grade: {sum(record['grade']['passed'] for record in stored)}/{len(stored)} runs passed.",
+            f"- Stored grade: {sum(record['grade']['passed'] for record in stored)}/{len(stored)} runs passed.",
             f"- Judge calls beyond the cache for this folder: {judge.new_calls - calls_before}.",
             "",
             "Text checks that changed:",

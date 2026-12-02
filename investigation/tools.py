@@ -1,3 +1,5 @@
+"""The agent's registered tools: revenue_summary, change tools for two periods, one-period tools and calculate."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -32,14 +34,14 @@ SUPPORTED_SEGMENT_DIMENSIONS = (
     "Session type",
 )
 CHANGE_TOOLS = ("revenue_decomposition", "segment_contributions", "funnel_steps", "product_refunds")
-# Tools that read the current period alone, so they work without a comparison period.
+# Tools that need only the current period, so they work without a comparison period.
 PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
 # Arithmetic on values already in the evidence; it reads no data of its own.
 CALCULATE = "calculate"
 TOOL_NAMES = ("revenue_summary", *CHANGE_TOOLS, *PERIOD_TOOLS, CALCULATE)
-# The one-period tool to use instead of a change tool when the scope has no comparison period.
-# The dimensions the Website Funnel page compares final observed conversion by (UTM source is not among them).
+# The SUPPORTED_SEGMENT_DIMENSIONS that funnel_by_segment can compare final observed conversion by (not UTM source).
 FUNNEL_SEGMENT_DIMENSIONS = ("Device", "Traffic source", "Campaign", "Session type")
+# The one-period tool to use instead of a change tool when the scope has no comparison period.
 PERIOD_ALTERNATIVE = {
     "revenue_decomposition": "revenue_trend",
     "segment_contributions": "segment_breakdown",
@@ -49,11 +51,11 @@ PERIOD_ALTERNATIVE = {
 
 
 class ToolInputError(ValueError):
-    pass
+    """A tool call that its scope or arguments do not allow; the message says why."""
 
 
 class UnsupportedToolError(ValueError):
-    pass
+    """A call to a tool name that is not registered."""
 
 
 def _clean_value(value: object) -> float | int | None:
@@ -74,12 +76,12 @@ def _needs_comparison(tool: str) -> str:
 
 
 def _month_name(period: str) -> str:
-    """ "2014-11" as "November 2014"."""
+    """Format a "YYYY-MM" period, such as "2014-11", as "November 2014"."""
     return DatePeriod.from_months(period, period).start.strftime("%B %Y")
 
 
 class InvestigationTools:
-    """Registered read-only wrappers over the tested dashboard metric layer."""
+    """Registered read-only tools over the dashboard metric layer, plus calculate; each returns an evidence record."""
 
     def __init__(
         self,
@@ -95,6 +97,7 @@ class InvestigationTools:
         scope: ResolvedScope,
         **arguments: object,
     ) -> EvidenceRecord:
+        """Run a registered tool by name and return its evidence record; an unknown name raises UnsupportedToolError."""
         tools: dict[str, Callable[..., EvidenceRecord]] = {
             "revenue_summary": self.revenue_summary,
             "revenue_decomposition": self.revenue_decomposition,
@@ -134,6 +137,7 @@ class InvestigationTools:
         return current, comparison
 
     def revenue_summary(self, scope: ResolvedScope) -> EvidenceRecord:
+        """Each period's revenue and Executive Overview measures and, with a comparison period, the revenue change."""
         current, comparison = self._period_kpis(scope)
         current_revenue = float(current["revenue"])
         comparison_revenue = (
@@ -164,6 +168,8 @@ class InvestigationTools:
         )
 
     def revenue_decomposition(self, scope: ResolvedScope) -> EvidenceRecord:
+        """How the revenue change splits into sessions, order rate and order value (plus recorded-refund impact for Net
+        revenue), with the parts' gap to the observed change; unavailable when a period has no sessions or no orders."""
         if scope.comparison_period is None:
             raise ToolInputError(_needs_comparison("revenue_decomposition"))
         current, comparison = self._period_kpis(scope)
@@ -204,6 +210,7 @@ class InvestigationTools:
         *,
         dimension: str = "Traffic source",
     ) -> EvidenceRecord:
+        """Each segment's revenue in both periods, its change and its share of the total change, for one dimension."""
         if scope.comparison_period is None:
             raise ToolInputError(_needs_comparison("segment_contributions"))
         if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
@@ -289,6 +296,7 @@ class InvestigationTools:
         )
 
         def refunds(period) -> dict[str, float]:
+            """Recorded refunds by product in `period`, dated when each refund was recorded."""
             frame = product_performance(
                 self.database_path,
                 scope.filters,
@@ -320,7 +328,8 @@ class InvestigationTools:
         return tuple(query_df(self.database_path, "SELECT product_name FROM products ORDER BY product_id")["product_name"])
 
     def _month_drivers(self, scope: ResolvedScope, month: str) -> list[dict[str, object]]:
-        """How the month's revenue change from the month before splits into sessions, order rate and order value."""
+        """How the month's revenue change from the month before splits into sessions, order rate and order value
+        (plus recorded-refund impact for Net revenue)."""
         current = DatePeriod.from_months(month, month)
         previous = (current.start - pd.Timedelta(days=1)).strftime("%Y-%m")
         before = DatePeriod.from_months(previous, previous)
@@ -339,8 +348,9 @@ class InvestigationTools:
         ]
 
     def revenue_trend(self, scope: ResolvedScope) -> EvidenceRecord:
-        """Revenue month by month across the current period: where it started, ended and peaked, and the largest
-        rise and drop from one month to the next, each split into sessions, order rate and order value."""
+        """Revenue month by month across the current period (at least two months): the first, last, highest and lowest
+        month, and the largest rise and drop from one month to the next, each split into sessions, order rate and order
+        value (plus recorded-refund impact for Net revenue)."""
         if scope.current_period.month_count < 2:
             raise ToolInputError("revenue_trend needs a current period of at least two months")
         frame = overview_trend(
@@ -361,6 +371,7 @@ class InvestigationTools:
         drop = min(moves, key=lambda month: month["change"])
 
         def move(month: dict[str, object] | None) -> dict[str, object] | None:
+            """The revenue change into `month` from the month before and how it splits; None when there is no month."""
             if month is None:
                 return None
             index = months.index(month)
@@ -392,8 +403,8 @@ class InvestigationTools:
 
     def segment_breakdown(self, scope: ResolvedScope, *, dimension: str = "Traffic source") -> EvidenceRecord:
         """Each segment's revenue, share of revenue, sessions, orders, order rate and revenue per session in the current
-        period, and its final observed conversion (sessions that reached the thank-you page) for the dimensions the
-        Website Funnel page compares by; with a comparison period, also its sessions then and how many sessions it
+        period, and its final observed conversion (sessions that reached the thank-you page) for the dimensions in
+        FUNNEL_SEGMENT_DIMENSIONS; with a comparison period, also its sessions then and how many sessions it
         gained or lost."""
         if dimension not in SUPPORTED_SEGMENT_DIMENSIONS:
             raise ToolInputError(f"Unsupported segment dimension: {dimension}")
@@ -471,6 +482,7 @@ class InvestigationTools:
         products = self._products()
 
         def performance(basis: str):
+            """Every product's current-period performance over all item roles and order sizes, dated by `basis`."""
             return product_performance(
                 self.database_path,
                 scope.filters,
@@ -487,6 +499,7 @@ class InvestigationTools:
         total = sum(refunds.values())
 
         def product_row(name: str) -> dict[str, object]:
+            """One product's row: refunds and their share, revenue, units, gross margin and cohort refund rate."""
             row = by_refund_date.get(name)
             return {
                 "product": name,

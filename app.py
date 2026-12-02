@@ -1,3 +1,5 @@
+"""Streamlit entry point: checks the local SQLite database, then renders the dashboard."""
+
 from pathlib import Path
 
 import streamlit as st
@@ -20,13 +22,17 @@ st.set_page_config(
 
 
 def main() -> None:
+    """Validate the database and render the dashboard; on a database error, show it and how to fix it, then stop."""
     database_path = Path(DEFAULT_DATABASE)
     try:
         metadata = validate_database(database_path)
     except DatabaseValidationError as exc:
         st.error("The dashboard data source is unavailable.")
         st.code(str(exc))
-        st.info("Rebuild it atomically from the included CSVs with: `.venv/bin/python scripts/build_database.py --force`")
+        st.info(
+            "Fetch the source CSVs as described in the README (Run it), then build the "
+            "database with: `.venv/bin/python scripts/build_database.py --force`"
+        )
         st.stop()
     try:
         render_app(database_path, metadata)

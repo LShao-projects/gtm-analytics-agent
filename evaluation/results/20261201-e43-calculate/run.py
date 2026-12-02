@@ -1,6 +1,7 @@
-"""Run the E43 cases through the dashboard panel's agent entry (build_context + investigate) and save each run.
+"""Run the round-1 E43 cases (or, with CASES_MODULE=cases2, cases3 or cases4, those of rounds 2 to 4) through the
+dashboard panel's agent entry (build_context + investigate) and save each run. From the repository root:
 
-    PYTHONPATH=. .venv/bin/python run.py OUT.jsonl [ID,ID,...]
+    PYTHONPATH=. .venv/bin/python evaluation/results/20261201-e43-calculate/run.py OUT.jsonl [ID,ID,...]
 """
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,7 @@ clients = []
 
 
 def run(case):
+    """Runs one case with a live client and returns its output row, or a crash row if the run raised."""
     case_id, page, period, compare, filters, basis, unapplied, question, expect = case
     client = live_client()
     clients.append(client)

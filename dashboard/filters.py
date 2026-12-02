@@ -1,3 +1,5 @@
+"""Session filters: traffic-source and referrer rules, campaign options, comparison periods and the SQL predicate."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -37,6 +39,10 @@ SOURCE_CAMPAIGNS = {
 
 
 def comparison_period(current: DatePeriod, mode: str) -> DatePeriod | None:
+    """Return the comparison window for `current`, or None when `mode` is "None".
+
+    "Previous period" is the equal-length window preceding it; "Previous year" is the same months a year earlier.
+    """
     if mode == "None":
         return None
     if mode == "Previous period":
@@ -47,6 +53,7 @@ def comparison_period(current: DatePeriod, mode: str) -> DatePeriod | None:
 
 
 def campaign_options_for_sources(sources: tuple[str, ...]) -> tuple[str, ...]:
+    """Return the campaign labels that belong to the given traffic sources, in display order."""
     values: set[str] = set()
     for source in sources:
         values.update(SOURCE_CAMPAIGNS.get(source, ()))

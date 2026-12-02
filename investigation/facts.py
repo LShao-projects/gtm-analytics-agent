@@ -1,4 +1,5 @@
-"""Fact claims and answer references: code renders every number from evidence, so no model types one."""
+"""Renders fact claims and answer references from evidence records, so the figures an answer reports come from
+evidence rather than from model text. Also composes the code-written answer and formats evidence rows."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ _NEGLIGIBLE = 0.005
 
 
 class FactError(ValueError):
-    """A fact claim that cannot be rendered from its cited evidence."""
+    """A fact claim or answer reference that cannot be rendered from its cited evidence."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -304,6 +305,9 @@ def _render_primary_contributor(
 
 @dataclass(frozen=True)
 class FactTemplate:
+    """One kind of fact claim: the claim level it must have, the tools whose evidence it may cite, whether it takes a
+    key, and the function that renders its sentence."""
+
     level: ClaimLevel
     tools: tuple[str, ...]
     needs_key: bool
@@ -375,12 +379,10 @@ def render_claim(claim: Claim, registry: EvidenceRegistry) -> str:
     return render_fact(claim, record)
 
 
-# An answer has one sentence per line and writes each number as a reference, such as {EV-001:change},
-# {EV-002:Order rate}, {EV-002:Order rate:from} or {EV-003:Paid Search:share}. "change" is signed and "size" is the same
-# value without its sign. Outside parentheses every amount is shown without a sign, because the sentence says the
-# direction in words ("fell $8.9K"); inside parentheses it keeps its sign ("Paid Search traffic (-$7.0K)"). A share is
-# shown with what it is a share of ("79% of the revenue drop"). A bare {EV-003} cites a record in a sentence that names
-# no figure from it. Every rendered sentence ends with the records it cites, as in "[EV-002]".
+# An answer writes each figure as a reference, such as {EV-001:change}, {EV-002:Order rate:from} or
+# {EV-003:Paid Search:share}; a bare {EV-003} cites a record without naming a figure from it. ":change" is signed and
+# ":size" is unsigned. Outside parentheses a change is shown without its sign, because the sentence says the direction
+# in words ("fell $8.94K"); inside parentheses it keeps its sign ("Paid Search traffic (-$7.00K)").
 REFERENCE = re.compile(r"\{(EV-\d+)(?::([^{}]+))?\}")
 # The measures the revenue summary records for each period, as the Executive Overview cards show them: the name a
 # reference uses (with comparison_ in front for the comparison period), the summary's key, the format and the words.
@@ -632,6 +634,7 @@ def tidy_references(text: str, registry: EvidenceRegistry) -> str:
     {EV-002:Shipping → Billing:conversion:from} is {EV-002:Shipping → Billing:from}, since a funnel step's row already
     is its conversion. Other references are left as written."""
     def tidy(match: re.Match[str]) -> str:
+        """The matched reference with the word between its row label and its field dropped, or unchanged."""
         record = registry.get(match.group(1))
         parts = [part.strip() for part in (match.group(2) or "").split(":")]
         if (record is None or record.tool_name in PERIOD_TOOLS or record.tool_name == "revenue_summary"
@@ -892,6 +895,8 @@ def _render_sentence(sentence: str, registry: EvidenceRegistry) -> str:
     masked = REFERENCE.sub(lambda match: "_" * len(match.group(0)), sentence)
 
     def value(match: re.Match[str]) -> str:
+        """One reference's rendered value: as the reference asks inside parentheses, wrapped in parentheses after a
+        word that cannot lead into a figure, and without its sign otherwise."""
         record = registry.get(match.group(1))
         if record is None:
             raise FactError("unknown_evidence_reference", f"Unknown evidence: {match.group(1)}")
@@ -921,7 +926,8 @@ def render_answer(text: str, registry: EvidenceRegistry) -> str:
     return " ".join(cite(_render_sentence(sentence, registry), cited_records(sentence)) for sentence in answer_sentences(text))
 
 
-# Code writes the answer itself, from validated claims, when the model gives none that passes its checks.
+# Wording for the answer code writes from validated claims when the model gives none that passes its checks: each
+# decomposition term's rise phrase, fall phrase and measure name.
 _DRIVER_WORDS = {
     "Sessions": ("visits rose", "visits fell", "sessions"),
     "Order rate": ("more visitors bought", "fewer visitors bought", "the order rate"),
@@ -995,6 +1001,7 @@ def _driver_sentence(summary, decomposition: EvidenceRecord) -> str:
     eid = decomposition.evidence_id
     direction = 1 if observed > 0 else -1
     def named(rows_on_side):
+        """Each row as its measure name with a reference to its contribution in parentheses."""
         return [f"{_measure(row)} ({{{eid}:{row.label}}})" for row in rows_on_side]
 
     with_change = named(row for row in rows if row.contribution * direction > _NEGLIGIBLE)
@@ -1083,7 +1090,7 @@ _FOCUS_ROWS = {"sessions": ("Sessions", "Sessions"), "aov": ("Gross AOV", "Avera
 def compose_answer(
     claims, registry: EvidenceRegistry, focus: str = "revenue", partial: bool = False, opening: str = ""
 ) -> str:
-    """A reason-first answer with evidence references, one sentence per line, written by code from validated claims.
+    """An answer written by code from validated claims, with evidence references and one sentence per line.
 
     It returns "" when no sentence fits the claims.
 
@@ -1141,7 +1148,7 @@ def compose_answer(
         sentences.append(_branch_sentence(branch))
     period = compose_period_answer(claims, registry, focus)
     if period:
-        # A one-period answer keeps the revenue sentence the summary gives ("what was revenue, and which source…").
+        # One-period sentences follow the revenue sentence rather than replace it, so one answer can give both.
         sentences = [*sentences, *period]
     sentences = [sentence for sentence in sentences if sentence]
     if not sentences:
@@ -1158,7 +1165,8 @@ def closing_sentence(claims) -> str:
 
 
 def evidence_rows(record: EvidenceRecord) -> list[str]:
-    """Every row of an evidence record with its values, for a reader who checks an answer against the evidence."""
+    """Every row of an evidence record with its values, for the model and for a reader who checks an answer against
+    the evidence."""
     payload = record.as_dict()
     if record.tool_name in PERIOD_TOOLS:
         return period_rows(record)
@@ -1187,10 +1195,11 @@ def evidence_rows(record: EvidenceRecord) -> list[str]:
 
 # One-period evidence: a trend across the current period's months, and breakdowns of the current period alone.
 PERIOD_TOOLS = ("revenue_trend", "segment_breakdown", "funnel_breakdown", "product_breakdown")
-# A trend names its points rather than its months, so no answer types a year: {EV-001:drop:month} is "January 2015".
+# A trend reference names a point, not a month, and code renders the month: {EV-001:drop:month} is "January 2015".
 TREND_POINTS = ("first", "last", "peak", "low", "rise", "drop")
 TREND_MOVES = ("rise", "drop")
-# The value a breakdown row shows by default, and the other values a reference may name.
+# For each breakdown tool: the key of the payload's row list, the row label key, the value a row shows by default,
+# and every value a reference may name.
 BREAKDOWN_FIELDS = {
     "segment_breakdown": ("segments", "segment", "revenue",
                           ("revenue", "share", "sessions", "orders", "order_rate", "revenue_per_session",
@@ -1228,7 +1237,6 @@ VALUE_FIELDS = {
 }
 # A segment's change in sessions outside parentheses is shown without its sign; code asks for it, the model does not.
 VALUE_FIELDS["segment_breakdown"] |= {"sessions_change_size"}
-# A calculation has one value.
 VALUE_FIELDS["calculate"] = frozenset({"value"})
 
 
@@ -1245,8 +1253,8 @@ def split_reference(path: str, tool_name: str = "") -> tuple[str, str]:
 
 
 def named_label(record: EvidenceRecord, path: str) -> str | None:
-    """The row label a reference cites that its sentence must name in words, or None when the reference names itself
-    (a trend point, whose month code writes) or cites no row."""
+    """The row label a reference cites that its sentence must name in words; None for a revenue summary field, a trend
+    point alone (code renders its month) or a reference with no row."""
     row, _ = split_reference(path, record.tool_name)
     if not row or record.tool_name == "revenue_summary":
         return None

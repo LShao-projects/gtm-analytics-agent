@@ -1,3 +1,6 @@
+"""Code checks of evidence records (their arithmetic), report claims (their evidence and form) and the model's answer
+(its references, sentences, and what it leads with and covers)."""
+
 from __future__ import annotations
 
 from calendar import month_abbr, month_name
@@ -40,6 +43,8 @@ _BOUNDARY_STOPS = frozenset(
 
 @dataclass(frozen=True)
 class ValidationIssue:
+    """One problem a check found: its code, a message that explains it, and the evidence record it concerns, if any."""
+
     code: str
     message: str
     evidence_id: str | None = None
@@ -47,10 +52,13 @@ class ValidationIssue:
 
 @dataclass(frozen=True)
 class ValidationResult:
+    """The issues a check found; it passes when there are none."""
+
     issues: tuple[ValidationIssue, ...]
 
     @property
     def passed(self) -> bool:
+        """Whether the check found no issues."""
         return not self.issues
 
 
@@ -62,6 +70,8 @@ def _close(left: object, right: object, *, tolerance: float = 0.005) -> bool:
 
 
 def validate_evidence(record: EvidenceRecord) -> ValidationResult:
+    """Issues in one evidence record: summary changes that do not match its period values, contributions that do not
+    add up to the observed change, missing fields or invalid values, or a tool that is not registered."""
     payload = record.as_dict()
     issues: list[ValidationIssue] = []
     try:
@@ -238,6 +248,7 @@ def _free_text_issues(claim: Claim, scope: ResolvedScope, question: str = "") ->
             )
         )
     text = claim.text.strip()
+    # The Chinese full stop, exclamation mark and question mark also end a sentence.
     if claim.level == "unknown" and text and (text[0].islower() or text[-1] not in ".!?\u3002\uff01\uff1f"):
         issues.append(
             ValidationIssue(
@@ -315,7 +326,8 @@ def _tool(registry: EvidenceRegistry, evidence_id: str) -> str:
 
 
 def _number_key(evidence_id: str, path: str, tool_name: str = "") -> tuple[str, str, str] | None:
-    """The number a reference shows: a change and its unsigned size are the same number. A month is not a number."""
+    """A key for the number a reference shows, so a number cited twice can be found: a change and its unsigned size
+    share one key, and a month field returns None, since a month is not a number."""
     row, field = split_reference(path, tool_name)
     if field in ("month", "previous_month"):
         return None
@@ -325,11 +337,12 @@ def _number_key(evidence_id: str, path: str, tool_name: str = "") -> tuple[str, 
 
 
 def _missing_offsets(answer: str, registry: EvidenceRegistry) -> list[str]:
-    """Decomposition terms whose amount or share the answer cites that moved more than the whole change, when the answer
-    neither cites nor names in words, in a sentence citing that record, a term that moved against it; each item names
-    the term to add. A term's values in the two periods (:from, :to) are not its contribution, so they do not count.
-    Segments are left out: each breakdown is computed on its own, so one segment often moves more than the whole change
-    without any one other segment explaining the difference."""
+    """For each revenue decomposition record where the answer cites a term (its change, size or share) that moved more
+    than the whole change, an item "<evidence id> (<term>)" naming the term that moved most against the change; the
+    record is skipped when the answer already cites a term that moved against the change or names one in a sentence
+    citing that record. Period values (:from, :to) are not contributions, so they do not count. Segment records are
+    not checked: each breakdown is computed on its own, so one segment often exceeds the whole change with no single
+    segment offsetting it."""
     cited: dict[str, set[str]] = {}
     prose: dict[str, list[str]] = {}
     for sentence in answer_sentences(answer):
@@ -430,9 +443,10 @@ def _asked_term(decomposition: EvidenceRecord, focus: str) -> str | None:
     return max(shares, key=shares.get) if shares else None
 
 
-# When the reading of a question names no asks, its words still show two: what moved against the change, or which
-# segment of one breakdown moved most. Only words that name the opposite direction whichever way the change went count:
-# "what hurt revenue?" asks for the main driver of a drop, so it is not among them.
+# Asks read from the question's words when its reading lists none: what moved against the change (_AGAINST) or which
+# segment of one breakdown moved most (_WHICH_SEGMENT). _AGAINST takes only words that mean the opposite direction
+# whichever way the change went; "what hurt revenue?" asks for the main driver of a drop, so it does not match.
+# Except for session type, these patterns also match the Chinese forms of their words.
 _AGAINST = re.compile(r"\bagainst\b|\boffset\w*|\bopposite\b|\u53cd\u5411|\u62b5\u6d88", re.IGNORECASE)
 _WHICH_SEGMENT = (
     ("UTM source", re.compile(r"\bwhich\s+utm\s+sources?\b|\u54ea\u4e2a\s*utm", re.IGNORECASE)),
@@ -442,16 +456,18 @@ _WHICH_SEGMENT = (
     ("Device", re.compile(r"\bwhich\s+(?:\w+\s+)?devices?\b|\u54ea\u4e2a\u8bbe\u5907|\u54ea\u79cd\u8bbe\u5907", re.IGNORECASE)),
     ("Session type", re.compile(r"\bwhich\s+(?:\w+\s+)?session\s+types?\b|new\s+or\s+repeat", re.IGNORECASE)),
 )
-# Checks of what the answer leads with and covers. The model gets one repair for them; after it, its answer stands
-# instead of one code writes, because a code-written answer covers the asks no better.
+# Issue codes about what the answer leads with and what it covers. When the repairs run out and these are the only
+# issues, the model's answer is kept if its first sentence gives a value, since a code-written answer would cover the
+# asks no better.
 SHAPE_CODES = frozenset({"reason_not_first", "asked_item_not_first", "asked_item_missing", "yes_no_not_first",
                          "limit_in_answer"})
-# A sentence that says what the data cannot show; in a partly answerable answer code already says it, before and after.
+# Phrases that say what the data cannot show. A partly answerable answer must not use them: code already states the
+# limit in the sentences it adds before and after the model's facts.
 _STATES_LIMIT = re.compile(
     r"\b(?:cannot|can't|can not|could not|does not|doesn't|do not|don't)\s+(?:show|tell|prove|say|establish|determine|"
     r"confirm|attribute)\b", re.IGNORECASE)
 # Which tools' rows answer each kind of ask, and the measures only a one-period breakdown gives (a change tool's rows
-# give the change in revenue or refunds).
+# give the change in revenue, step conversion or recorded refunds).
 _ASK_TOOLS = {
     "segment": ("segment_contributions", "segment_breakdown"),
     "funnel_step": ("funnel_steps", "funnel_breakdown"),
@@ -466,8 +482,9 @@ _BREAKDOWN_ONLY = {
 
 
 def leads_with_a_value(answer: str) -> bool:
-    """Whether the answer's first sentence gives at least one figure from the evidence; an answer whose shape checks
-    still fail is kept only then, since one that states no figure up front answers nothing a code-written one does not."""
+    """Whether the answer's first sentence cites at least one evidence value. Once the repairs run out, an answer that
+    fails only shape checks is kept only when this holds; one with no figure up front adds nothing over the answer
+    code writes."""
     sentences = answer_sentences(answer)
     return bool(sentences) and re.search(_VALUE, sentences[0]) is not None
 
@@ -582,6 +599,8 @@ def _ask_words(ask: Ask) -> str:
 
 def _examples(rows: list[AskRow], ask: Ask) -> str:
     def reference(evidence_id: str, label: str, fields) -> str:
+        """The reference an example gives for one row; it names the asked measure when only some of the row's values
+        answer the ask."""
         field = ask.measure if fields and ask.measure else ""
         return f"{{{evidence_id}:{label}{':' + field if field else ''}}}"
 
@@ -593,10 +612,10 @@ _SUMMARY_TERMS = {"sessions": "Sessions", "order_rate": "Order rate", "aov": "Gr
 
 
 def _with_inputs(sentence: str, registry: EvidenceRegistry, depth: int = 0) -> str:
-    """The sentence with the references each calculation it cites was computed from added after it, so a calculated
-    value (a share of a row, a row's growth) counts as giving a value of the rows it reads; and a summary measure's
-    value (the average order value in either period, or its change) counts as giving the decomposition term that
-    holds the same measure."""
+    """The sentence followed by extra references: the inputs of each calculation it cites, so a calculated value (a
+    share of a row, a row's growth) counts as giving a value of the rows it reads; and, for each summary measure it
+    cites (sessions, order rate or average order value, in either period or as a change), the decomposition term that
+    holds the same measure, so citing the measure counts as giving that term."""
     added = []
     decomposition = next((record.evidence_id for record in registry.records
                           if record.tool_name == "revenue_decomposition" and record.as_dict().get("available") is not False),
@@ -770,11 +789,14 @@ def answer_issues(
     yes_no: bool = False,
     partial: bool = False,
 ) -> list[ValidationIssue]:
-    """Structural checks only: references resolve, every number is a reference, every item is one sentence that cites
-    evidence and names in words each row it cites, the first sentence answers the first thing the question asks (its
-    asks, or the change and what moved most) and every other ask gets a value, a yes-or-no question starts with Yes or
-    No, a decomposition term beyond the whole change comes with what offset it, no number repeats, and the answer is
-    short. Whether the wording matches the evidence is judged by meaning elsewhere."""
+    """Structural checks only: references resolve and every number is a reference; each item is one sentence with
+    words that cites evidence, names each row it cites and keeps each value beside its words; periods run earlier to
+    later; no bare reference follows a lead-in word, and no current-period value from a one-period breakdown is given
+    as the start of a change; the first sentence answers the first ask (or gives the change and what moved most) and
+    every other ask gets a value; an answer to a yes-or-no question starts with Yes or No; a partly answerable answer
+    says nothing about what the data cannot show; a decomposition term beyond the whole change comes with what offset
+    it; no number repeats; and the answer is short. Whether the wording matches the evidence is not checked here; the
+    evaluation grades it with an AI judge."""
     issues: list[ValidationIssue] = []
     try:
         render_answer(answer, registry)
@@ -915,6 +937,8 @@ def answer_issues(
 def validate_report(
     report: InvestigationReport, registry: EvidenceRegistry, question: str = ""
 ) -> ValidationResult:
+    """Issues in a report's claims (their evidence, scope and form, and the fact or unknown its stop reason needs) and
+    in each evidence record they cite; answer_issues checks the answer."""
     issues: list[ValidationIssue] = []
     for claim in report.claims:
         issues.extend(_claim_issues(claim, report.scope, registry, question))

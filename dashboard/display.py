@@ -1,3 +1,5 @@
+"""Table display helpers: which columns hold dollar amounts, and Streamlit column settings for a dataframe."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -26,6 +28,7 @@ CURRENCY_COLUMNS = frozenset(
 
 
 def is_currency_column(column: str) -> bool:
+    """Return whether `column` holds dollar amounts: a listed currency column or a name ending in `_usd`."""
     return column in CURRENCY_COLUMNS or column.endswith("_usd")
 
 

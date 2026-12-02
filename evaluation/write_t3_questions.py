@@ -45,6 +45,7 @@ def _period(months: list[str] | None) -> str:
 
 
 def describe(item: dict) -> str:
+    """One item as the model reads it: its id, page, period, comparison, revenue basis, filters and intent."""
     settings = [f"page: {item['page']}"]
     if item["current"]:
         current = DatePeriod.from_months(*item["current"])
@@ -61,6 +62,7 @@ def describe(item: dict) -> str:
 
 
 def main() -> None:
+    """Have the model word every main-set item; save the prompt, model, date and questions to `t3_questions.json`."""
     from openai import OpenAI
 
     items = [item for item in json.loads(SLOTS_FILE.read_text())["items"] if item["part"] == "main"]

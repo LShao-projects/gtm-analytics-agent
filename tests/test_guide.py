@@ -1,3 +1,5 @@
+"""The Data Guide: its table, field, join and metric references, and the profiles and counts read from the database."""
+
 from pathlib import Path
 
 import pytest

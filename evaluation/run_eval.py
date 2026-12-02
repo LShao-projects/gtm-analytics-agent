@@ -7,14 +7,13 @@ From the repository root:
     .venv/bin/python -m evaluation.run_eval --system agent --split held_out --final
     .venv/bin/python -m evaluation.run_eval --system agent --split all --runs 1
 
-The agent system calls a live OpenAI model and costs money, so it runs only after the user approves. Both systems are
-graded with the AI judge in `evaluation/judge.py`; its verdicts are cached. The held-out split needs
---final because it runs once. `--split all` runs the development and held-out cases as development: the held-out cases were
-spent by their one run (E15). `--split final_test` is the redesigned agent's test set and, like the held-out split,
-needs --final. A follow-up pair asks its first turn, then the follow-up as a
-follow-up to that turn, with the same page settings. Each invocation writes `runs.jsonl` (one line per run: trace,
-evidence, claims, answer, grade and the judge's verdicts), `summary.md` and `answers.md` (every question beside its
-complete answer) under `evaluation/results/`.
+The agent system calls a live OpenAI model and costs money. Both systems are graded with the AI judge in
+`evaluation/judge.py`; its verdicts are cached. The held-out split needs --final because it runs once. `--split all`
+runs the development and held-out cases as development: the held-out cases were spent by their one run. The
+`final_test` and `test3` splits also run once and need --final. A follow-up pair asks its first turn, then the
+follow-up as a follow-up to that turn, with the same page settings. Each invocation writes `runs.jsonl` (one line per
+run: trace, evidence, claims, answer, grade and the judge's verdicts), `summary.md` and `answers.md` (every question
+beside its complete answer) under `evaluation/results/`.
 """
 
 from __future__ import annotations
@@ -47,11 +46,13 @@ PAGE = "Executive Overview"
 
 
 def load_cases() -> dict[str, dict]:
+    """Every case file, keyed by case id."""
     return {path.stem: json.loads(path.read_text()) for path in case_files()}
 
 
 @cache
 def coverage() -> DataCoverage | None:
+    """The default database's complete reporting months and source edges, computed once."""
     return data_coverage(validate_database(DEFAULT_DATABASE))
 
 
@@ -76,6 +77,7 @@ def context_for(page: dict | None) -> DashboardContext:
 
 
 def serialize(result: InvestigationResult, seconds: float) -> dict:
+    """One turn's result as a JSON-ready record: status, trace, evidence, claims, answer, reading and refusal fields."""
     claims = result.report.claims if result.report else ()
     return {
         "status": result.status,
@@ -109,6 +111,7 @@ def serialize(result: InvestigationResult, seconds: float) -> dict:
 def ask(
     question: str, context: DashboardContext, client, budgets: Budgets, previous: PreviousTurn | None = None
 ) -> tuple[InvestigationResult, float]:
+    """Investigate one question with fresh tools; returns the result and the seconds it took."""
     tools = InvestigationTools(DEFAULT_DATABASE, EvidenceRegistry())
     start = time.monotonic()
     result = investigate(question, tools, client, context=context, previous=previous, budgets=budgets)
@@ -116,6 +119,7 @@ def ask(
 
 
 def grade_record(grade_: Grade, seconds: float) -> dict:
+    """A grade as a JSON-ready record, with the judge's verdicts and the graded turn's seconds."""
     return {
         "passed": grade_.passed,
         "checks": grade_.checks,
@@ -161,13 +165,15 @@ def _share(numerator: int, denominator: int) -> str:
 
 
 def select_cases(cases: dict[str, dict], split: str, only: list[str] | None = None) -> list[dict]:
-    """The cases one invocation runs. `all` is development plus the spent held-out split, never the final test."""
+    """The cases one invocation runs. `all` is the development split plus the spent held-out split; `final_test`, `gaps`
+    and `test3` run only when named."""
     spent = {"development", "held_out"}
     selected = [case for case in cases.values() if case["split"] == split or (split == "all" and case["split"] in spent)]
     return [case for case in selected if not only or case["case_id"] in only]
 
 
 def summarize(records: list[dict], grades: list[Grade], header: list[str]) -> str:
+    """The summary in markdown: the header, a table of metrics over all runs, and one row per case."""
     runs_by_case: dict[str, list[Grade]] = {}
     for grade_ in grades:
         runs_by_case.setdefault(grade_.case_id, []).append(grade_)
@@ -187,7 +193,7 @@ def summarize(records: list[dict], grades: list[Grade], header: list[str]) -> st
         f"| Answers that disagree with their evidence (AI judge) | {_share(sum(g.inconsistent for g in grades), sum(g.consistency is not None for g in grades))} |",
         f"| Uncited numbers in hypothesis or unknown claims (code) | {sum(g.uncited_numbers for g in grades)} |",
         f"| Unjudgeable checks (AI judge) | {sum(len(g.unjudgeable) for g in grades)} |",
-        f"| Answers written by code (the model gave none, or its answer failed the checks twice) | {_share(by_code, len(reports))} |",
+        f"| Answers written by code (the model gave none, or its answer still failed the checks after its last repair) | {_share(by_code, len(reports))} |",
         f"| Mean completeness | {sum(g.completeness for g in grades) / len(grades):.3f} |",
         f"| Mean tool calls | {sum(g.tool_calls for g in grades) / len(grades):.2f} |",
         f"| Mean model decisions | {sum(g.model_decisions for g in grades) / len(grades):.2f} |",
@@ -203,6 +209,7 @@ def summarize(records: list[dict], grades: list[Grade], header: list[str]) -> st
 
 
 def main() -> None:
+    """Run one system over the chosen split and write `runs.jsonl`, `summary.md` and `answers.md` to a new folder."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--system", choices=("baseline", "agent"), required=True)
     parser.add_argument("--split", choices=("development", "held_out", "all", "final_test", "gaps", "test3"),

@@ -1,3 +1,5 @@
+"""Shared value types: whole-month date periods and session filter selections."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ class DatePeriod:
 
     @classmethod
     def from_months(cls, start_month: str, end_month: str) -> "DatePeriod":
+        """Return the period from the first day of `start_month` through the last day of `end_month` (YYYY-MM)."""
         start = datetime.strptime(start_month, "%Y-%m")
         inclusive_end = datetime.strptime(end_month, "%Y-%m")
         if start > inclusive_end:
@@ -32,16 +35,19 @@ class DatePeriod:
 
     @property
     def month_count(self) -> int:
+        """Number of calendar months the period covers."""
         return (self.end.year - self.start.year) * 12 + self.end.month - self.start.month
 
     @property
     def label(self) -> str:
+        """Readable inclusive date range, such as "Apr 1–Jun 30, 2014"."""
         final_day = self.end - timedelta(days=1)
         if self.start.year == final_day.year:
             return f"{self.start.strftime('%b')} {self.start.day}–{final_day.strftime('%b')} {final_day.day}, {final_day.year}"
         return f"{self.start.strftime('%b')} {self.start.day}, {self.start.year}–{final_day.strftime('%b')} {final_day.day}, {final_day.year}"
 
     def sql_bounds(self) -> tuple[str, str]:
+        """Return the start and the exclusive end as SQLite timestamp strings."""
         return (
             self.start.strftime("%Y-%m-%d %H:%M:%S"),
             self.end.strftime("%Y-%m-%d %H:%M:%S"),

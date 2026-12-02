@@ -19,7 +19,7 @@ UNKNOWN = "The data has no ad spend records, so why revenue changed is unknown."
 
 
 class FakeJudge:
-    """FAIL for an answer containing any listed text, PASS otherwise; records every call."""
+    """The given label (FAIL by default) for an answer with any listed text, PASS otherwise; records every call."""
 
     def __init__(self, *failing: str, label: str = "FAIL") -> None:
         self.failing, self.label = failing, label

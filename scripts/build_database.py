@@ -1,3 +1,5 @@
+"""Build the dashboard's SQLite database from the six Maven Fuzzy Factory source CSVs."""
+
 from __future__ import annotations
 
 import argparse
@@ -87,6 +89,10 @@ def _load_csv(connection: sqlite3.Connection, table: str, path: Path) -> int:
 
 
 def build_database(source_dir: str | Path, output_path: str | Path, *, force: bool = False) -> dict[str, int]:
+    """Load the six source CSVs into a new SQLite file, move it to `output_path` atomically, and return row counts.
+
+    An existing output is replaced only with `force`.
+    """
     source = Path(source_dir)
     output = Path(output_path)
     missing = [str(source / f"{table}.csv") for table in TABLES if not (source / f"{table}.csv").is_file()]
@@ -124,6 +130,7 @@ def build_database(source_dir: str | Path, output_path: str | Path, *, force: bo
 
 
 def main() -> None:
+    """Build the database from the command-line options and print each table's row count."""
     parser = argparse.ArgumentParser(description="Build the Maven Fuzzy Factory SQLite database")
     parser.add_argument(
         "--source",

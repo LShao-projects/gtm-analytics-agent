@@ -32,7 +32,8 @@ flowchart LR
 
 Colors show who did each step: purple an AI (an LLM), coral the author, gray code with no LLM; green is the score.
 The AIs: the agent is `gpt-5.4-mini`, the judge `o3`; Claude drafted questions and fixes, and `gpt-5.5` worded the
-final set. The author approved every question set and the 45 labels the judge was checked against.
+final set. The author approved every question set except the 14 gaps cases, and the 45 labels the judge was checked
+against.
 
 Questions passed (all 3 runs) in each pass, by the agent and by the no-LLM baseline on the same questions:
 
@@ -70,16 +71,16 @@ All files sit in one folder; this map says which step of the loop above each one
 
 | File | What it does |
 |---|---|
-| [`build_cases.py`](build_cases.py) | Defines the earlier cases, reads T3's from `t3.py`, computes every expected value with the agent's tools and the dashboard's metric functions, compares it with `independent.py`, and writes a case file only when both agree; `--freeze` records the user's approval |
+| [`build_cases.py`](build_cases.py) | Defines the earlier cases, reads T3's from `t3.py`, computes every expected value with the agent's tools and the dashboard's metric functions, compares it with `independent.py`, and writes a case file only when both agree; `--freeze` records the author's approval |
 | [`independent.py`](independent.py) | The second computation: plain SELECTs over the six raw tables and pandas, importing neither `dashboard.metrics` nor `investigation.tools` |
 
 ### 3. Review and freeze
 
 | File | What it does |
 |---|---|
-| [`cases/`](cases/) | One frozen JSON file per case: question, page settings, contract type, expected values, approval |
+| [`cases/`](cases/) | One JSON file per case: question, page settings, contract type, expected values and, once frozen, the approval (the 14 gaps cases are reconciled but not frozen) |
 | [`gold-set.md`](gold-set.md) | Contract table (what each question type must output), splits, and the history of every freeze and move |
-| [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the user reviewed before T3 was frozen |
+| [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the author reviewed before T3 was frozen |
 
 ### 4. Run agent and baseline
 
@@ -97,7 +98,7 @@ All files sit in one folder; this map says which step of the loop above each one
 | [`judge.py`](judge.py), [`judge.md`](judge.md) | The AI judge (`o3`) and its seven rules; it reads only text the model wrote |
 | [`regrade.py`](regrade.py) | Re-judges stored runs without running the agent again |
 | [`judge_validation.json`](judge_validation.json) | The 45 human-labeled rows the judge was checked against |
-| [`judge_review.py`](judge_review.py) → [`judge-validation.md`](judge-validation.md) | The Chinese review table of those labels |
+| [`judge_review.py`](judge_review.py) → [`judge-validation.md`](judge-validation.md) | The review table of those labels, each answer shown in full |
 
 ### 6. Score
 
@@ -114,14 +115,16 @@ All files sit in one folder; this map says which step of the loop above each one
 
 Case-file prefixes: `D` and `F` development; `H` (test 1), `T` (test 2) and `T2` (test 3), each run once and then
 used for development; `G` development cases for settings the others miss; `T3` the last test, `P` its probes of
-known problems. The `split` field inside a frozen file keeps the name it was frozen with.
+known problems. The `split` field inside a frozen file keeps the name it was frozen with, except that T-01 to T-08
+(frozen as `final_test`) and D-17 (frozen as held-out H-09) now say `development`.
 
 ## 1. Cases
 
 - **93 case files** in [`cases/`](cases/): 92 cases plus `revenue_may_june_2014_gold.json`, the first case frozen on
   2026-11-18 (the same values as `D-01`). Each holds the question, the dashboard settings it is asked from (period,
-  comparison, filters, revenue basis), its contract type and its expected values. Cases up to T2 are listed with
-  every expected value in [`gold-set.md`](gold-set.md); T3 and its probes in [`t3-review.md`](t3-review.md).
+  comparison, filters, revenue basis), its contract type and its expected values. The D-, F-, H-, T- and T2- cases are
+  listed with their expected values in [`gold-set.md`](gold-set.md), T3 and its probes in
+  [`t3-review.md`](t3-review.md), and the gaps cases (G-) only in their case files.
 - **Splits:**
 
   | Test set | Split name in code | Items | Use |
@@ -133,8 +136,10 @@ known problems. The `split` field inside a frozen file keeps the name it was fro
 
   Test 1 (H- cases) and Test 2 (T- cases) were run once each on 2026-11-29 and then used for development. The split
   names in code are older than these test names: `final_test` holds Test 3 and `test3` holds the final test.
-  Cases that share a month stay in one split; test months were drawn at random from months no other case uses. The
-  author reviewed each test set, and it was frozen before the agent ran on it.
+  Through Test 3, cases that share an as-of month stayed in one split, and the months of Test 2 and Test 3 were drawn at
+  random from months no earlier case used. By the final test every month was in use, so its windows were drawn from
+  windows no earlier case uses, and none is a single month another case asks about alone. The author reviewed each test
+  set, and it was frozen before the agent ran on it.
 - **Question types (contracts):** investigation of a revenue change, a question about one measure (such as the order
   rate), a partly answerable question, missing data, a missing method, a data boundary (a period outside the data), a
   definition, a clarification, and a follow-up. Each type has its own pass condition (table in `gold-set.md`). The
@@ -153,7 +158,9 @@ run and never rewrites a frozen file.
 
 ## 3. Grading one run ([`grader.py`](grader.py))
 
-- **Questions that ask for a figure (final test):** the answer must show each expected figure (a share, a growth rate, a change) as the dashboard displays it, and a yes-or-no question its first word.
+- **Questions that ask for a figure (final test):** the answer must show each expected figure (a share, a growth rate,
+  a change) as the dashboard displays it, and the answer to a yes-or-no question must start its first or second
+  sentence with the expected Yes or No.
 - **Checked by code:** the status (report, refusal, definition, clarification, boundary); the periods, comparison,
   filters and revenue basis; the revenue change within $0.01; the main driver among sessions, order rate and average
   order value, and an offsetting term when one is larger; the required segments; the funnel step or product the case
@@ -178,8 +185,8 @@ by code. It shows what the LLM adds over a fixed query.
 
 To separate the pipeline from the model, the model's three jobs (reading the question, choosing tools, writing the
 answer) were done by Claude (Opus 5.5) in place of `gpt-5.4-mini`, without seeing the expected answers, for the 29 original development items while everything else ran unchanged. All 29 passed,
-so the pipeline and grading can pass every case; the remaining failures come from the model's and the judge's
-variability (`results/20261130-oracle-ceiling/`).
+so the pipeline and grading can pass each of them; on those items the remaining failures come from the model's and the
+judge's variability (`results/20261130-oracle-ceiling/`).
 
 ## 6. Results
 
@@ -194,8 +201,9 @@ variability (`results/20261130-oracle-ceiling/`).
 | Ceiling (29 items, decisions written by Claude in place of the model) | 29/29 items | — |
 | Gaps (14 development items, 1 run each, third round) | 12/14 items | — |
 
-The run folders behind these numbers are described in [`results/README.md`](results/README.md); the project README
-discusses every failure.
+The run folders behind every row except Test 1 and Test 2 are described in [`results/README.md`](results/README.md); the
+Gemini runs of Test 1 and Test 2 are not in the repository (their results are E15 and E22 in
+[`../docs/experiments.md`](../docs/experiments.md)). The project README discusses the final test's failures.
 
 ## 7. Reproduce
 
@@ -214,7 +222,8 @@ answer) and `runs.jsonl` (full traces, re-gradable with [`regrade.py`](regrade.p
 
 Test sets this small give counts, not reliability claims: the final test's 15/20 has a one-sided 95% lower bound of
 about 54%, and Test 3's 11/13 about 59%. The final test's wording came from a different model; for the earlier sets,
-the questions were written by the coding agent (only their months and filter were drawn at random). Most earlier cases
+the questions were written by the coding agent (Test 2 and Test 3 drew their months, and T2-09 its filter, at random;
+Test 1's cases were chosen to cover different question types and main drivers). Most earlier cases
 compare one month with the previous month on the unfiltered store; the gaps cases, added after Test 3, cover a
 dashboard with no comparison period, one-period questions and the Acquisition page's filters, as development cases.
 `tests/test_period_questions.py` checks every window, comparison, filter and question shape without a model.

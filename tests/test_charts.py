@@ -1,3 +1,5 @@
+"""The dashboard charts (funnel, ranked, trend, contribution, comparison): order, hovers, colors and empty states."""
+
 import pandas as pd
 
 from dashboard.charts import (

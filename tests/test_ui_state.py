@@ -1,3 +1,5 @@
+"""The dashboard UI helpers: reporting windows, comparison modes, number formats, metric help and filter summaries."""
+
 from pathlib import Path
 
 import pandas as pd

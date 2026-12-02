@@ -3,12 +3,13 @@
 Run from the repository root:
 
     .venv/bin/python -m evaluation.build_cases
-    .venv/bin/python -m evaluation.build_cases --freeze "User, <date>: <approval words>"
+    .venv/bin/python -m evaluation.build_cases --freeze "<reviewer>, <date>: <note>"
 
 Every expected number is computed once with the registered investigation tools and the dashboard
-functions that the branch tools will wrap, and once with `evaluation.independent`. A case file is
+functions that the branch tools wrap, and once with `evaluation.independent`. A case file is
 written only when both agree within the tolerance, and a FROZEN file is never rewritten with
-different values. The human-readable list of the same cases is `evaluation/gold-set.md`.
+different values. Human-readable lists: `evaluation/gold-set.md` (D-, F-, H-, T- and T2- cases) and
+`evaluation/t3-review.md` (T3- and P- cases); the G- cases have no such list and are defined in `CASES` below.
 """
 
 from __future__ import annotations
@@ -69,6 +70,8 @@ class Page:
 
 @dataclass
 class Case:
+    """One evaluation question with its contract, split and the dashboard settings it is asked from."""
+
     case_id: str
     split: str
     contract: dict
@@ -86,6 +89,7 @@ class Case:
 
     @property
     def as_of_month(self) -> str | None:
+        """The month the question is asked in: `as_of`, else the page's last month; None for a follow-up."""
         if self.first_turn is not None:
             return None
         return self.as_of or (self.page.end if self.page else None)
@@ -172,7 +176,7 @@ CASES = [
          Page("2014-06", "2014-06", basis="Net"), first_turn="D-01", tool="decomposition"),
     Case("F-H1", "held_out", {"type": "follow_up"}, "Why did the order rate go up?",
          Page("2014-10", "2014-12"), first_turn="H-02", tool="funnel"),
-    # An earlier final test set (months drawn with random.Random(20261129)); it was run once and is now development.
+    # Test 2 (months drawn with random.Random(20261129)): spent by its one run, so its cases are development cases.
     Case("T-01", "development", INVESTIGATION, "Why did revenue go up in May 2012?",
          Page("2012-05", "2012-05"),
          segments=(("Traffic source", "Paid Search"), ("Campaign", "nonbrand"), ("Device", "desktop"),
@@ -199,8 +203,8 @@ CASES = [
     Case("T-08", "development", {"type": "follow_up", "changed_fields": ["revenue_basis"]},
          "How about net revenue for the same months?", Page("2012-05", "2012-05", basis="Net"),
          first_turn="T-01", tool="decomposition"),
-    # Final test set: months drawn with random.Random(20261130) from months no other case uses, one draw per type
-    # (docs/decisions.md, 2026-11-30); segments follow the rule above; run once, after freezing.
+    # Test 3 (split `final_test`): months drawn with random.Random(20261130) from months no earlier case used, one draw
+    # per type; run once, after freezing.
     Case("T2-01", "final_test", INVESTIGATION, "What made revenue jump in August 2012?",
          Page("2012-08", "2012-08"),
          segments=(("Traffic source", "Paid Search"), ("Campaign", "nonbrand"), ("Device", "desktop"),
@@ -228,7 +232,7 @@ CASES = [
     Case("T2-08", "final_test", {"type": "follow_up", "changed_fields": ["revenue_basis"]},
          "And what about net revenue over the same months?", Page("2012-08", "2012-08", basis="Net"),
          first_turn="T2-01", tool="decomposition"),
-    # Added on 2026-11-30 for the abilities the eight cases above do not test; months continue the same draw.
+    # T2-09 to T2-13 test abilities the eight cases above do not; their months continue the same draw.
     Case("T2-09", "final_test", INVESTIGATION, "Why did revenue change here?",
          Page("2012-07", "2012-07", filters=(("devices", ("desktop",)),)),
          segments=(("Traffic source", "Paid Search"), ("Campaign", "nonbrand"), ("Session type", "New"))),
@@ -242,8 +246,8 @@ CASES = [
          "On the Executive Overview page, how is the order rate calculated?"),
     Case("T2-13", "final_test", {"type": "clarification", "field": "comparison_period"},
          "What caused the change in revenue?", Page("2012-11", "2012-11", compare="None")),
-    # Development cases for settings the frozen cases do not cover: no comparison period, questions about one period,
-    # and the Acquisition page's own filters. Written after the final test, and never part of it.
+    # Development cases for settings the cases above do not cover: no comparison period, questions about one period,
+    # and the Acquisition page's own filters. They belong to no test set.
     Case("G-01a", "gaps", {"type": "trend", "point": "drop"}, "What made revenue drop in this chart?", LATEST_12),
     Case("G-01b", "gaps", {"type": "trend", "point": "rise"}, "What drove the biggest jump in this chart?", LATEST_12),
     Case("G-01c", "gaps", {"type": "trend", "point": "overview"}, "How did revenue trend over these 12 months?",
@@ -275,7 +279,8 @@ CASES = [
 
 
 def t3_cases() -> list[Case]:
-    """The second test set (`evaluation/t3.py`): the main set's wording from `t3_questions.json`, the probes' own."""
+    """The final test set (T3, split `test3`, built by `evaluation/t3.py`): main-set questions take their wording from
+    `t3_questions.json`, probes carry their own; no cases when either file is missing."""
     from evaluation.t3 import QUESTIONS_FILE, SLOTS_FILE
 
     if not SLOTS_FILE.exists() or not QUESTIONS_FILE.exists():
@@ -341,13 +346,16 @@ class ToolsEngine:
         )
 
     def comparison_months(self, page: Page) -> list[str]:
+        """The first and last month of the page's comparison period."""
         _, comparison = self._periods(page)
         return [comparison.start.strftime("%Y-%m"), (comparison.end - timedelta(days=1)).strftime("%Y-%m")]
 
     def summary(self, case: Case, page: Page) -> tuple[dict, dict]:
+        """The KPIs of the comparison and current periods, from `revenue_summary`."""
         payload = self.tools.revenue_summary(self._scope(case, page)).as_dict()
 
         def side(name: str) -> dict:
+            """One period's KPIs, with its revenue on the page's revenue basis."""
             values = {key: _clean(payload[name][key]) for key in KPI_KEYS if key != "revenue"}
             values["revenue"] = _clean(payload[f"{name}_revenue"])
             return values
@@ -355,28 +363,34 @@ class ToolsEngine:
         return side("comparison"), side("current")
 
     def decomposition(self, case: Case, page: Page) -> dict[str, float]:
+        """Each driver's contribution to the revenue change, from `revenue_decomposition`."""
         drivers = self.tools.revenue_decomposition(self._scope(case, page)).as_dict()["drivers"]
         return {row["driver"]: _clean(row["contribution"]) for row in drivers}
 
     def segments(self, case: Case, page: Page, dimension: str) -> dict[str, float]:
+        """Each segment's revenue change in one dimension, from `segment_contributions`."""
         record = self.tools.segment_contributions(self._scope(case, page), dimension=dimension).as_dict()
         return {row["segment"]: _clean(row["absolute_delta"]) for row in record["segments"]}
 
     def funnel(self, page: Page) -> tuple[dict, dict]:
+        """Each funnel step's conversion in the comparison and current periods, from `funnel_summary`."""
         current, comparison = self._periods(page)
         filters = FilterSpec(**dict(page.filters))
 
         def steps(period: DatePeriod) -> dict:
+            """Each step's conversion in one period."""
             frame = funnel_summary(self.path, filters, period).dropna(subset=["transition"])
             return {row.transition: _clean(row.step_conversion) for row in frame.itertuples()}
 
         return steps(comparison), steps(current)
 
     def product_refunds(self, page: Page) -> tuple[dict, dict]:
+        """Each product's refunded amount in the comparison and current periods, from `product_performance`."""
         current, comparison = self._periods(page)
         filters = FilterSpec(**dict(page.filters))
 
         def refunds(period: DatePeriod) -> dict:
+            """Each product's refunds dated in one period, over every item role and order size."""
             frame = product_performance(
                 self.path,
                 filters,
@@ -391,33 +405,40 @@ class ToolsEngine:
         return refunds(comparison), refunds(current)
 
     def monthly_revenue(self, case: Case, page: Page) -> dict[str, float]:
+        """Each month's revenue over the page's period, from `revenue_trend`."""
         months = self.tools.revenue_trend(self._scope(case, page)).as_dict()["months"]
         return {month["period"]: _clean(month["revenue"]) for month in months}
 
     def segment_values(self, case: Case, page: Page, dimension: str) -> dict[str, dict]:
+        """Each segment's revenue, sessions and orders in the page's period, from `segment_breakdown`."""
         rows = self.tools.segment_breakdown(self._scope(case, page), dimension=dimension).as_dict()["segments"]
         return {row["segment"]: {"revenue": _clean(row["revenue"]), "sessions": row["sessions"], "orders": row["orders"]}
                 for row in rows}
 
     def funnel_lost(self, case: Case, page: Page) -> dict[str, int]:
+        """The sessions lost at each funnel step in the page's period, from `funnel_breakdown`."""
         steps = self.tools.funnel_breakdown(self._scope(case, page)).as_dict()["steps"]
         return {row["transition"]: row["lost"] for row in steps}
 
     def refunds(self, case: Case, page: Page) -> dict[str, float]:
+        """Each refunded product's refunds in the page's period, from `product_breakdown`."""
         rows = self.tools.product_breakdown(self._scope(case, page)).as_dict()["products"]
         return {row["product"]: _clean(row["refunds"]) for row in rows if row["refunds"]}
 
     def current_kpis(self, case: Case, page: Page) -> dict:
+        """The KPIs of the page's current period, from `revenue_summary`."""
         payload = self.tools.revenue_summary(self._scope(case, page)).as_dict()
         values = {key: _clean(payload["current"][key]) for key in KPI_KEYS if key != "revenue"}
         values["revenue"] = _clean(payload["current_revenue"])
         return values
 
     def product_sales(self, case: Case, page: Page) -> dict[str, dict]:
+        """Each sold product's revenue and units in the page's period, from `product_breakdown`."""
         rows = self.tools.product_breakdown(self._scope(case, page)).as_dict()["products"]
         return {row["product"]: {"revenue": _clean(row["revenue"]), "units": row["units"]} for row in rows if row["units"]}
 
     def coverage(self) -> dict:
+        """The first and last complete months and the source edges, from `data_coverage`."""
         found = data_coverage(validate_database(self.path))
         return {
             "first_complete_month": found.first_month,
@@ -434,25 +455,30 @@ class IndependentEngine:
         self.data = RawData(path)
 
     def summary(self, case: Case, page: Page) -> tuple[dict, dict]:
+        """The KPIs of the comparison and current periods."""
         current, comparison = windows(page.start, page.end, page.compare)
         filters = dict(page.filters)
         return self.data.kpis(comparison, filters, page.basis), self.data.kpis(current, filters, page.basis)
 
     def decomposition(self, case: Case, page: Page) -> dict[str, float] | None:
+        """Each driver's contribution to the revenue change; None when a factor is undefined in either period."""
         prior, current = self.summary(case, page)
         return decomposition(prior, current, page.basis)
 
     def segments(self, case: Case, page: Page, dimension: str) -> dict[str, float]:
+        """Each segment's revenue change in one dimension."""
         current, comparison = windows(page.start, page.end, page.compare)
         deltas = self.data.segment_deltas(dimension, current, comparison, dict(page.filters), page.basis)
         return {segment: _clean(value) for segment, value in deltas.items()}
 
     def funnel(self, page: Page) -> tuple[dict, dict]:
+        """Each funnel step's conversion in the comparison and current periods."""
         current, comparison = windows(page.start, page.end, page.compare)
         filters = dict(page.filters)
         return self.data.funnel(comparison, filters), self.data.funnel(current, filters)
 
     def product_refunds(self, page: Page) -> tuple[dict, dict]:
+        """Each product's refunded amount in the comparison and current periods."""
         current, comparison = windows(page.start, page.end, page.compare)
         filters = dict(page.filters)
         return (
@@ -461,6 +487,7 @@ class IndependentEngine:
         )
 
     def monthly_revenue(self, case: Case, page: Page) -> dict[str, float]:
+        """Each month's revenue over the page's period."""
         current, _ = windows(page.start, page.end, "None")
         months = pd.period_range(current[0], current[1] - pd.Timedelta(days=1), freq="M")
         return {
@@ -469,28 +496,34 @@ class IndependentEngine:
         }
 
     def segment_values(self, case: Case, page: Page, dimension: str) -> dict[str, dict]:
+        """Each segment's revenue, sessions and orders in the page's period."""
         current, _ = windows(page.start, page.end, "None")
         return self.data.segment_values(dimension, current, dict(page.filters), page.basis)
 
     def funnel_lost(self, case: Case, page: Page) -> dict[str, int]:
+        """The sessions lost at each funnel step in the page's period."""
         current, _ = windows(page.start, page.end, "None")
         reached = self.data.funnel_reached(current, dict(page.filters))
         steps = list(reached)
         return {f"{previous} → {step}": reached[previous] - reached[step] for previous, step in zip(steps, steps[1:])}
 
     def refunds(self, case: Case, page: Page) -> dict[str, float]:
+        """Each refunded product's refunds in the page's period."""
         current, _ = windows(page.start, page.end, "None")
         return {name: _clean(value) for name, value in self.data.product_refunds(current, dict(page.filters)).items() if value}
 
     def current_kpis(self, case: Case, page: Page) -> dict:
+        """The KPIs of the page's current period."""
         current, _ = windows(page.start, page.end, "None")
         return self.data.kpis(current, dict(page.filters), page.basis)
 
     def product_sales(self, case: Case, page: Page) -> dict[str, dict]:
+        """Each sold product's revenue and units in the page's period."""
         current, _ = windows(page.start, page.end, "None")
         return {name: row for name, row in self.data.product_sales(current, dict(page.filters)).items() if row["units"]}
 
     def coverage(self) -> dict:
+        """The first and last complete months and the source edges."""
         return self.data.coverage()
 
 
@@ -714,6 +747,7 @@ def expected_for(case: Case, engine) -> dict:
 
 
 def flatten(value, path: str = ""):
+    """Each leaf of nested dicts and lists with its path, such as `/kpis_comparison_then_current/orders[1]`."""
     if isinstance(value, dict):
         for key, item in value.items():
             yield from flatten(item, f"{path}/{key}")
@@ -725,10 +759,12 @@ def flatten(value, path: str = ""):
 
 
 def is_count(path: str) -> bool:
+    """Whether the path holds a session or order count, which must match exactly and is never rounded."""
     return any(key in path for key in COUNT_KEYS)
 
 
 def is_rate(path: str) -> bool:
+    """Whether the path holds a rate, share or relative change: compared within RATE, rounded to six decimals."""
     return any(key in path for key in RATE_KEYS)
 
 
@@ -758,6 +794,7 @@ def reconcile(left: dict, right: dict) -> tuple[int, float, float, list[str]]:
 
 
 def rounded(value, path: str = ""):
+    """The expected values with rates rounded to six decimals and other non-count floats to cents."""
     if isinstance(value, dict):
         return {key: rounded(item, f"{path}/{key}") for key, item in value.items()}
     if isinstance(value, list):
@@ -768,6 +805,7 @@ def rounded(value, path: str = ""):
 
 
 def case_record(case: Case, expected: dict, tools: ToolsEngine, compared: int, money: float, rate: float) -> dict:
+    """A case file's content: the case, its settings and expected values, and how closely both computations agreed."""
     contract = dict(case.contract)
     if case.first_turn:
         contract.update({"first_turn": case.first_turn, "tool": case.tool})
@@ -816,10 +854,13 @@ RECORD_ONLY = ("known_issue_dashboard_decomposition",)
 
 
 def graded(expected: dict) -> dict:
+    """The expected values without the record-only entries."""
     return {key: value for key, value in expected.items() if key not in RECORD_ONLY}
 
 
 def write(record: dict, freeze: str | None) -> None:
+    """Write one case file, marked FROZEN with the `freeze` note when one is given. An existing FROZEN file is left as
+    it is, and the build stops if its graded values differ from the new ones."""
     path = CASE_DIR / f"{record['case_id']}.json"
     if path.exists():
         existing = json.loads(path.read_text())
@@ -833,6 +874,8 @@ def write(record: dict, freeze: str | None) -> None:
 
 
 def build(freeze: str | None = None, database: Path = DEFAULT_DATABASE, split: str | None = None) -> list[tuple]:
+    """Compute every case (or one split's) both ways, stop at the first disagreement, write the case files, and return
+    one row per case: id, split, type, values compared and the largest money and rate gaps."""
     tools = ToolsEngine(database)
     independent = IndependentEngine(database)
     rows = []
@@ -852,6 +895,7 @@ def build(freeze: str | None = None, database: Path = DEFAULT_DATABASE, split: s
 
 
 def main() -> None:
+    """Build the case files and print how closely the two computations agree for each case."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--freeze", help="approval record; marks every case FROZEN")
     parser.add_argument("--split", help="build only this split's cases, such as test3")

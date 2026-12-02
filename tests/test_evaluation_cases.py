@@ -40,22 +40,38 @@ def test_case_files_match_the_reviewed_set():
     assert files == sorted(case.case_id for case in CASES)
     single = [case for case in CASES if case.first_turn is None]
     follow_ups = [case for case in CASES if case.first_turn is not None]
-    assert len(single) == 59 and len(follow_ups) == 5
+    assert len(single) == 87 and len(follow_ups) == 5
     assert sum(case.split == "development" for case in single) == 24
     assert sum(case.split == "held_out" for case in single) == 9
     assert sum(case.split == "final_test" for case in single) == 12
     assert sum(case.split == "gaps" for case in single) == 14
+    assert sum(case.split == "test3" for case in single) == 28
     for case in CASES:
         assert load(case.case_id)["status"] in {"RECONCILED", "FROZEN"}
 
 
 def test_an_as_of_month_belongs_to_one_split():
-    months = {"development": set(), "held_out": set(), "final_test": set(), "gaps": set()}
+    months = {"development": set(), "held_out": set(), "final_test": set(), "gaps": set(), "test3": set()}
     for case in CASES:
         if case.as_of_month:
             months[case.split].add(case.as_of_month)
     assert months["development"].isdisjoint(months["held_out"])
     assert months["final_test"].isdisjoint(months["development"] | months["held_out"])
+
+
+def test_the_second_test_set_reuses_no_window_another_case_asks_about():
+    """Every reportable month is used by some earlier case (the all-months trend cases cover them all), so T3 cannot
+    keep to unused months: it uses no window another case uses, and no single month another case asks about alone."""
+    def window(case):
+        page = case.scope or case.page
+        return (page.start, page.end) if page else None
+
+    earlier = {window(case) for case in CASES if case.split != "test3"} - {None}
+    single = {start for start, end in earlier if start == end}
+    for case in CASES:
+        if case.split == "test3" and window(case):
+            start, end = window(case)
+            assert (start, end) not in earlier and not (start == end and start in single), case.case_id
 
 
 def test_follow_ups_keep_the_split_of_their_first_turn():
@@ -152,3 +168,16 @@ def test_development_runs_never_include_the_final_test_cases():
     gaps = {case["case_id"] for case in select_cases(cases, "gaps")}
     assert len(gaps) == 14 and gaps.isdisjoint(everything | final)
     assert [case["case_id"] for case in select_cases(cases, "all", ["D-01", "T2-01"])] == ["D-01"]
+
+
+def test_t3_cases_are_their_own_split_with_page_names_and_reconciled_figures():
+    import json
+    from pathlib import Path
+
+    cases = [json.loads(path.read_text()) for path in sorted((Path(__file__).parents[1] / "evaluation/cases").glob("*.json"))
+             if path.stem.startswith(("T3-", "P-"))]
+    assert len(cases) == 28 and {item["split"] for item in cases} == {"test3"}
+    assert all((item["page"] or {}).get("name") for item in cases)
+    figures = [item for item in cases if item["contract"]["type"] == "figure"]
+    assert figures and all(item["expected"]["required_text"] or item["contract"].get("starts_with")
+                           for item in figures)

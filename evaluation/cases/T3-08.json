@@ -1,0 +1,63 @@
+{
+  "case_id": "T3-08",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Which traffic source brings in the most revenue?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "segment_breakdown",
+    "dimension": "Traffic source"
+  },
+  "as_of_month": "2013-09",
+  "page": {
+    "current": [
+      "2013-04",
+      "2013-09"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "rows": {
+      "Paid Search": {
+        "revenue": 154560.01,
+        "sessions": 44761,
+        "orders": 2995,
+        "share": 0.841215,
+        "order_rate": 0.066911
+      },
+      "Organic Search": {
+        "revenue": 15526.99,
+        "sessions": 4039,
+        "orders": 301,
+        "share": 0.084508,
+        "order_rate": 0.074523
+      },
+      "Direct": {
+        "revenue": 13647.36,
+        "sessions": 3608,
+        "orders": 262,
+        "share": 0.074278,
+        "order_rate": 0.072616
+      }
+    },
+    "top": "Paid Search"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 16,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

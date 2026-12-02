@@ -1,0 +1,55 @@
+{
+  "case_id": "T3-14",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "How did overall conversion from landing page to thank-you page change compared with the previous period?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "overall_conversion"
+    ]
+  },
+  "as_of_month": "2012-09",
+  "page": {
+    "current": [
+      "2012-07",
+      "2012-09"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-04",
+      "2012-06"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Website Funnel",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "overall_conversion": {
+        "funnel_step_overall": [
+          0.030351,
+          0.040493
+        ]
+      }
+    },
+    "required_text": [
+      "3.04%",
+      "4.05%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 4,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

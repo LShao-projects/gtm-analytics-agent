@@ -1,0 +1,114 @@
+{
+  "case_id": "T3-02",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Why did net revenue change compared with last month?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-05",
+  "page": {
+    "current": [
+      "2014-05",
+      "2014-05"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2014-04",
+      "2014-04"
+    ],
+    "basis": "Net",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        17353,
+        18061
+      ],
+      "orders": [
+        1241,
+        1368
+      ],
+      "gross_revenue": [
+        78725.43,
+        88935.27
+      ],
+      "refund_amount": [
+        2707.45,
+        2405.49
+      ],
+      "net_revenue": [
+        76017.98,
+        86529.78
+      ],
+      "revenue": [
+        76017.98,
+        86529.78
+      ],
+      "conversion_rate": [
+        0.071515,
+        0.075743
+      ],
+      "aov": [
+        63.44,
+        65.01
+      ]
+    },
+    "revenue_change": 10511.8,
+    "relative_change": 0.13828,
+    "gross_change": 10209.84,
+    "decomposition": {
+      "Sessions": 3348.36,
+      "Order rate": 4808.89,
+      "Gross AOV": 2052.59,
+      "Recorded-refund impact": 301.96
+    },
+    "primary_contributor": "Order rate",
+    "offsetting": null,
+    "dominant_term": "Order rate",
+    "expected_branch": "funnel",
+    "funnel_step_conversion_comparison_then_current": {
+      "Landing → Products": [
+        0.561574,
+        0.568075
+      ],
+      "Products → Product detail": [
+        0.816624,
+        0.825049
+      ],
+      "Product detail → Cart": [
+        0.459286,
+        0.459303
+      ],
+      "Cart → Shipping": [
+        0.677702,
+        0.684671
+      ],
+      "Shipping → Billing": [
+        0.798143,
+        0.804658
+      ],
+      "Billing → Thank-you": [
+        0.627719,
+        0.638655
+      ]
+    },
+    "largest_funnel_step": "Billing → Thank-you"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 40,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

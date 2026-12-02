@@ -1,0 +1,86 @@
+{
+  "case_id": "T3-01",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Why did revenue change compared with last month?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-05",
+  "page": {
+    "current": [
+      "2013-05",
+      "2013-05"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-04",
+      "2013-04"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        7971,
+        8449
+      ],
+      "orders": [
+        553,
+        571
+      ],
+      "gross_revenue": [
+        28584.47,
+        29364.29
+      ],
+      "refund_amount": [
+        1159.77,
+        1579.69
+      ],
+      "net_revenue": [
+        27424.7,
+        27784.6
+      ],
+      "revenue": [
+        28584.47,
+        29364.29
+      ],
+      "conversion_rate": [
+        0.069376,
+        0.067582
+      ],
+      "aov": [
+        51.69,
+        51.43
+      ]
+    },
+    "revenue_change": 779.82,
+    "relative_change": 0.027281,
+    "gross_change": 779.82,
+    "decomposition": {
+      "Sessions": 1687.67,
+      "Order rate": -759.59,
+      "Gross AOV": -148.26
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 26,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

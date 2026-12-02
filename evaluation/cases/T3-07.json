@@ -1,0 +1,84 @@
+{
+  "case_id": "T3-07",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Which month had the biggest revenue drop, and what drove it?",
+  "contract": {
+    "type": "trend",
+    "point": "drop"
+  },
+  "as_of_month": "2014-09",
+  "page": {
+    "current": [
+      "2013-10",
+      "2014-09"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "monthly_revenue": {
+      "2013-10": 38242.62,
+      "2013-11": 46631.02,
+      "2013-12": 58262.6,
+      "2014-01": 56568.89,
+      "2014-02": 66012.52,
+      "2014-03": 68189.73,
+      "2014-04": 78725.43,
+      "2014-05": 88935.27,
+      "2014-06": 80051.25,
+      "2014-07": 83288.55,
+      "2014-08": 84716.08,
+      "2014-09": 92232.49
+    },
+    "first": {
+      "month": "October 2013",
+      "revenue": 38242.62
+    },
+    "last": {
+      "month": "September 2014",
+      "revenue": 92232.49
+    },
+    "peak": {
+      "month": "September 2014",
+      "revenue": 92232.49
+    },
+    "rise": {
+      "month": "December 2013",
+      "change": 11631.58,
+      "decomposition": {
+        "Sessions": 5980.39,
+        "Order rate": 4233.78,
+        "Gross AOV": 1417.4
+      },
+      "primary_contributor": "Sessions"
+    },
+    "drop": {
+      "month": "June 2014",
+      "change": -8884.02,
+      "decomposition": {
+        "Sessions": -1633.5,
+        "Order rate": -6727.17,
+        "Gross AOV": -523.35
+      },
+      "primary_contributor": "Order rate"
+    }
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 30,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

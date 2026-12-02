@@ -1,0 +1,47 @@
+{
+  "case_id": "T3-13",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Where in the purchase funnel do the most sessions drop off?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "funnel_breakdown"
+  },
+  "as_of_month": "2014-12",
+  "page": {
+    "current": [
+      "2014-07",
+      "2014-12"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Website Funnel",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "lost_sessions": {
+      "Landing → Products": 56731,
+      "Products → Product detail": 12825,
+      "Product detail → Cart": 35246,
+      "Cart → Shipping": 9219,
+      "Shipping → Billing": 3788,
+      "Billing → Thank-you": 5762
+    },
+    "top": "Landing → Products"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 7,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

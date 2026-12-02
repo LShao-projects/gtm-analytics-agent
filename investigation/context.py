@@ -234,15 +234,26 @@ _COUNT_WORDS = {"two": 2, "three": 3, "six": 6, "twelve": 12}
 _YEAR_BACK = re.compile(r"\b(?:last|previous|past|prior)\s+years?\b|去年", re.IGNORECASE)
 _MONTHS_BACK = re.compile(r"\b(?:last|previous|past|prior|recent)\s+(\d+|two|three|six|twelve)\s+months?\b",
                           re.IGNORECASE)
+# One unit counted back with no number ("last month", "the previous quarter"), and the months in that unit.
+_UNIT_BACK = re.compile(r"\b(?:last|previous|past|prior)\s+(month|quarter|year)\b|(上个?月)|(上一?季度)",
+                        re.IGNORECASE)
+_UNIT_MONTHS = {"month": 1, "quarter": 3, "year": 12}
 
 
 def _restates_page(text: str, context: DashboardContext | None) -> bool:
     """Whether a time counted back only restates the page's own setting: "the previous year" on a page that compares
-    with the previous year, or "the last six months" on a page that shows six months."""
+    with the previous year; "last month" (or quarter, or year) on a page that shows one such unit and compares it with
+    the one before, or with no period yet, which then asks which comparison period to use; or "the last six months" on
+    a page that shows six months."""
     if context is None or context.current_period is None:
         return False
-    if _YEAR_BACK.fullmatch(text):
-        return context.comparison_mode == "Previous year"
+    if _YEAR_BACK.fullmatch(text) and context.comparison_mode == "Previous year":
+        return True
+    unit = _UNIT_BACK.fullmatch(text)
+    if unit is not None:
+        name = (unit.group(1) or ("month" if unit.group(2) else "quarter")).lower()
+        return (context.current_period.month_count == _UNIT_MONTHS[name]
+                and context.comparison_mode in ("Previous period", "None"))
     months = _MONTHS_BACK.fullmatch(text)
     if months is None:
         return False

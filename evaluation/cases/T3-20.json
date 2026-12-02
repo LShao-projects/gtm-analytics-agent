@@ -1,0 +1,31 @@
+{
+  "case_id": "T3-20",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "How is average order value calculated?",
+  "contract": {
+    "type": "definition",
+    "entries": [
+      "Executive Overview / Average Order Value"
+    ]
+  },
+  "as_of_month": null,
+  "page": {
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {},
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

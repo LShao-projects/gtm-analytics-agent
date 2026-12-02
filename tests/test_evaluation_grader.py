@@ -266,3 +266,42 @@ def test_report_answers_are_judged_for_answering_the_question_and_for_agreeing_w
     consistency_source = next(source for criterion, source, _ in judge.calls if criterion == CONSISTENT)
     assert "Evidence:\n- EV-001 (revenue_summary)" in consistency_source
     assert [answer for answer, _ in plain.interpretations][0] == "Revenue moved mostly because of one measure [EV-001]."
+
+
+def _one_period_result(record: dict, answer: str, status: str = "report") -> InvestigationResult:
+    page = record["page"]
+    scope = ResolvedScope(
+        question="q", current_period=DatePeriod.from_months(*page["current"]), comparison_period=None,
+        filters=FilterSpec(**{key: tuple(values) for key, values in page["filters"].items()}),
+        revenue_basis=page["basis"], metric="gross_revenue", requires_comparison=False,
+        revenue_basis_source="dashboard", current_period_source="dashboard", comparison_period_source=None,
+    )
+    report = InvestigationReport(scope, (Claim("The data cannot show why.", "unknown"),), "supported_conclusion", answer)
+    return InvestigationResult(status, "supported_conclusion", "supported_investigation", (), (), report=report,
+                               answer=answer)
+
+
+def test_a_figure_question_passes_only_when_the_answer_shows_every_figure_it_asks_for():
+    record = case("T3-11")
+    share = record["expected"]["required_text"][0]
+
+    shown = grade(record, _one_period_result(record, f"Paid Search brought {share} of sessions [EV-001]."),
+                  judge=FakeJudge())
+    assert shown.checks["figures"] and shown.checks["scope"] and shown.passed
+    missing = grade(record, _one_period_result(record, "Paid Search brought most sessions [EV-001]."), judge=FakeJudge())
+    assert not missing.checks["figures"] and not missing.passed
+
+
+def test_a_yes_or_no_figure_question_checks_its_first_word_even_after_the_opening():
+    record = case("P-05")
+    value = record["expected"]["required_text"][0]
+    word = record["expected"]["figures"]["starts_with"]
+    other = "Yes" if word == "No" else "No"
+
+    right = grade(record, _one_period_result(record, f"{word}: revenue per session was {value} [EV-001]."),
+                  judge=FakeJudge())
+    opened = grade(record, _one_period_result(
+        record, f"I can show revenue per session, but not why. {word}: it was {value} [EV-001]."), judge=FakeJudge())
+    wrong = grade(record, _one_period_result(record, f"{other}: revenue per session was {value} [EV-001]."),
+                  judge=FakeJudge())
+    assert right.checks["starts_with"] and opened.checks["starts_with"] and not wrong.checks["starts_with"]

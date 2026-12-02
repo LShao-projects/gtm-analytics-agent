@@ -1,0 +1,600 @@
+{
+  "seed": 20261202,
+  "items": [
+    {
+      "id": "T3-01",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "why revenue changed compared with the previous month",
+      "question": null,
+      "contract": {
+        "type": "investigation"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-05",
+        "2013-05"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-02",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "why net revenue changed compared with the previous month",
+      "question": null,
+      "contract": {
+        "type": "investigation"
+      },
+      "basis": "Net",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2014-05",
+        "2014-05"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-03",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "why revenue from mobile devices changed compared with the same quarter a year earlier",
+      "question": null,
+      "contract": {
+        "type": "investigation"
+      },
+      "basis": "Gross",
+      "filters": {
+        "devices": [
+          "mobile"
+        ]
+      },
+      "unapplied": [],
+      "current": [
+        "2014-01",
+        "2014-03"
+      ],
+      "compare": "Previous year"
+    },
+    {
+      "id": "T3-04",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "how the order rate changed compared with the previous month, and where in the purchase path it moved",
+      "question": null,
+      "contract": {
+        "type": "measure_question",
+        "tool": "funnel"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-09",
+        "2013-09"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-05",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "by what percent orders grew compared with the previous period",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "orders_growth"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-01",
+        "2013-06"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-06",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "how much average order value changed, in dollars and in percent, compared with the same quarter a year earlier",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "aov_change"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2014-07",
+        "2014-09"
+      ],
+      "compare": "Previous year"
+    },
+    {
+      "id": "T3-07",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "which month had the biggest drop in revenue in the chart, and what drove it",
+      "question": null,
+      "contract": {
+        "type": "trend",
+        "point": "drop"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-10",
+        "2014-09"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-08",
+      "part": "main",
+      "page": "Acquisition",
+      "intent": "which traffic source brings in the most revenue",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "segment_breakdown",
+        "dimension": "Traffic source"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-04",
+        "2013-09"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-09",
+      "part": "main",
+      "page": "Acquisition",
+      "intent": "which campaign brings in the most revenue",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "segment_breakdown",
+        "dimension": "Campaign"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-10",
+        "2012-12"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-10",
+      "part": "main",
+      "page": "Acquisition",
+      "intent": "which traffic source earns the most revenue per session",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "segment_breakdown",
+        "dimension": "Traffic source",
+        "measure": "revenue_per_session"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-04",
+        "2013-03"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-11",
+      "part": "main",
+      "page": "Acquisition",
+      "intent": "what share of all sessions came from Paid Search",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "paid_search_session_share"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-04",
+        "2013-06"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-12",
+      "part": "main",
+      "page": "Acquisition",
+      "intent": "why revenue from Paid Search traffic changed compared with the previous month",
+      "question": null,
+      "contract": {
+        "type": "investigation"
+      },
+      "basis": "Gross",
+      "filters": {
+        "traffic_sources": [
+          "Paid Search"
+        ]
+      },
+      "unapplied": [],
+      "current": [
+        "2013-10",
+        "2013-10"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-13",
+      "part": "main",
+      "page": "Website Funnel",
+      "intent": "where in the purchase funnel the most sessions drop off",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "funnel_breakdown"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2014-07",
+        "2014-12"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-14",
+      "part": "main",
+      "page": "Website Funnel",
+      "intent": "how the overall conversion from landing page to thank-you page changed compared with the previous period",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "overall_conversion"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-07",
+        "2012-09"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-15",
+      "part": "main",
+      "page": "Website Funnel",
+      "intent": "how conversion compares between desktop and mobile visitors",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "segment_breakdown",
+        "dimension": "Device",
+        "rows": [
+          "desktop",
+          "mobile"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2014-01",
+        "2014-12"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-16",
+      "part": "main",
+      "page": "Website Funnel",
+      "intent": "which funnel step's conversion improved the most compared with the previous period",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "most_improved_step"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2014-04",
+        "2014-09"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "T3-17",
+      "part": "main",
+      "page": "Products & Refunds",
+      "intent": "which product had the most refunds",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "product_breakdown"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-04",
+        "2012-06"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-18",
+      "part": "main",
+      "page": "Products & Refunds",
+      "intent": "which product brings in the most revenue",
+      "question": null,
+      "contract": {
+        "type": "breakdown",
+        "tool": "product_breakdown",
+        "measure": "revenue"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-10",
+        "2013-03"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-19",
+      "part": "main",
+      "page": "Products & Refunds",
+      "intent": "what share of all refunds came from the product with the most refunds",
+      "question": null,
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "top_product_refund_share"
+        ]
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-01",
+        "2013-12"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "T3-20",
+      "part": "main",
+      "page": "Executive Overview",
+      "intent": "how average order value is calculated (a Data Guide definition)",
+      "question": null,
+      "contract": {
+        "type": "definition",
+        "entries": [
+          "Executive Overview / Average Order Value"
+        ]
+      },
+      "basis": null,
+      "filters": {},
+      "unapplied": [],
+      "current": null,
+      "compare": null
+    },
+    {
+      "id": "P-01",
+      "part": "probe",
+      "page": "Executive Overview",
+      "intent": "page's own comparison named as 'previous year'",
+      "question": "How did the order rate change versus the previous year?",
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "order_rate_both"
+        ],
+        "probe": "page's own comparison named as 'previous year'"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-10",
+        "2014-03"
+      ],
+      "compare": "Previous year"
+    },
+    {
+      "id": "P-02",
+      "part": "probe",
+      "page": "Products & Refunds",
+      "intent": "definition question that names the page's refund basis",
+      "question": "What is the difference between counting refunds by refund date and by purchase date?",
+      "contract": {
+        "type": "definition",
+        "entries": [
+          "Products & Refunds / Refunded Amount"
+        ],
+        "probe": "definition question that names the page's refund basis"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [
+        "Refund basis: Purchase date (the agent dates refunds by refund date)"
+      ],
+      "current": [
+        "2012-10",
+        "2013-09"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "P-03",
+      "part": "probe",
+      "page": "Executive Overview",
+      "intent": "whether the data proves a cause",
+      "question": "Does the data prove that Paid Search caused this month's revenue change?",
+      "contract": {
+        "type": "figure",
+        "figures": [],
+        "starts_with": "No",
+        "probe": "whether the data proves a cause"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2013-03",
+        "2013-03"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "P-04",
+      "part": "probe",
+      "page": "Executive Overview",
+      "intent": "which months are reported",
+      "question": "Why does the reporting start in April 2012 and end in February 2015?",
+      "contract": {
+        "type": "definition",
+        "entries": [
+          "Executive Overview / Reporting Month Coverage"
+        ],
+        "probe": "which months are reported"
+      },
+      "basis": null,
+      "filters": {},
+      "unapplied": [],
+      "current": null,
+      "compare": null
+    },
+    {
+      "id": "P-05",
+      "part": "probe",
+      "page": "Acquisition",
+      "intent": "a breakdown of one row and a threshold the question states",
+      "question": "Is revenue per session above $5 for this traffic?",
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "revenue_per_session"
+        ],
+        "threshold": 5.0,
+        "probe": "a breakdown of one row and a threshold the question states"
+      },
+      "basis": "Gross",
+      "filters": {
+        "traffic_sources": [
+          "Organic Search"
+        ]
+      },
+      "unapplied": [],
+      "current": [
+        "2012-07",
+        "2012-12"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "P-06",
+      "part": "probe",
+      "page": "Acquisition",
+      "intent": "whether a selection is empty and how its rate is shown",
+      "question": "Are there any sessions in this selection, and would its order rate show 0% or Not available?",
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "empty_selection"
+        ],
+        "probe": "whether a selection is empty and how its rate is shown"
+      },
+      "basis": "Gross",
+      "filters": {
+        "traffic_sources": [
+          "Paid Social"
+        ],
+        "session_types": [
+          "Repeat"
+        ]
+      },
+      "unapplied": [],
+      "current": [
+        "2013-07",
+        "2014-06"
+      ],
+      "compare": "None"
+    },
+    {
+      "id": "P-07",
+      "part": "probe",
+      "page": "Executive Overview",
+      "intent": "one question that asks for several values",
+      "question": "What were sessions, orders and the order rate this month, and did each rise or fall?",
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "three_kpis"
+        ],
+        "probe": "one question that asks for several values"
+      },
+      "basis": "Gross",
+      "filters": {},
+      "unapplied": [],
+      "current": [
+        "2012-10",
+        "2012-10"
+      ],
+      "compare": "Previous period"
+    },
+    {
+      "id": "P-08",
+      "part": "probe",
+      "page": "Executive Overview",
+      "intent": "a segment the question names that the page does not filter",
+      "question": "What was average order value for repeat sessions?",
+      "contract": {
+        "type": "figure",
+        "figures": [
+          "empty_selection_named_in_question"
+        ],
+        "probe": "a segment the question names that the page does not filter"
+      },
+      "basis": "Gross",
+      "filters": {
+        "campaigns": [
+          "Nonbrand"
+        ]
+      },
+      "unapplied": [],
+      "current": [
+        "2014-01",
+        "2014-06"
+      ],
+      "compare": "None"
+    }
+  ]
+}

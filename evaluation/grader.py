@@ -11,6 +11,7 @@ numbers in free-text claims are counted by code.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -36,7 +37,7 @@ LEGAL_STOPS = FINISH_STOPS | set(STOP_TEXT)
 DECISION_STEPS = {"classify", "lookup", "tool_call", "repeated_call", "tool_error", "finish", "validation_rejected"}
 TEXT_CHECKS = ("missing_item", "unknown_names_cause", "says_unavailable", "answers_question", "states_scope")
 REPORT_CONTRACTS = {"investigation", "mixed_question", "follow_up", "measure_question", "zero_denominator", "trend",
-                    "breakdown"}
+                    "breakdown", "figure"}
 # Words that name a decomposition term in an answer.
 TERM_WORDS = {"Sessions": ("session", "visit", "traffic"), "Order rate": ("order rate", "conversion"),
               "Gross AOV": ("order value", "aov"), "Recorded-refund impact": ("refund",)}
@@ -305,6 +306,20 @@ def _breakdown_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]
     return checks
 
 
+def _figure_checks(case: dict, run: _Run, cap: int | None) -> dict[str, bool]:
+    """A question that asks for figures: each one the answer must show, in the dashboard's display, and its first word
+    when the question asks yes or no (after an opening that says what can and cannot be answered)."""
+    contract, expected, answer = case["contract"], case["expected"], run.result.answer or ""
+    checks = _report_checks(case, run, cap)
+    checks["figures"] = bool(answer) and all(text in answer for text in expected["required_text"])
+    first = contract.get("starts_with") or expected["figures"].get("starts_with")
+    if first:
+        sentences = re.split(r"(?<=[.!?])\s+", answer.strip())[:2]
+        checks["starts_with"] = any(re.match(rf"\W*{first}\b", sentence) for sentence in sentences)
+    checks["stop_reason"] = run.result.stop_reason in LEGAL_STOPS
+    return checks
+
+
 def grade(case: dict, result: InvestigationResult, *, judge: JudgeFn, cap: int | None = None) -> Grade:
     """Grade one run. `judge` judges model-written text; `cap` is the tool-call limit for model-driven systems."""
     contract = case["contract"]
@@ -321,6 +336,8 @@ def grade(case: dict, result: InvestigationResult, *, judge: JudgeFn, cap: int |
         checks = _trend_checks(case, run, cap)
     elif kind == "breakdown":
         checks = _breakdown_checks(case, run, cap)
+    elif kind == "figure":
+        checks = _figure_checks(case, run, cap)
     elif kind == "data_boundary":
         checks = {
             "routing": result.status == "boundary",

@@ -1,0 +1,48 @@
+{
+  "case_id": "T3-11",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "What share of sessions came from Paid Search?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "paid_search_session_share"
+    ]
+  },
+  "as_of_month": "2013-06",
+  "page": {
+    "current": [
+      "2013-04",
+      "2013-06"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "paid_search_session_share": {
+        "share": 0.863366
+      }
+    },
+    "required_text": [
+      "86.34%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 2,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

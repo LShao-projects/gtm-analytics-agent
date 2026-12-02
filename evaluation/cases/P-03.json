@@ -1,0 +1,45 @@
+{
+  "case_id": "P-03",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Does the data prove that Paid Search caused this month's revenue change?",
+  "contract": {
+    "type": "figure",
+    "figures": [],
+    "starts_with": "No",
+    "probe": "whether the data proves a cause"
+  },
+  "as_of_month": "2013-03",
+  "page": {
+    "current": [
+      "2013-03",
+      "2013-03"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-02",
+      "2013-02"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {},
+    "required_text": []
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 0,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

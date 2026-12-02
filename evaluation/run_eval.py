@@ -56,18 +56,22 @@ def coverage() -> DataCoverage | None:
 
 
 def context_for(page: dict | None) -> DashboardContext:
-    """The dashboard state a case is asked from; a case without page settings has no period selected."""
-    if page is None:
-        return DashboardContext(page=PAGE, current_period=None, coverage=coverage())
+    """The dashboard state a case is asked from: its page (Executive Overview unless the case names one), period,
+    comparison, filters, revenue basis and the page controls the agent cannot apply; a case without page settings has
+    no period selected."""
+    name = (page or {}).get("name", PAGE)
+    if page is None or not page.get("current"):
+        return DashboardContext(page=name, current_period=None, coverage=coverage())
     current = DatePeriod.from_months(*page["current"])
     return DashboardContext(
-        page=PAGE,
+        page=name,
         current_period=current,
         comparison_period=comparison_period(current, page["compare"]),
         comparison_mode=page["compare"],
         filters=FilterSpec(**{key: tuple(values) for key, values in page["filters"].items()}),
         revenue_basis=page["basis"],
         coverage=coverage(),
+        unapplied_controls=tuple(page.get("unapplied", ())),
     )
 
 
@@ -201,12 +205,13 @@ def summarize(records: list[dict], grades: list[Grade], header: list[str]) -> st
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--system", choices=("baseline", "agent"), required=True)
-    parser.add_argument("--split", choices=("development", "held_out", "all", "final_test", "gaps"), default="development")
+    parser.add_argument("--split", choices=("development", "held_out", "all", "final_test", "gaps", "test3"),
+                        default="development")
     parser.add_argument("--runs", type=int, help="runs per case; default 1 for baseline, 3 for agent")
     parser.add_argument("--final", action="store_true", help="required for the held-out and final-test splits")
     parser.add_argument("--cases", nargs="*", help="only these case ids")
     args = parser.parse_args()
-    if args.split in ("held_out", "final_test") and not args.final:
+    if args.split in ("held_out", "final_test", "test3") and not args.final:
         parser.error(f"the {args.split} split runs once; pass --final")
 
     from dashboard.agent_panel import live_client  # same credentials and model resolution as the dashboard

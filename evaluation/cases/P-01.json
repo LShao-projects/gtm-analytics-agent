@@ -1,0 +1,56 @@
+{
+  "case_id": "P-01",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "How did the order rate change versus the previous year?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "order_rate_both"
+    ],
+    "probe": "page's own comparison named as 'previous year'"
+  },
+  "as_of_month": "2014-03",
+  "page": {
+    "current": [
+      "2013-10",
+      "2014-03"
+    ],
+    "compare": "Previous year",
+    "comparison": [
+      "2012-10",
+      "2013-03"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "order_rate_both": {
+        "conversion_rate": [
+          0.05313,
+          0.065106
+        ]
+      }
+    },
+    "required_text": [
+      "5.31%",
+      "6.51%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 4,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

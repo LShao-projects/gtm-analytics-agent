@@ -1,0 +1,55 @@
+{
+  "case_id": "P-05",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Is revenue per session above $5 for this traffic?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "revenue_per_session"
+    ],
+    "threshold": 5.0,
+    "probe": "a breakdown of one row and a threshold the question states"
+  },
+  "as_of_month": "2012-12",
+  "page": {
+    "current": [
+      "2012-07",
+      "2012-12"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {
+      "traffic_sources": [
+        "Organic Search"
+      ]
+    },
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "revenue_per_session": {
+        "revenue_per_session": 2.63
+      },
+      "starts_with": "No"
+    },
+    "required_text": [
+      "$2.63"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 3,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

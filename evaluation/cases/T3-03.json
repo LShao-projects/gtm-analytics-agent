@@ -1,0 +1,90 @@
+{
+  "case_id": "T3-03",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Why did mobile revenue change compared with the same quarter last year?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2014-03",
+  "page": {
+    "current": [
+      "2014-01",
+      "2014-03"
+    ],
+    "compare": "Previous year",
+    "comparison": [
+      "2013-01",
+      "2013-03"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "devices": [
+        "mobile"
+      ]
+    },
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        5049,
+        18255
+      ],
+      "orders": [
+        141,
+        506
+      ],
+      "gross_revenue": [
+        7468.59,
+        31635.59
+      ],
+      "refund_amount": [
+        509.9,
+        1269.75
+      ],
+      "net_revenue": [
+        6958.69,
+        30365.84
+      ],
+      "revenue": [
+        7468.59,
+        31635.59
+      ],
+      "conversion_rate": [
+        0.027926,
+        0.027718
+      ],
+      "aov": [
+        52.97,
+        62.52
+      ]
+    },
+    "revenue_change": 24167.0,
+    "relative_change": 3.235818,
+    "gross_change": 24167.0,
+    "decomposition": {
+      "Sessions": 21214.55,
+      "Order rate": -142.06,
+      "Gross AOV": 3094.51
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 26,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

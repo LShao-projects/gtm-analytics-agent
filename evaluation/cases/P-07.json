@@ -1,0 +1,56 @@
+{
+  "case_id": "P-07",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "What were sessions, orders and the order rate this month, and did each rise or fall?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "three_kpis"
+    ],
+    "probe": "one question that asks for several values"
+  },
+  "as_of_month": "2012-10",
+  "page": {
+    "current": [
+      "2012-10",
+      "2012-10"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-09",
+      "2012-09"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "three_kpis": {
+        "sessions": 8183,
+        "orders": 371,
+        "conversion_rate": 0.045338
+      }
+    },
+    "required_text": [
+      "8,183",
+      "371",
+      "4.53%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 6,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

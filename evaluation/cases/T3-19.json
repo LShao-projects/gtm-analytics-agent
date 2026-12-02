@@ -1,0 +1,50 @@
+{
+  "case_id": "T3-19",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "What share of all refunds came from the product with the most refunds?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "top_product_refund_share"
+    ]
+  },
+  "as_of_month": "2013-12",
+  "page": {
+    "current": [
+      "2013-01",
+      "2013-12"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Products & Refunds",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "top_product_refund_share": {
+        "product": "The Original Mr. Fuzzy",
+        "share": 0.886316
+      }
+    },
+    "required_text": [
+      "The Original Mr. Fuzzy",
+      "88.63%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 4,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

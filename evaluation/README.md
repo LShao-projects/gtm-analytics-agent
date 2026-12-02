@@ -23,6 +23,7 @@ value that can be computed; an AI judge from a different model line checks only 
   | Development | 33 questions and 4 follow-up pairs (D-, H-, F-, T- cases) | Improving the agent |
   | Final test | 12 questions and 1 follow-up pair (T2-01 to T2-13) | Run once, on 2026-11-30 |
   | Gaps (development) | 14 questions (G-01a to G-12) | Written after the final test for settings the other cases do not cover: no comparison period, questions about one period, and the Acquisition page's filters |
+  | Test 3 | 20 common questions (T3-01 to T3-20) and 8 probes (P-01 to P-08) | Run once, on 2026-12-01, on the agent with every change after the final test; built by [`t3.py`](t3.py) (intents, settings, a seeded draw of windows no earlier case uses), worded by `gpt-5.5` ([`write_t3_questions.py`](write_t3_questions.py)), reviewed by the user ([`t3-review.md`](t3-review.md)) |
 
   Cases that share a month stay in one split. Final-test months were drawn at random from months no other case uses.
   The user reviewed the final-test cases, and they were frozen before the agent ran on them. Each time the agent
@@ -44,6 +45,7 @@ The two agree on all 1,124 values. `build_cases.py` checks this on every run and
 
 ## 3. Grading one run ([`grader.py`](grader.py))
 
+- **Questions that ask for a figure (Test 3):** the answer must show each expected figure (a share, a growth rate, a change) as the dashboard displays it, and a yes-or-no question its first word.
 - **Checked by code:** the status (report, refusal, definition, clarification, boundary); the periods, comparison,
   filters and revenue basis; the revenue change within $0.01; the main driver among sessions, order rate and average
   order value, and an offsetting term when one is larger; the required segments; the funnel step or product the case
@@ -67,7 +69,7 @@ by code. It shows what the LLM adds over a fixed query.
 ## 5. Ceiling check
 
 To separate the pipeline from the model, the model's three jobs (reading the question, choosing tools, writing the
-answer) were done by hand for the 29 original development items while everything else ran unchanged. All 29 passed,
+answer) were done by Claude (Opus 5.5) in place of `gpt-5.4-mini`, without seeing the expected answers, for the 29 original development items while everything else ran unchanged. All 29 passed,
 so the pipeline and grading can pass every case; the remaining failures come from the model's and the judge's
 variability (`results/20261130-oracle-ceiling/`).
 
@@ -77,8 +79,10 @@ variability (`results/20261130-oracle-ceiling/`).
 |---|---|---|
 | Final test (13 items, 3 runs each for the agent) | 11/13 items, 37/39 runs | 9/13 items |
 | Development (37 items, 1 run each) | 35/37 items | — |
-| Ceiling (29 items, decisions written by hand) | 29/29 items | — |
+| Ceiling (29 items, decisions written by Claude in place of the model) | 29/29 items | — |
 | Gaps (14 development items, 1 run each, third round) | 12/14 items | — |
+| Test 3 main set (20 items, 3 runs each for the agent) | 15/20 items, 54/60 runs | 7/20 items |
+| Test 3 probes (8 known problems, reported apart) | 3/8 items | 1/8 items |
 
 The run folders behind these numbers are described in [`results/README.md`](results/README.md); the project README
 discusses every failure.
@@ -111,6 +115,7 @@ answer) and `runs.jsonl` (full traces, re-gradable with [`regrade.py`](regrade.p
 | `regrade.py` | Re-grades stored runs with the judge |
 | `answers.py`, `judge_review.py` | Review tables of answers and of judge labels |
 | `build_examples.py` | Builds the dashboard's example replays from recorded runs |
+| `t3.py`, `write_t3_questions.py`, `t3_review.py`, `t3_results.py` | Test 3: design and draw, wording by another model, review table, combined results |
 | `results/` | Run folders |
 
 ## Limits

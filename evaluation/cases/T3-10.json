@@ -1,0 +1,67 @@
+{
+  "case_id": "T3-10",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Which traffic source earns the most revenue per session?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "segment_breakdown",
+    "dimension": "Traffic source",
+    "measure": "revenue_per_session"
+  },
+  "as_of_month": "2013-03",
+  "page": {
+    "current": [
+      "2012-04",
+      "2013-03"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "rows": {
+      "Paid Search": {
+        "revenue": 166977.08,
+        "sessions": 71545,
+        "orders": 3292,
+        "share": 0.866729,
+        "order_rate": 0.046013,
+        "revenue_per_session": 2.33
+      },
+      "Organic Search": {
+        "revenue": 13847.26,
+        "sessions": 4626,
+        "orders": 274,
+        "share": 0.071877,
+        "order_rate": 0.05923,
+        "revenue_per_session": 2.99
+      },
+      "Direct": {
+        "revenue": 11827.67,
+        "sessions": 4253,
+        "orders": 233,
+        "share": 0.061394,
+        "order_rate": 0.054785,
+        "revenue_per_session": 2.78
+      }
+    },
+    "top": "Organic Search"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 19,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

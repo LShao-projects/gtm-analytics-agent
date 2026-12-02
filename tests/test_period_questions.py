@@ -416,6 +416,24 @@ def test_a_time_that_restates_the_pages_own_periods_reads_them_and_any_other_sti
                               (_context(period=six, mode="Previous period"), "Versus the previous year, how did it change?")):
         assert isinstance(resolve_scope(question, context, asks_change=True, revenue_basis="Gross"), ClarificationRequest)
 
+    march = DatePeriod.from_months("2013-03", "2013-03")
+    for context, question, comparison in (
+            (_context(period=march, mode="Previous period"), "Why did gross revenue change from last month?", "2013-02"),
+            (_context(period=march, mode="Previous period"), "Why did it change compared with the previous month?",
+             "2013-02"),
+            (_context(period=DatePeriod.from_months("2013-01", "2013-03"), mode="Previous period"),
+             "How did revenue change from last quarter?", ("2012-10", "2012-12"))):
+        scope = resolve_scope(question, context, asks_change=True, revenue_basis="Gross")
+        assert isinstance(scope, ResolvedScope), question
+        assert scope.comparison_period == DatePeriod.from_months(*((comparison, comparison) if isinstance(comparison, str)
+                                                                   else comparison))
+    twelve = _context(period=LATEST_12, mode="Previous period")
+    assert isinstance(resolve_scope("What happened last month?", twelve, asks_change=True, revenue_basis="Gross"),
+                      ClarificationRequest)
+    no_comparison = resolve_scope("Why did revenue change from last month?", _context(period=march, mode="None"),
+                                  asks_change=True, revenue_basis="Gross")
+    assert isinstance(no_comparison, ClarificationRequest) and no_comparison.field == "comparison_period"
+
     purchase_date = DashboardContext(
         page="Products & Refunds", current_period=LATEST_12, comparison_period=None, comparison_mode="None",
         filters=FilterSpec(), revenue_basis="Gross",

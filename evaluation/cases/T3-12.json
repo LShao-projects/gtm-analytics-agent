@@ -1,0 +1,90 @@
+{
+  "case_id": "T3-12",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Why did Paid Search revenue change compared with last month?",
+  "contract": {
+    "type": "investigation"
+  },
+  "as_of_month": "2013-10",
+  "page": {
+    "current": [
+      "2013-10",
+      "2013-10"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2013-09",
+      "2013-09"
+    ],
+    "basis": "Gross",
+    "filters": {
+      "traffic_sources": [
+        "Paid Search"
+      ]
+    },
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "kpis_comparison_then_current": {
+      "sessions": [
+        8117,
+        8982
+      ],
+      "orders": [
+        525,
+        593
+      ],
+      "gross_revenue": [
+        27244.71,
+        31883.84
+      ],
+      "refund_amount": [
+        999.8,
+        869.83
+      ],
+      "net_revenue": [
+        26244.91,
+        31014.01
+      ],
+      "revenue": [
+        27244.71,
+        31883.84
+      ],
+      "conversion_rate": [
+        0.064679,
+        0.066021
+      ],
+      "aov": [
+        51.89,
+        53.77
+      ]
+    },
+    "revenue_change": 4639.13,
+    "relative_change": 0.170276,
+    "gross_change": 4639.13,
+    "decomposition": {
+      "Sessions": 2986.59,
+      "Order rate": 606.27,
+      "Gross AOV": 1046.27
+    },
+    "primary_contributor": "Sessions",
+    "offsetting": null,
+    "dominant_term": "Sessions",
+    "expected_branch": null
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 26,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

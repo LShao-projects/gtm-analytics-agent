@@ -35,7 +35,11 @@ FILTER_COLUMNS = {
     "session_types": "session_type",
     "ad_contents": "utm_content",
     "referrer_types": "referrer_type",
+    "campaigns": "campaign",
 }
+# The dashboard's campaign labels, as the raw utm_campaign values they stand for (no campaign is "Untracked").
+CAMPAIGN_VALUES = {"Brand": "brand", "Nonbrand": "nonbrand", "Desktop targeted": "desktop_targeted", "Pilot": "pilot",
+                   "Untracked": "Untracked"}
 DIMENSION_COLUMNS = {
     "Traffic source": "traffic_source",
     "Campaign": "campaign",
@@ -110,7 +114,7 @@ class RawData:
                 "SELECT website_pageview_id, website_session_id, pageview_url FROM website_pageviews"
             )
             orders = read("SELECT order_id, created_at, website_session_id, price_usd FROM orders")
-            items = read("SELECT order_item_id, order_id, product_id FROM order_items")
+            items = read("SELECT order_item_id, order_id, product_id, created_at, price_usd FROM order_items")
             refunds = read("SELECT order_item_id, created_at, refund_amount_usd FROM order_item_refunds")
             products = read("SELECT product_id, product_name FROM products")
             self.latest = {
@@ -140,7 +144,11 @@ class RawData:
         orders["created_at"] = pd.to_datetime(orders["created_at"])
         self.orders = orders.merge(attributes, on="website_session_id", how="left")
         refunds["created_at"] = pd.to_datetime(refunds["created_at"])
-        refunds = refunds.merge(items, on="order_item_id").merge(products, on="product_id")
+        sold = items.merge(products, on="product_id").merge(orders[["order_id", "website_session_id"]], on="order_id")
+        sold["created_at"] = pd.to_datetime(sold["created_at"])
+        self.items = sold.merge(attributes, on="website_session_id", how="left")
+        refunds = refunds.merge(items[["order_item_id", "order_id", "product_id"]], on="order_item_id").merge(
+            products, on="product_id")
         refunds = refunds.merge(orders[["order_id", "website_session_id"]], on="order_id")
         self.refunds = refunds.merge(attributes, on="website_session_id", how="left")
 
@@ -148,6 +156,8 @@ class RawData:
         start, end = window
         mask = (frame["created_at"] >= start) & (frame["created_at"] < end)
         for key, values in filters.items():
+            if key == "campaigns":
+                values = [CAMPAIGN_VALUES.get(value, value) for value in values]
             mask &= frame[FILTER_COLUMNS[key]].isin(values)
         return frame[mask]
 
@@ -231,6 +241,12 @@ class RawData:
             on_path &= table[step] > table[previous]
             reached[step] = int(on_path.sum())
         return reached
+
+    def product_sales(self, window: Window, filters: dict) -> dict[str, dict]:
+        """Each product's gross revenue and units from the items sold in one window."""
+        selected = self._select(self.items, window, filters)
+        grouped = selected.groupby("product_name")["price_usd"].agg(["sum", "count"])
+        return {str(name): {"revenue": float(row["sum"]), "units": int(row["count"])} for name, row in grouped.iterrows()}
 
     def product_refunds(self, window: Window, filters: dict) -> dict[str, float]:
         selected = self._select(self.refunds, window, filters)

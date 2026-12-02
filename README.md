@@ -93,8 +93,29 @@ Final test results (run once; the agent answered each item 3 times):
 - **The baseline's failures:** three questions use words its keyword list does not know as a change ("jump", "rise", "what about"), so it answered about one month only and got the scope and numbers wrong; one refusal named no missing item.
 - **Sample size:** with 13 items, 11/13 has a one-sided 95% lower bound of about 59%, so these are counts, not reliability claims.
 - **Development check** (37 items, 1 run each, the last round before the final test): 35/37, with no numeric or scope error and the right driver in 20/20 investigations. The two failures were a reversed period ("fell from $80.1K to $88.9K"; a check for it was added before the final test) and a refusal that repeated the question instead of naming the missing data.
-- **Ceiling check:** to separate the mechanism from the model, the model's three jobs (reading the question, choosing tools, writing the answer) were done by hand for the 29 original development items while everything else ran unchanged; all 29 passed, including the judge's checks (`evaluation/results/20261130-oracle-ceiling/`). The remaining failures therefore come from the model's and the judge's variability, not from a case the pipeline cannot pass.
+- **Ceiling check:** to separate the mechanism from the model, the model's three jobs (reading the question, choosing tools, writing the answer) were done by Claude (Opus 5.5) in place of `gpt-5.4-mini`, without seeing the expected answers, for the 29 original development items while everything else ran unchanged; all 29 passed, including the judge's checks (`evaluation/results/20261130-oracle-ceiling/`). The remaining failures therefore come from the model's and the judge's variability, not from a case the pipeline cannot pass.
 - **Cost:** about $0.85 for the final test, including the judge.
+
+Second test set (T3), run once on 2026-12-01 on the current agent, which includes every change listed under "Changes after the final test":
+
+- **Cases:** a main set of 20 of the dashboard's most common questions (Executive Overview 7, Acquisition 5, Website Funnel 4, Products & Refunds 3, a Data Guide definition 1) and 8 probes, one for each known problem, reported apart. What each question asks and its page settings are fixed in [`evaluation/t3.py`](evaluation/t3.py); periods were drawn with a fixed seed from windows no earlier case uses; the wording was written by `gpt-5.5`, which saw only what a user sees of the dashboard. Expected values come from the same two independent computations (303 values agree). The user reviewed the cases ([`evaluation/t3-review.md`](evaluation/t3-review.md)) and they were frozen before the agent saw them. A first draft was discarded before any run because its questions showed that "from last month" made the agent ask which months to use; that was fixed, and the set was drawn and written again (`evaluation/t3_draft1_*`).
+- **Grading:** as for the final test, plus one contract for questions that ask for a figure (a share, a growth rate, a change): the answer must show each expected figure as the dashboard displays it.
+
+| Main set (20 questions) | Agent (`gpt-5.4-mini`, 3 runs each) | Fixed-query baseline (1 run each) |
+|---|---|---|
+| Questions passed on every run | 15/20 | 7/20 |
+| Runs passed | 54/60 | 7/20 |
+| Numeric or scope errors | 0/57 | 2/19 |
+| Correct driver (investigations) | 15/15 | — |
+| Answers that disagree with their evidence (judge) | 4/57 | 0/19 |
+| Answers written by code after the model's answer failed the checks twice | 1/57 | always |
+
+- **The six failed runs:** two agent errors (T3-04: the answer gave the order rate's change but not where in the funnel it moved; T3-06: it said average order value fell by $12.76 when it rose from $51.73 to $64.49, and gave -19.79% instead of +24.67%). The other four answered correctly and failed only the judge's rule that every later sentence stays on the measure asked about: each added a sentence on revenue or the overall conversion.
+- **The baseline** answered the five change questions and the definition. Of the six figure questions it passed one (T3-14), where the order rate it always reports happens to equal the overall conversion asked about; it passed none of the one-period breakdowns or the trend question, which need the model to choose a breakdown or a month.
+- **Probes (8):** the three fixed problems held in every run (the page's comparison called "the previous year", "does the data prove a cause?" answered No, a one-row breakdown against a stated threshold). Still present: a question about why the reporting months start and end where they do was refused as missing data instead of answered from the Data Guide entry; a question whether a selection is empty and how its rate is shown was answered with the definition only; a question asking for three values passed 1 of 3 runs. One probe picked the two refund-rate definitions instead of "Refunded Amount" (arguable). One answer was right ("not available") but failed the check, which matches "Not available" case-sensitively; it is counted as graded.
+- **Interruption:** the run stopped after 10 of 28 cases when the day's OpenAI quota ran out; the other 18 had produced no answer and were run later the same day with the same code and cases. Results are combined in [`evaluation/results/t3-results.md`](evaluation/results/t3-results.md).
+- **Sample size:** 15/20 has a one-sided 95% lower bound of about 54%.
+- **Cost:** about $1.84 at list prices, including the judge.
 
 To reproduce:
 
@@ -104,6 +125,8 @@ To reproduce:
 .venv/bin/python -m evaluation.run_eval --system baseline --split all
 .venv/bin/python -m evaluation.run_eval --system agent --split all --runs 1
 .venv/bin/python -m evaluation.run_eval --system agent --split final_test --final --runs 3
+.venv/bin/python -m evaluation.run_eval --system agent --split test3 --final --runs 3
+.venv/bin/python -m evaluation.t3_results evaluation/results/<first run> evaluation/results/<second run> --baseline evaluation/results/<baseline run>
 ```
 
 `build_cases` recomputes every case with both computations and never rewrites a frozen file. The agent run and the judge need `OPENAI_API_KEY` (above). The judge's held-out rows and the final-test split require `--final` because each is meant to run once. Every run writes `answers.md`, a table of each question beside the complete answer.
@@ -118,7 +141,7 @@ To reproduce:
 
 ## Changes after the final test
 
-The final test ran once, on 2026-11-30, and its results above are unchanged. These changes came after it and were checked with the unit tests, not with the frozen cases (the first three and the example replays were also checked in the browser):
+The final test ran once, on 2026-11-30, and its results above are unchanged. These changes came after it and were developed with the unit tests and development questions (the first three and the example replays were also checked in the browser); the second test set (T3, above) tests the agent with all of them:
 
 - Answers use the dashboard's number format (two decimals) instead of one decimal.
 - The Details panel under an answer was removed (it repeated the answer); the evidence tables show only the rows the question uses and a line on how each is calculated.
@@ -139,7 +162,7 @@ The final test ran once, on 2026-11-30, and its results above are unchanged. The
 ## Limitations
 
 - The dataset is fictional and has no ad spend, refund reasons, weather or technical logs, so the agent can say which part of revenue moved but not why customers behaved that way.
-- Evaluation is small: 13 final-test items, and the questions were written by the coding agent (only their months and the filter were drawn at random). The judge agreed with 43 of 45 human labels and still makes occasional errors (two in the final test).
+- Evaluation is small: 13 final-test items and a second test set of 20 questions plus 8 probes. The final-test questions were written by the coding agent (only their months and the filter were drawn at random); the T3 main set was worded by another model, but what each question asks was chosen by the coding agent. The judge agreed with 43 of 45 human labels and still makes occasional errors (two in the final test).
 - The answer checks are structural. They catch a missing amount for the main driver, a reversed period, an unnamed row and an uncited sentence, but not figures left without words around them (T2-01).
 - A calculation is only as right as the inputs the model picks; the Evidence panel shows its formula with each value so a reader can check it. The checks of what an answer leads with still expect a revenue change for change questions, so they can send back a correct calculated answer about another measure (E43).
 - When the model's answer fails the checks twice, code writes it from the verified facts (7 of 24 answers in the final test); these answers are correct but more formulaic. Since the E41 changes this happens only when an answer still has an error after two repairs, and the code-written answer does not follow the question's asks.

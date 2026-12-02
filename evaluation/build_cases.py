@@ -27,6 +27,7 @@ from dashboard.metrics import PRODUCT_ROLE_VALUES, VALID_ORDER_SIZES, funnel_sum
 from dashboard.models import DatePeriod, FilterSpec
 from evaluation.independent import RawData, decomposition, windows
 from investigation.context import data_coverage
+from investigation.facts import approx
 from investigation.evidence import EvidenceRegistry
 from investigation.models import ResolvedScope
 from investigation.tools import InvestigationTools
@@ -79,6 +80,9 @@ class Case:
     tool: str | None = None
     # The scope the agent should resolve, when it differs from the page (a named month, or a one-period question).
     scope: Page | None = None
+    # The dashboard page the question is asked on, and page controls the agent cannot apply (T3 cases).
+    page_name: str | None = None
+    unapplied: tuple[str, ...] = ()
 
     @property
     def as_of_month(self) -> str | None:
@@ -270,9 +274,35 @@ CASES = [
 ]
 
 
+def t3_cases() -> list[Case]:
+    """The second test set (`evaluation/t3.py`): the main set's wording from `t3_questions.json`, the probes' own."""
+    from evaluation.t3 import QUESTIONS_FILE, SLOTS_FILE
+
+    if not SLOTS_FILE.exists() or not QUESTIONS_FILE.exists():
+        return []
+    written = json.loads(QUESTIONS_FILE.read_text())["questions"]
+    cases = []
+    for item in json.loads(SLOTS_FILE.read_text())["items"]:
+        page = None
+        if item["current"]:
+            filters = tuple((key, tuple(values)) for key, values in item["filters"].items())
+            page = Page(item["current"][0], item["current"][1], item["compare"], item["basis"], filters)
+        contract = {key: value for key, value in item["contract"].items() if key != "probe"}
+        if item["part"] == "probe":
+            contract["probe"] = item["contract"]["probe"]
+        question = item["question"] or written[item["id"]]
+        cases.append(Case(item["id"], "test3", contract, question, page, page_name=item["page"],
+                          unapplied=tuple(item["unapplied"]),
+                          tool=contract["tool"] if contract["type"] == "measure_question" else None))
+    return cases
+
+
+CASES += t3_cases()
+
+
 def case_files() -> list[Path]:
-    """Every case file (D-, F-, G-, H-, T- and T2- cases), not the original D-01 gold file."""
-    return sorted(CASE_DIR.glob("[DFGHT]*-*.json"))
+    """Every case file (D-, F-, G-, H-, P-, T-, T2- and T3- cases), not the original D-01 gold file."""
+    return sorted(CASE_DIR.glob("[DFGHPT]*-*.json"))
 
 
 def _clean(value):
@@ -377,6 +407,16 @@ class ToolsEngine:
         rows = self.tools.product_breakdown(self._scope(case, page)).as_dict()["products"]
         return {row["product"]: _clean(row["refunds"]) for row in rows if row["refunds"]}
 
+    def current_kpis(self, case: Case, page: Page) -> dict:
+        payload = self.tools.revenue_summary(self._scope(case, page)).as_dict()
+        values = {key: _clean(payload["current"][key]) for key in KPI_KEYS if key != "revenue"}
+        values["revenue"] = _clean(payload["current_revenue"])
+        return values
+
+    def product_sales(self, case: Case, page: Page) -> dict[str, dict]:
+        rows = self.tools.product_breakdown(self._scope(case, page)).as_dict()["products"]
+        return {row["product"]: {"revenue": _clean(row["revenue"]), "units": row["units"]} for row in rows if row["units"]}
+
     def coverage(self) -> dict:
         found = data_coverage(validate_database(self.path))
         return {
@@ -441,6 +481,14 @@ class IndependentEngine:
     def refunds(self, case: Case, page: Page) -> dict[str, float]:
         current, _ = windows(page.start, page.end, "None")
         return {name: _clean(value) for name, value in self.data.product_refunds(current, dict(page.filters)).items() if value}
+
+    def current_kpis(self, case: Case, page: Page) -> dict:
+        current, _ = windows(page.start, page.end, "None")
+        return self.data.kpis(current, dict(page.filters), page.basis)
+
+    def product_sales(self, case: Case, page: Page) -> dict[str, dict]:
+        current, _ = windows(page.start, page.end, "None")
+        return {name: row for name, row in self.data.product_sales(current, dict(page.filters)).items() if row["units"]}
 
     def coverage(self) -> dict:
         return self.data.coverage()
@@ -510,16 +558,25 @@ def trend_expected(case: Case, engine, page: Page) -> dict:
 def breakdown_expected(case: Case, engine, page: Page) -> dict:
     """The rows of a one-period breakdown and the row the question asks about."""
     contract = case.contract
+    measure = contract.get("measure")
     if contract["tool"] == "segment_breakdown":
         values = engine.segment_values(case, page, contract["dimension"])
         total = sum(row["revenue"] for row in values.values())
-        top = max(values, key=lambda segment: values[segment]["revenue"])
         rows = {
             segment: {**row, "share": row["revenue"] / total if total else None,
                       "order_rate": row["orders"] / row["sessions"] if row["sessions"] else None}
             for segment, row in values.items()
         }
+        ranked = "revenue"
+        if measure == "revenue_per_session":
+            for row in rows.values():
+                row["revenue_per_session"] = row["revenue"] / row["sessions"] if row["sessions"] else None
+            ranked = measure
+        top = max(rows, key=lambda segment: rows[segment][ranked] or 0.0)
         return {"rows": rows, "top": top}
+    if contract["tool"] == "product_breakdown" and measure == "revenue":
+        sales = engine.product_sales(case, page)
+        return {"product_sales": sales, "top": max(sales, key=lambda name: sales[name]["revenue"])}
     if contract["tool"] == "funnel_breakdown":
         lost = engine.funnel_lost(case, page)
         return {"lost_sessions": lost, "top": max(lost, key=lost.get)}
@@ -527,11 +584,89 @@ def breakdown_expected(case: Case, engine, page: Page) -> dict:
     return {"refunds": refunds, "top": max(refunds, key=refunds.get)}
 
 
+def _pct(value: float) -> str:
+    return f"{value:.2%}"
+
+
+def figure_expected(case: Case, engine, page: Page) -> dict:
+    """The figures a question asks for, computed from the engine's values, and the text an answer must show for each
+    (the dashboard's display: two-decimal percentages, $ amounts as the dashboard abbreviates them)."""
+    values: dict = {}
+    text: list[str] = []
+    contract = case.contract
+    for name in contract["figures"]:
+        if name in ("orders_growth", "aov_change", "order_rate_both"):
+            prior, current = engine.summary(case, page)
+            if name == "orders_growth":
+                growth = current["orders"] / prior["orders"] - 1
+                values[name] = {"orders": [prior["orders"], current["orders"]], "relative_change": growth}
+                text.append(_pct(abs(growth)))
+            elif name == "aov_change":
+                change = current["aov"] - prior["aov"]
+                growth = change / prior["aov"]
+                values[name] = {"aov": [prior["aov"], current["aov"]], "aov_change": change, "relative_change": growth}
+                text += [approx(abs(change), "currency"), _pct(abs(growth))]
+            else:
+                values[name] = {"conversion_rate": [prior["conversion_rate"], current["conversion_rate"]]}
+                text += [_pct(prior["conversion_rate"]), _pct(current["conversion_rate"])]
+        elif name == "paid_search_session_share":
+            rows = engine.segment_values(case, page, "Traffic source")
+            share = rows["Paid Search"]["sessions"] / sum(row["sessions"] for row in rows.values())
+            values[name] = {"share": share}
+            text.append(_pct(share))
+        elif name in ("overall_conversion", "most_improved_step"):
+            before, after = engine.funnel(page)
+            if name == "overall_conversion":
+                overall = [1.0, 1.0]
+                for step in after:
+                    overall = [overall[0] * before[step], overall[1] * after[step]]
+                values[name] = {"funnel_step_overall": overall}
+                text += [_pct(overall[0]), _pct(overall[1])]
+            else:
+                step = max(after, key=lambda label: after[label] - before[label])
+                values[name] = {"step": step, "funnel_step_change": after[step] - before[step]}
+                text.append(step)
+        elif name == "top_product_refund_share":
+            refunds = engine.refunds(case, page)
+            top = max(refunds, key=refunds.get)
+            share = refunds[top] / sum(refunds.values())
+            values[name] = {"product": top, "share": share}
+            text += [top, _pct(share)]
+        elif name == "revenue_per_session":
+            kpis = engine.current_kpis(case, page)
+            per_session = kpis["revenue"] / kpis["sessions"]
+            values[name] = {"revenue_per_session": per_session}
+            text.append(approx(per_session, "currency"))
+            values["starts_with"] = "Yes" if per_session > contract["threshold"] else "No"
+        elif name == "empty_selection":
+            values[name] = {"sessions": engine.current_kpis(case, page)["sessions"]}
+            text.append("Not available")
+        elif name == "three_kpis":
+            kpis = engine.current_kpis(case, page)
+            values[name] = {"sessions": kpis["sessions"], "orders": kpis["orders"],
+                            "conversion_rate": kpis["conversion_rate"]}
+            text += [f"{kpis['sessions']:,}", f"{kpis['orders']:,}", _pct(kpis["conversion_rate"])]
+        elif name == "empty_selection_named_in_question":
+            repeat = engine.segment_values(case, page, "Session type").get("Repeat")
+            if not repeat or not repeat["orders"]:
+                values[name] = {"repeat_sessions": repeat["sessions"] if repeat else 0}
+                text.append("Not available")
+            else:
+                aov = repeat["revenue"] / repeat["orders"]
+                values[name] = {"repeat_sessions": repeat["sessions"], "aov": aov}
+                text.append(approx(aov, "currency"))
+        else:
+            raise ValueError(f"Unknown figure: {name}")
+    return {"figures": values, "required_text": text}
+
+
 def expected_for(case: Case, engine) -> dict:
     """Every expected value for one case, computed with one engine."""
     kind = case.contract["type"]
     if kind == "data_boundary":
         return {"coverage": engine.coverage()}
+    if kind == "figure":
+        return figure_expected(case, engine, case.scope or case.page)
     if kind == "trend":
         return trend_expected(case, engine, case.scope or case.page)
     if kind == "breakdown":
@@ -663,6 +798,8 @@ def case_record(case: Case, expected: dict, tools: ToolsEngine, compared: int, m
             "basis": page.basis,
             "filters": {key: list(values) for key, values in page.filters},
         }
+    if case.page_name:
+        record["page"] = {**(record["page"] or {}), "name": case.page_name, "unapplied": list(case.unapplied)}
     if case.scope:
         scope = case.scope
         record["scope"] = {
@@ -695,11 +832,13 @@ def write(record: dict, freeze: str | None) -> None:
     path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
 
 
-def build(freeze: str | None = None, database: Path = DEFAULT_DATABASE) -> list[tuple]:
+def build(freeze: str | None = None, database: Path = DEFAULT_DATABASE, split: str | None = None) -> list[tuple]:
     tools = ToolsEngine(database)
     independent = IndependentEngine(database)
     rows = []
     for case in CASES:
+        if split is not None and case.split != split:
+            continue
         left, right = expected_for(case, tools), expected_for(case, independent)
         compared, money, rate, problems = reconcile(left, right)
         if problems:
@@ -715,8 +854,9 @@ def build(freeze: str | None = None, database: Path = DEFAULT_DATABASE) -> list[
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--freeze", help="approval record; marks every case FROZEN")
+    parser.add_argument("--split", help="build only this split's cases, such as test3")
     args = parser.parse_args()
-    rows = build(args.freeze)
+    rows = build(args.freeze, split=args.split)
     print(f"{'case':6} {'split':12} {'type':16} {'values':>6} {'max $ gap':>10} {'max rate gap':>13}")
     for case_id, split, kind, compared, money, rate in rows:
         print(f"{case_id:6} {split:12} {kind:16} {compared:6d} {money:10.2e} {rate:13.2e}")

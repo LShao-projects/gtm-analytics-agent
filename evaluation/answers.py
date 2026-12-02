@@ -29,9 +29,11 @@ def question_cell(case: dict) -> str:
     lines = [_escape(case["question"])]
     page = case.get("page")
     if page:
-        compared = f"对比 {_span(page['comparison'])}" if page.get("comparison") else "没有选比较期"
-        settings = [f"{_span(page['current'])} {compared}", page["basis"]]
-        settings += [f"{key.replace('_', ' ')} = {', '.join(values)}" for key, values in page["filters"].items()]
+        settings = [page["name"]] if page.get("name") else []
+        if page.get("current"):
+            compared = f"对比 {_span(page['comparison'])}" if page.get("comparison") else "没有选比较期"
+            settings += [f"{_span(page['current'])} {compared}", page["basis"]]
+            settings += [f"{key.replace('_', ' ')} = {', '.join(values)}" for key, values in page["filters"].items()]
         lines.append(f"（页面设置：{'，'.join(settings)}）")
     if case["contract"]["type"] == "follow_up":
         lines.append(f"（用 Follow up 按钮追问，接在 {case['contract']['first_turn']} 之后）")

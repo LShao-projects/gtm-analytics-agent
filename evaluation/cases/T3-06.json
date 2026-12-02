@@ -1,0 +1,57 @@
+{
+  "case_id": "T3-06",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "How much did average order value change versus the same quarter last year, in dollars and percent?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "aov_change"
+    ]
+  },
+  "as_of_month": "2014-09",
+  "page": {
+    "current": [
+      "2014-07",
+      "2014-09"
+    ],
+    "compare": "Previous year",
+    "comparison": [
+      "2013-07",
+      "2013-09"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "aov_change": {
+        "aov": [
+          51.73,
+          64.49
+        ],
+        "aov_change": 12.76,
+        "relative_change": 0.246675
+      }
+    },
+    "required_text": [
+      "$12.76",
+      "24.67%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 6,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

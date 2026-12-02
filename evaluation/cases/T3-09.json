@@ -1,0 +1,63 @@
+{
+  "case_id": "T3-09",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Which campaign brings in the most revenue?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "segment_breakdown",
+    "dimension": "Campaign"
+  },
+  "as_of_month": "2012-12",
+  "page": {
+    "current": [
+      "2012-10",
+      "2012-12"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Acquisition",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "rows": {
+      "nonbrand": {
+        "revenue": 61187.76,
+        "sessions": 27209,
+        "orders": 1224,
+        "share": 0.818729,
+        "order_rate": 0.044985
+      },
+      "Untracked": {
+        "revenue": 9148.17,
+        "sessions": 3401,
+        "orders": 183,
+        "share": 0.122408,
+        "order_rate": 0.053808
+      },
+      "brand": {
+        "revenue": 4399.12,
+        "sessions": 1656,
+        "orders": 88,
+        "share": 0.058863,
+        "order_rate": 0.05314
+      }
+    },
+    "top": "nonbrand"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 16,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

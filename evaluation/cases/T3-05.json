@@ -1,0 +1,55 @@
+{
+  "case_id": "T3-05",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "By what percent did orders grow compared with the previous period?",
+  "contract": {
+    "type": "figure",
+    "figures": [
+      "orders_growth"
+    ]
+  },
+  "as_of_month": "2013-06",
+  "page": {
+    "current": [
+      "2013-01",
+      "2013-06"
+    ],
+    "compare": "Previous period",
+    "comparison": [
+      "2012-07",
+      "2012-12"
+    ],
+    "basis": "Gross",
+    "filters": {},
+    "name": "Executive Overview",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "figures": {
+      "orders_growth": {
+        "orders": [
+          2179,
+          2990
+        ],
+        "relative_change": 0.372189
+      }
+    },
+    "required_text": [
+      "37.22%"
+    ]
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 4,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

@@ -1,0 +1,42 @@
+{
+  "case_id": "T3-17",
+  "split": "test3",
+  "status": "FROZEN",
+  "reconciled_on": "2026-12-01",
+  "question": "Which product had the most refunds?",
+  "contract": {
+    "type": "breakdown",
+    "tool": "product_breakdown"
+  },
+  "as_of_month": "2012-06",
+  "page": {
+    "current": [
+      "2012-04",
+      "2012-06"
+    ],
+    "compare": "None",
+    "comparison": null,
+    "basis": "Gross",
+    "filters": {},
+    "name": "Products & Refunds",
+    "unapplied": []
+  },
+  "tolerance": {
+    "dollars": 0.01,
+    "rate": 0.0001
+  },
+  "expected": {
+    "refunds": {
+      "The Original Mr. Fuzzy": 749.85
+    },
+    "top": "The Original Mr. Fuzzy"
+  },
+  "reconciliation": {
+    "second_computation": "evaluation/independent.py (pandas over the six raw tables)",
+    "values_compared": 2,
+    "largest_money_gap": 0.0,
+    "largest_rate_gap": 0.0
+  },
+  "frozen_on": "2026-12-01",
+  "approved_by": "user reviewed the T3 table (evaluation/t3-review.md) on 2026-12-01"
+}

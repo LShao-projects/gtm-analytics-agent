@@ -124,16 +124,17 @@ known problems. The `split` field inside a frozen file keeps the name it was fro
   every expected value in [`gold-set.md`](gold-set.md); T3 and its probes in [`t3-review.md`](t3-review.md).
 - **Splits:**
 
-  | Split | Items | Use |
-  |---|---|---|
-  | Development | 33 questions and 4 follow-up pairs (D-, H-, F-, T- cases) | Improving the agent |
-  | Final test | 12 questions and 1 follow-up pair (T2-01 to T2-13) | Run once, on 2026-11-30 |
-  | Gaps (development) | 14 questions (G-01a to G-12) | Written after the final test for settings the other cases do not cover: no comparison period, questions about one period, and the Acquisition page's filters |
-  | Test 3 | 20 common questions (T3-01 to T3-20) and 8 probes (P-01 to P-08) | Run once, on 2026-12-01, on the agent with every change after the final test; built by [`t3.py`](t3.py) (intents, settings, a seeded draw of windows no earlier case uses), worded by `gpt-5.5` ([`write_t3_questions.py`](write_t3_questions.py)), reviewed by the user ([`t3-review.md`](t3-review.md)) |
+  | Test set | Split name in code | Items | Use |
+  |---|---|---|---|
+  | Development | `development`, `all` | 33 questions and 4 follow-up pairs (D-, F-, and the used H- and T- cases) | Improving the agent |
+  | Test 3 | `final_test` | 12 questions and 1 follow-up pair (T2-01 to T2-13) | Run once, on 2026-11-30; development afterwards |
+  | Gaps (development) | `gaps` | 14 questions (G-01a to G-12) | Written after Test 3 for settings the other cases do not cover: no comparison period, questions about one period, and the Acquisition page's filters |
+  | **Final test** | `test3` | 20 common questions (T3-01 to T3-20) and 8 probes (P-01 to P-08) | Run once, on 2026-12-01; built by [`t3.py`](t3.py) (intents, settings, a seeded draw of windows no earlier case uses), worded by `gpt-5.5` ([`write_t3_questions.py`](write_t3_questions.py)), reviewed by the author ([`t3-review.md`](t3-review.md)) |
 
-  Cases that share a month stay in one split. Final-test months were drawn at random from months no other case uses.
-  The user reviewed the final-test cases, and they were frozen before the agent ran on them. Each time the agent
-  changed substantially, a test set that had already been run moved to development and a new one replaced it.
+  Test 1 (H- cases) and Test 2 (T- cases) were run once each on 2026-11-29 and then used for development. The split
+  names in code are older than these test names: `final_test` holds Test 3 and `test3` holds the final test.
+  Cases that share a month stay in one split; test months were drawn at random from months no other case uses. The
+  author reviewed each test set, and it was frozen before the agent ran on it.
 - **Question types (contracts):** investigation of a revenue change, a question about one measure (such as the order
   rate), a partly answerable question, missing data, a missing method, a data boundary (a period outside the data), a
   definition, a clarification, and a follow-up. Each type has its own pass condition (table in `gold-set.md`). The
@@ -152,7 +153,7 @@ run and never rewrites a frozen file.
 
 ## 3. Grading one run ([`grader.py`](grader.py))
 
-- **Questions that ask for a figure (Test 3):** the answer must show each expected figure (a share, a growth rate, a change) as the dashboard displays it, and a yes-or-no question its first word.
+- **Questions that ask for a figure (final test):** the answer must show each expected figure (a share, a growth rate, a change) as the dashboard displays it, and a yes-or-no question its first word.
 - **Checked by code:** the status (report, refusal, definition, clarification, boundary); the periods, comparison,
   filters and revenue basis; the revenue change within $0.01; the main driver among sessions, order rate and average
   order value, and an offsetting term when one is larger; the required segments; the funnel step or product the case
@@ -184,12 +185,14 @@ variability (`results/20261130-oracle-ceiling/`).
 
 | Run | Agent | Baseline |
 |---|---|---|
-| Final test (13 items, 3 runs each for the agent) | 11/13 items, 37/39 runs | 9/13 items |
-| Development (37 items, 1 run each) | 35/37 items | — |
+| **Final test, main set (20 items, 3 runs each for the agent)** | **15/20 items, 54/60 runs** | **7/20 items** |
+| Final test probes (8 known problems, reported apart) | 3/8 items | 1/8 items |
+| Test 3 (13 items, 3 runs each for the agent) | 11/13 items, 37/39 runs | 9/13 items |
+| Test 2 (8 items, Gemini) | 7/8 items | 5/8 items |
+| Test 1 (10 items, Gemini) | 9/10 items | 8/10 items |
+| Development before Test 3 (37 items, 1 run each) | 35/37 items | — |
 | Ceiling (29 items, decisions written by Claude in place of the model) | 29/29 items | — |
 | Gaps (14 development items, 1 run each, third round) | 12/14 items | — |
-| Test 3 main set (20 items, 3 runs each for the agent) | 15/20 items, 54/60 runs | 7/20 items |
-| Test 3 probes (8 known problems, reported apart) | 3/8 items | 1/8 items |
 
 The run folders behind these numbers are described in [`results/README.md`](results/README.md); the project README
 discusses every failure.
@@ -201,18 +204,17 @@ discusses every failure.
 .venv/bin/python -m evaluation.judge --validate development     # judge vs. human labels
 .venv/bin/python -m evaluation.run_eval --system baseline --split all
 .venv/bin/python -m evaluation.run_eval --system agent --split all --runs 1
-.venv/bin/python -m evaluation.run_eval --system agent --split final_test --final --runs 3
+.venv/bin/python -m evaluation.run_eval --system agent --split test3 --final --runs 3   # the final test
 ```
 
-The agent and the judge need `OPENAI_API_KEY`. The final-test split requires `--final`, because it is meant to run
-once. Each run writes a new folder in `results/` with `summary.md`, `answers.md` (each question beside its complete
+The agent and the judge need `OPENAI_API_KEY`. Test splits require `--final`, because each is meant to run once. Each run writes a new folder in `results/` with `summary.md`, `answers.md` (each question beside its complete
 answer) and `runs.jsonl` (full traces, re-gradable with [`regrade.py`](regrade.py)).
 
 ## Limits
 
-Test sets this small give counts, not reliability claims: Test 3's 15/20 has a one-sided 95% lower bound of about
-54%, and the final test's 11/13 about 59%. Test 3's wording came from a different model; for the earlier sets, the
-questions were written by the coding agent (only their months and filter were drawn at random). Most frozen cases compare
-one month with the previous month on the unfiltered store; the gaps cases, added after the final test, cover a
+Test sets this small give counts, not reliability claims: the final test's 15/20 has a one-sided 95% lower bound of
+about 54%, and Test 3's 11/13 about 59%. The final test's wording came from a different model; for the earlier sets,
+the questions were written by the coding agent (only their months and filter were drawn at random). Most earlier cases
+compare one month with the previous month on the unfiltered store; the gaps cases, added after Test 3, cover a
 dashboard with no comparison period, one-period questions and the Acquisition page's filters, as development cases.
 `tests/test_period_questions.py` checks every window, comparison, filter and question shape without a model.

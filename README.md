@@ -17,6 +17,7 @@ On the final test (T3), the 20 most common dashboard questions, frozen before th
 | Correct main driver (investigations) | 15/15 | — |
 | Answers that disagree with their evidence (AI judge, reported apart) | 4/57 | 0/19 |
 | Answers written by code after the model's answer failed the checks twice | 1/57 | always |
+| Median time per answer | 8.6 s | under 1 s |
 
 The baseline uses the same tools and checks but keyword rules instead of an LLM, so the gap is what the model adds.
 The baseline passes the five change questions and the definition (the agent passes four of those five and the
@@ -89,7 +90,7 @@ flowchart LR
 
 ## Run it
 
-The data and database are not in this repository. Fetch the pinned public data first:
+Tested with Python 3.14.8 on macOS. The data and database are not in this repository. Fetch the pinned public data first:
 
 ```bash
 git clone https://github.com/saraswathiTR/Maven-Fuzzy-Factory-E-Commerce-Business-Intelligence.git tmp/maven-fuzzy-source
@@ -150,10 +151,11 @@ set is new. The loop, the files behind each step and how to reproduce every resu
   rose 24.67%. The other four answered correctly but added a sentence on another measure, which the judge's rule
   counts as off-topic.
 - **Probes:** 8 extra questions, one per known problem, reported apart: agent 3/8, baseline 1/8. P-01, P-03 and P-05,
-  probes of problems fixed during development, passed every run; the other five failed, three of them on the problems
-  listed under Limitations.
-- **Cost:** about $1.84 for the final test at list prices, including the judge. Results are combined from two run
-  folders because the API quota ran out partway ([`evaluation/results/t3-results.md`](evaluation/results/t3-results.md)).
+  probes of problems fixed during development, passed every run; the other five failed (see Limitations).
+- **Cost and time:** about $1.84 for the final test at list prices, including the judge. The median answer took 8.6
+  seconds against under 1 second for the baseline, from the time each run records; the agent is slower because it
+  writes a thought before every step. Results are combined from two run folders because the API quota ran out partway
+  ([`evaluation/results/t3-results.md`](evaluation/results/t3-results.md)).
 
 ## How it was developed
 
@@ -177,22 +179,18 @@ every experiment):
 
 ## Limitations
 
-- The dataset is fictional and has no ad spend, refund reasons, weather or technical logs, so the agent can say which
-  part of revenue moved but not why customers behaved that way.
-- The test sets are small: 15/20 has a one-sided 95% lower bound of about 54%, and 11/13 about 59%. What each question
-  asks was chosen with the coding assistant; only the final test's wording came from another model.
-- A calculation is only as right as the formula the model writes; the checks do not catch a reversed formula (T3-06).
-  The Evidence panel shows each formula with its values so a reader can check it.
-- The judge agreed with 43 of 45 human labels and still makes occasional errors.
-- Whether an answer covers what the question asks is checked by the evidence rows it cites, not by meaning, so an
-  answer can cite the right row and still describe it loosely.
-- Still failing on the probes: a question about why the reporting months start and end where they do is refused
-  instead of answered from the Data Guide; a question whether a selection is empty gets only the definition; a
-  question asking for three values passed 1 of 3 runs.
-- Page controls the tools cannot apply are detected by keyword, so a question that refers to one in other words can be
-  answered from the unfiltered data.
-- Answers take about 8 seconds, because the agent writes a thought before every step. Follow-ups keep the earlier scope
-  only through the Follow up button. The trend tool reads whole months only.
+- **Data:** the dataset is fictional and has no ad spend, refund reasons, weather or technical logs, so the agent can
+  say which part of revenue moved but not why customers behaved that way.
+- **Test size:** the test sets are small: 15/20 has a one-sided 95% lower bound of about 54%, and 11/13 about 59%.
+  What each question asks was chosen with the coding assistant; only the final test's wording came from another model.
+- **Model reliability:** the checks verify numbers, scope and main drivers, not every formula or sentence the model
+  writes: a reversed growth formula passed (T3-06), an answer can cite the right evidence and still describe it
+  loosely, and five of the eight probes still fail. The AI judge agreed with 43 of 45 human labels and still makes
+  occasional errors.
+- **Coverage:** the agent works in whole months. Page controls its tools cannot apply are found by keyword, so a
+  question that names one in other words can be answered from the unfiltered data, and follow-ups keep their scope
+  only through the Follow up button. Page settings and wordings outside the tests can still give wrong or awkward
+  answers.
 
 ## Layout
 
@@ -218,5 +216,6 @@ every experiment):
   questions, reviewed answers in one fix loop (E41), and made the model's decisions in the ceiling check (E34).
 - **Other models in the evaluation:** `gpt-5.5` worded the final test's questions; an AI agent (GPT) asked the
   live-dashboard questions in E39, E40 and E42.
+- **Slides:** OpenAI Codex made the slides for the proposal and the midpoint video.
 - **The author** chose the project direction, reviewed and approved every test set and the 45 judge labels, read the
   agent's answers after each round, and decided each change.

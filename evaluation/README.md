@@ -3,40 +3,45 @@
 The agent is graded against frozen question cases and compared with a baseline that uses no LLM. Code checks every
 value that can be computed; an AI judge from a different model line checks only the text the model wrote.
 
+Each pass through the evaluation loop uses a new test set, frozen before the agent sees it. The numbered steps
+match the sections under "Start here" below.
+
 ```mermaid
-%%{init: {"flowchart": {"curve": "step"}}}%%
+%%{init: {"theme": "base", "fontFamily": "Arial, sans-serif", "themeVariables": {"fontFamily": "Arial, sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "clusterBkg": "#ffffff", "clusterBorder": "#e2e8f0"}, "flowchart": {"curve": "step", "rankSpacing": 36, "nodeSpacing": 44, "diagramPadding": 12}}}%%
 flowchart LR
-    W["<b>Write questions</b><br/>AI drafts"]:::ai
-    C["<b>Compute answers</b><br/>two programs, must agree<br/>Code"]:::code
-    R["<b>Review and freeze</b><br/>Student approves"]:::student
-    A["<b>Agent answers</b><br/>3 runs per question<br/>AI: gpt-5.4-mini"]:::ai
-    B["<b>Baseline answers</b><br/>keyword rules, no LLM<br/>Code"]:::code
-    N["<b>Check numbers</b><br/>Code"]:::code
-    M["<b>Check meaning</b><br/>AI judge: o3"]:::ai
-    S["<b>Score</b><br/>agent vs baseline<br/>Code"]:::code
-    F["<b>Read the failures</b><br/>Student"]:::student
-    X["<b>Fix the agent,<br/>draft NEW questions</b><br/>AI"]:::ai
+    W("<b>1. Write questions</b><br/>a new test set<br/><i>AI drafts</i>")
+    C("<b>2. Compute answers</b><br/>twice, must agree<br/><i>Code</i>")
+    R("<b>3. Review and freeze</b><br/>used only once<br/><i>Author approves</i>")
+    X("<b>4. Run agent, baseline</b><br/>3 runs each<br/><i>AI + Code</i>")
+    G("<b>5. Grade</b><br/>Code: numbers<br/>AI judge: meaning")
+    S("<b>6. Score</b><br/>agent vs baseline<br/><i>Code</i>")
+    FIX("<b>AI fixes the agent,</b><br/><b>drafts NEW questions</b>")
+    READ("<b>Author reads</b><br/><b>the failures</b>")
+    W --> C --> R --> X --> G --> S
+    W <-.- FIX <-.- READ <-.- S
+    linkStyle 5,6,7 stroke:#9b8cc4,stroke-width:1.5px
 
-    W --> C --> R
-    R --> A & B
-    A & B --> N --> M --> S
-    S --> F --> X
-    X -. next test set .-> W
-
-    classDef student fill:#FBE9E3,stroke:#B0472A,color:#5A1F0E
-    classDef ai fill:#ECEBFB,stroke:#4F46C8,color:#26215C
-    classDef code fill:#EEEFF3,stroke:#5E6172,color:#1C1D24
+    classDef default fill:#f8fafc,stroke:#cbd5e1,color:#334155,stroke-width:1px,font-family:Arial
+    classDef ai fill:#f3eefa,stroke:#b9a1d3,color:#51366b,stroke-width:1px,font-family:Arial
+    classDef author fill:#fbf0ea,stroke:#e0b39d,color:#7a3a1d,stroke-width:1px,font-family:Arial
+    classDef result fill:#eef7f4,stroke:#a5c9bc,color:#285749,stroke-width:1px,font-family:Arial
+    class W,FIX ai
+    class R,READ author
+    class S result
 ```
 
-Colors show who did each step: coral is the student, purple an AI (an LLM), gray code with no LLM. Each pass through
-the loop uses a new test set, frozen before the agent sees it. Questions passed (all 3 runs) per pass:
+Colors show who did each step: purple an AI (an LLM), coral the author, gray code with no LLM; green is the score.
+The AIs: the agent is `gpt-5.4-mini`, the judge `o3`; Claude drafted questions and fixes, and `gpt-5.5` worded the
+final set. The author approved every question set and the 45 labels the judge was checked against.
 
-| Test set | Agent | Baseline (no LLM) |
+Questions passed (all 3 runs) in each pass, by the agent and by the no-LLM baseline on the same questions:
+
+| Pass | Agent | Baseline |
 |---|---|---|
 | Test 1 | 9/10 | 8/10 |
 | Test 2 | 7/8 | 5/8 |
 | Test 3 | 11/13 | 9/13 |
-| **Final (T3)** | **15/20** | **7/20** |
+| **Final test (T3)** | **15/20** | **7/20** |
 
 The map below names the file behind each step.
 
@@ -76,7 +81,7 @@ All files sit in one folder; this map says which step of the loop above each one
 | [`gold-set.md`](gold-set.md) | Contract table (what each question type must output), splits, and the history of every freeze and move |
 | [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the user reviewed before T3 was frozen |
 
-### 4. Run
+### 4. Run agent and baseline
 
 | File | What it does |
 |---|---|

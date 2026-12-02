@@ -4,18 +4,50 @@ The agent is graded against frozen question cases and compared with a baseline t
 value that can be computed; an AI judge from a different model line checks only the text the model wrote.
 
 ```
-50 frozen cases ──► run the agent (or the baseline) ──► grade each run ──► summary.md + answers.md + runs.jsonl
- (cases/*.json)      run_eval.py                         grader.py           (results/<run>/)
-                                                          ├─ code: status, scope, numbers, driver, segments, branch,
-                                                          │        refusal class, tool calls
-                                                          └─ AI judge (o3): does the answer answer the question, etc.
+write questions ──► compute answers twice ──► review, freeze ──► run agent / baseline ──► grade ──► score
+ t3.py               build_cases.py            cases/*.json        run_eval.py             grader.py   results/<run>/
+ write_t3_questions  independent.py            gold-set.md         baseline.py             judge.py    t3_results.py
+                                               t3_review.py                                regrade.py
 ```
+
+## Start here: every file by step
+
+All files sit in one folder; this map says which step of the loop above each one belongs to. Files marked
+"T3 only" were written for the last test set; the rest serve every test set.
+
+| Step | File | What it does |
+|---|---|---|
+| Write questions | [`t3.py`](t3.py) (T3 only) | Each T3 item's page, settings and intent; draws its time window with a fixed seed from windows no earlier case uses |
+| | [`t3_slots.json`](t3_slots.json) (T3 only) | The drawn settings of every T3 item, written by `t3.py` |
+| | [`write_t3_questions.py`](write_t3_questions.py) (T3 only) | Asks a different model (`gpt-5.5`) to word each main-set question from its page and intent, without seeing the agent |
+| | [`t3_questions.json`](t3_questions.json) (T3 only) | That model's prompt, reply and date, kept as the record of the wording |
+| Compute answers twice | [`build_cases.py`](build_cases.py) | Defines the earlier cases, reads T3's from `t3.py`, computes every expected value with the agent's tools and the dashboard's metric functions, compares it with `independent.py`, and writes a case file only when both agree; `--freeze` records the user's approval |
+| | [`independent.py`](independent.py) | The second computation: plain SELECTs over the six raw tables and pandas, importing neither `dashboard.metrics` nor `investigation.tools` |
+| Review and freeze | [`cases/`](cases/) | One frozen JSON file per case: question, page settings, contract type, expected values, approval |
+| | [`gold-set.md`](gold-set.md) | Contract table (what each question type must output), splits, and the history of every freeze and move |
+| | [`t3_review.py`](t3_review.py) → [`t3-review.md`](t3-review.md) (T3 only) | The short table the user reviewed before T3 was frozen |
+| Run | [`run_eval.py`](run_eval.py) | Runs the agent or the baseline on one split, grades every run, and writes a folder in `results/` |
+| | [`baseline.py`](baseline.py) | The no-LLM baseline: keyword routing, a fixed set of tool calls, answers written by code |
+| | [`answers.py`](answers.py) | Writes a run's `answers.md`: each question beside the complete answer the dashboard would show |
+| Grade | [`grader.py`](grader.py) | Code checks per question type: status, scope, numbers, main driver, segments, branch, figures |
+| | [`judge.py`](judge.py), [`judge.md`](judge.md) | The AI judge (`o3`) and its seven rules; it reads only text the model wrote |
+| | [`regrade.py`](regrade.py) | Re-judges stored runs without running the agent again |
+| Check the judge | [`judge_validation.json`](judge_validation.json) | The 45 human-labeled rows the judge was checked against |
+| | [`judge_review.py`](judge_review.py) → [`judge-validation.md`](judge-validation.md) | The Chinese review table of those labels |
+| Score | [`results/`](results/) | One folder per run: `summary.md`, `answers.md`, `runs.jsonl` (full traces) and `code_under_test.patch` (uncommitted code the run used) |
+| | [`t3_results.py`](t3_results.py) → [`results/t3-results.md`](results/t3-results.md) (T3 only) | Joins T3's two run folders (the quota ran out partway) into one result table |
+| Other | [`build_examples.py`](build_examples.py) | Writes the dashboard's example replays (`dashboard/examples.json`) from passed runs |
+
+Case-file prefixes: `D` and `F` development; `H` (test 1), `T` (test 2) and `T2` (test 3), each run once and then
+used for development; `G` development cases for settings the others miss; `T3` the last test, `P` its probes of
+known problems. The `split` field inside a frozen file keeps the name it was frozen with.
 
 ## 1. Cases
 
-- **50 cases**, one JSON file each in [`cases/`](cases/), each with the question, the dashboard settings it is asked
-  from (period, comparison, filters, revenue basis), its contract type and its expected values. The full list with
-  every expected value is in [`gold-set.md`](gold-set.md).
+- **93 case files** in [`cases/`](cases/): 92 cases plus `revenue_may_june_2014_gold.json`, the first case frozen on
+  2026-11-18 (the same values as `D-01`). Each holds the question, the dashboard settings it is asked from (period,
+  comparison, filters, revenue basis), its contract type and its expected values. Cases up to T2 are listed with
+  every expected value in [`gold-set.md`](gold-set.md); T3 and its probes in [`t3-review.md`](t3-review.md).
 - **Splits:**
 
   | Split | Items | Use |
@@ -41,7 +73,8 @@ Every expected number is computed twice, independently:
 1. by the agent's tools with the dashboard's metric functions ([`build_cases.py`](build_cases.py)), and
 2. by a separate pandas computation over the six raw tables that uses neither ([`independent.py`](independent.py)).
 
-The two agree on all 1,124 values. `build_cases.py` checks this on every run and never rewrites a frozen file.
+The two agree on all 1,828 values in the 92 case files (rechecked 2026-12-01). `build_cases.py` checks this on every
+run and never rewrites a frozen file.
 
 ## 3. Grading one run ([`grader.py`](grader.py))
 
@@ -101,26 +134,10 @@ The agent and the judge need `OPENAI_API_KEY`. The final-test split requires `--
 once. Each run writes a new folder in `results/` with `summary.md`, `answers.md` (each question beside its complete
 answer) and `runs.jsonl` (full traces, re-gradable with [`regrade.py`](regrade.py)).
 
-## Files
-
-| File | Role |
-|---|---|
-| `cases/` | The 50 frozen cases |
-| `gold-set.md` | Case list, splits, expected values and contract table |
-| `build_cases.py`, `independent.py` | The two computations of expected values |
-| `run_eval.py` | Runs a system on a split, grades and saves results |
-| `grader.py` | Pass conditions per contract type |
-| `judge.py`, `judge.md`, `judge_validation.json` | AI judge, its rules, and the human labels it was checked against |
-| `baseline.py` | Fixed-query baseline |
-| `regrade.py` | Re-grades stored runs with the judge |
-| `answers.py`, `judge_review.py` | Review tables of answers and of judge labels |
-| `build_examples.py` | Builds the dashboard's example replays from recorded runs |
-| `t3.py`, `write_t3_questions.py`, `t3_review.py`, `t3_results.py` | Test 3: design and draw, wording by another model, review table, combined results |
-| `results/` | Run folders |
-
 ## Limits
 
-13 final-test items give counts, not reliability claims: 11/13 has a one-sided 95% lower bound of about 59%. The
+Test sets this small give counts, not reliability claims: Test 3's 15/20 has a one-sided 95% lower bound of about
+54%, and the final test's 11/13 about 59%. Test 3's wording came from a different model; for the earlier sets, the
 questions were written by the coding agent (only their months and filter were drawn at random). Most frozen cases compare
 one month with the previous month on the unfiltered store; the gaps cases, added after the final test, cover a
 dashboard with no comparison period, one-period questions and the Acquisition page's filters, as development cases.

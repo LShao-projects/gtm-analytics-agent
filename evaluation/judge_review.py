@@ -33,7 +33,7 @@ CRITERIA = {
 
 INTRO = """# AI judge 人工标签表（{status}）
 
-一行一个回答。judge 是另一个模型（`{model}`），只判断模型写的文字；数字、scope、主要因素、segment、分支和路由仍由代码检查。判断标准原文在 `evaluation/judge.md`。
+一行一个回答。“建议”和“理由”由当时的 judge（`{model}`）给出，标签经用户批准；现在用的 judge 是 `o3`，用同一批标签检验过，45 条里 43 条一致（`docs/experiments.md` E28）。judge 只判断模型写的文字；数字、scope、主要因素、segment、分支和路由仍由代码检查。判断标准原文在 `evaluation/judge.md`。
 
 **你要做的：** 看“建议”和“理由”对不对。不对的行，告诉我行号和你认为的正确标签。
 

@@ -224,5 +224,5 @@ every experiment):
   live-dashboard questions in E39, E40 and E42.
 - **Slides:** OpenAI Codex made the slides for the proposal and the midpoint video; Claude made the final video's
   slides and helped edit its script.
-- **The author** chose the project direction, reviewed and approved every test set and the 45 judge labels, read the
+- **The author** led the project, chose the project direction, reviewed and approved every test set and the 45 judge labels, read the
   agent's answers after each round, and decided each change.

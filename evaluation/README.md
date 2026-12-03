@@ -12,7 +12,7 @@ flowchart LR
     W("<b>1. Write questions</b><br/>a new test set<br/><i>AI drafts</i>")
     C("<b>2. Compute answers</b><br/>twice, must agree<br/><i>Code</i>")
     R("<b>3. Review and freeze</b><br/>used only once<br/><i>Author approves</i>")
-    X("<b>4. Run agent, baseline</b><br/>3 runs each<br/><i>AI + Code</i>")
+    X("<b>4. Run agent, baseline</b><br/>agent 3 runs, baseline 1<br/><i>AI + Code</i>")
     G("<b>5. Grade</b><br/>Code: numbers<br/>AI judge: meaning")
     S("<b>6. Score</b><br/>agent vs baseline<br/><i>Code</i>")
     FIX("<b>AI fixes the agent,</b><br/><b>drafts NEW questions</b>")

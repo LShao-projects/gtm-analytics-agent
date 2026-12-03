@@ -5,6 +5,12 @@ questions about it: why revenue or another measure changed between two periods, 
 and how one period breaks down. The agent reports observed drivers and contributions, not causes, and every number in
 its answers is filled in by code from recorded evidence.
 
+## Submissions
+
+1. **Project proposal:** [`proposal.pdf`](proposal.pdf)
+2. **Midpoint video:** https://youtu.be/LwekXtHABow
+3. **Final video:** https://youtu.be/JO7aBAhdmCU
+
 ## Results
 
 On the final test (T3), the 20 most common dashboard questions, frozen before the agent saw them and run once:
@@ -216,6 +222,7 @@ every experiment):
   questions, reviewed answers in one fix loop (E41), and made the model's decisions in the ceiling check (E34).
 - **Other models in the evaluation:** `gpt-5.5` worded the final test's questions; an AI agent (GPT) asked the
   live-dashboard questions in E39, E40 and E42.
-- **Slides:** OpenAI Codex made the slides for the proposal and the midpoint video.
+- **Slides:** OpenAI Codex made the slides for the proposal and the midpoint video; Claude made the final video's
+  slides and helped edit its script.
 - **The author** chose the project direction, reviewed and approved every test set and the 45 judge labels, read the
   agent's answers after each round, and decided each change.
